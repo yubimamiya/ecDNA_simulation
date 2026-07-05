@@ -1,0 +1,19 @@
+# data & outputs (kept out of version control)
+datasets/
+snps/
+snps_*/
+*.bam
+*.bam.bai
+*.bai
+*.cram
+*.fa
+*.fa.fai
+*.fasta
+*.vcf
+*.vcf.gz
+*.vcf.gz.tbi
+*.fastq
+*.fastq.gz
+*.fq.gz
+# os / editor cruft
+.DS_Store

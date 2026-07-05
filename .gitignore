@@ -17,3 +17,8 @@ snps_*/
 *.fq.gz
 # os / editor cruft
 .DS_Store
+
+# python caches
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

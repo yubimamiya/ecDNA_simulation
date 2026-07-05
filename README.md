@@ -59,8 +59,30 @@ per chromosome. Run **separately** on the short-read and long-read BAMs.
   These samples are **human (hg38)** — build an hg38 panel from a common-SNP VCF
   (one-liner in the top-level README).
 
+### `scripts/baf.py` — genome-wide BAF (Python, for notebooks)
+Importable helpers to load the SNP VCFs and plot genome-wide B-allele frequency —
+the diagnostic for allelic imbalance across an amplicon. Call from a notebook:
+```python
+import sys; sys.path.append("scripts")
+from baf import load_vcf_to_df, plot_baf, baf_summary
+
+sr = load_vcf_to_df("snps_SR")            # dir of per-chrom vcf.gz (or a file/glob)
+lr = load_vcf_to_df("snps_LR")
+fig, axes = plot_baf({"short reads": sr, "long reads": lr},
+                     genome="hg38", min_dp=10, title="COLO320-DM")   # stacked SR vs LR
+
+# quantify allele signal: mean |BAF-0.5| (neutral ~0.02-0.05; amplicon imbalance >~0.10)
+baf_summary(sr, region="chr8:127000000-129000000")   # -> {'n':..., 'mean_abs_dev':..., 'median_dp':...}
+```
+- `load_vcf_to_df(path, region=None, min_dp=0)` → DataFrame `[chrom, pos, ref_ad, alt_ad, dp, baf]` (reads `FORMAT/AD` via `bcftools`).
+- `plot_baf(tracks, genome, min_dp, mirror, region, title, out)` → `(fig, axes)`; `tracks` values may be DataFrames or VCF paths. `mirror=True` folds BAF to the minor-allele fraction.
+- `baf_summary(df, region, min_dp)` → allele-imbalance summary for a region.
+- **SR gives the accurate BAF** (lower error/bias); **LR confirms the signal in the reconstruction modality** and enables phasing across breakpoints.
+
 ## Notes
 - `datasets/`, `snps*/`, and large binaries (`*.bam`, `*.vcf.gz`, `*.fastq.gz`) are
   git-ignored — only the scripts + env are tracked.
+- Download / genotyping are shell CLIs at the repo root; reusable Python lives in
+  `scripts/` for notebook import.
 - Download scripts are toolkit-free (ENA `wget`, resumable); `sra-tools` is only a
   fallback if an ENA fastq link is ever missing.

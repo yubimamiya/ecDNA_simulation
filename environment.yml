@@ -24,3 +24,8 @@ dependencies:
   - bwa                  # short-read (Illumina) alignment
   # --- copy-number calls for CoRAL's --cn-seg input ---
   - cnvkit >=0.9.10
+  # --- BAF analysis / plotting (scripts/baf.py, notebooks) ---
+  - numpy
+  - pandas
+  - matplotlib-base
+  - ipykernel            # use this env as a Jupyter notebook kernel

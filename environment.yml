@@ -1,0 +1,26 @@
+# Conda environment for the prelim_analysis scripts (download + SNP genotyping,
+# plus the alignment / CN tools you need to go from FASTQ -> BAM -> CoRAL input).
+# NOTE: this env does NOT install CoRAL or AmpliconArchitect themselves -- see
+# the top-level README.md for those.
+#
+#   mamba env create -f environment.yml      # or: conda env create -f environment.yml
+#   conda activate amplicon-prelim
+#
+name: amplicon-prelim
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  # --- SNP genotyping (genotype_snps.sh) ---
+  - bcftools >=1.18      # mpileup|call; needs -X ont / -X pacbio-ccs presets
+  - samtools >=1.18      # sort / index / faidx
+  - htslib   >=1.18      # tabix + bgzip
+  # --- dataset downloads (download_*.sh) ---
+  - curl
+  - wget
+  - sra-tools >=3.0      # fallback: prefetch / fasterq-dump if an ENA fastq link is missing
+  # --- FASTQ -> BAM (next step after downloading) ---
+  - minimap2 >=2.26      # long-read (ONT/PacBio) alignment
+  - bwa                  # short-read (Illumina) alignment
+  # --- copy-number calls for CoRAL's --cn-seg input ---
+  - cnvkit >=0.9.10

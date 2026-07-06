@@ -27,9 +27,31 @@ import io
 import os
 import subprocess
 
+import shutil
+import sys
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+
+
+# --------------------------------------------------------------------------- #
+# locate bcftools (robust to conda env not being "activated" for the kernel)
+# --------------------------------------------------------------------------- #
+def _bcftools() -> str:
+    """Path to bcftools: PATH first, else next to this kernel's python (its env bin)."""
+    exe = shutil.which("bcftools")
+    if exe:
+        return exe
+    cand = os.path.join(os.path.dirname(sys.executable), "bcftools")   # <env>/bin/bcftools
+    if os.path.exists(cand):
+        return cand
+    raise RuntimeError(
+        "bcftools not found. Install it in THIS kernel's env, e.g.:\n"
+        "  mamba install -n <kernel-env> -c bioconda -c conda-forge bcftools\n"
+        "or add its bin to PATH inside the notebook:\n"
+        "  import os; os.environ['PATH'] = '/path/to/env/bin:' + os.environ['PATH']"
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -61,13 +83,23 @@ def load_vcf_to_df(path: str, region: str | None = None, min_dp: int = 0) -> pd.
 
     Returns columns: chrom, pos, ref_ad, alt_ad, dp, baf  (baf = alt/(ref+alt)).
     """
+    bcftools = _bcftools()
+    files = _resolve(path)
+    if not files or (len(files) == 1 and not os.path.exists(files[0])):
+        raise FileNotFoundError(
+            f"no VCF found for '{path}'. Pass an ABSOLUTE path (starts with '/', e.g. "
+            f"'/n/fs/.../snps'), pointing to a .vcf.gz, a glob, or the genotype_snps output dir."
+        )
     frames = []
-    for f in _resolve(path):
-        cmd = ["bcftools", "query", "-f", "%CHROM\t%POS\t[%AD]\n"]
+    for f in files:
+        cmd = [bcftools, "query", "-f", "%CHROM\t%POS\t[%AD]\n"]
         if region:
             cmd += ["-r", region]
         cmd.append(f)
-        out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            raise RuntimeError(f"bcftools query failed on {f} (exit {r.returncode}):\n{r.stderr.strip()}")
+        out = r.stdout
         if out.strip():
             frames.append(pd.read_csv(io.StringIO(out), sep="\t", header=None,
                                       names=["chrom", "pos", "ad"],

@@ -43,6 +43,15 @@ Download AmpliconArchitect inputs (default = official test **SRR4009231**, ~0.9 
 ./download_AmpliconArchitect_datasets.sh -p PRJNA506071 -l   # list a cohort
 ```
 
+### `align.sh`
+FASTQ → coordinate-sorted, indexed BAM (bwa mem for short reads, minimap2 for long
+reads), with a read group added. Auto-builds the reference `.fai` / bwa index.
+```bash
+./align.sh -p illumina -f hg38.fa -o COLO320_SR.bam R1.fastq.gz R2.fastq.gz
+./align.sh -p ont      -f hg38.fa -o COLO320_LR.bam datasets/CoRAL/COLO320-DM_monoclonal_LR/*_1.fastq.gz
+```
+- `-p illumina|ont|pacbio` picks the aligner/preset; illumina takes 2 FASTQs (R1 R2), long-read takes ≥1.
+
 ### `genotype_snps.sh`
 Call bi-allelic SNPs at target positions from one BAM (`bcftools mpileup | call`),
 per chromosome. Run **separately** on the short-read and long-read BAMs.

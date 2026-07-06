@@ -29,3 +29,6 @@ dependencies:
   - pandas
   - matplotlib-base
   - ipykernel            # use this env as a Jupyter notebook kernel
+  - pip
+  - pip:
+    - pyliftover         # lift AA/CoRAL amplicon intervals hg19 -> hg38 (baf.liftover_intervals)

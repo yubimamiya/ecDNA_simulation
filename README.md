@@ -62,6 +62,7 @@ Allele signal = BAF skew off 0.5 in the amplicon. `baf_summary` `mean_abs_dev`: 
 | `download_CoRAL_datasets.sh` | CoRAL data (PRJNA1110283, ONT+Illumina) from ENA | `--list`, `--all`, `--long`/`--short`, sample-name args |
 | `download_AmpliconArchitect_datasets.sh` | AA data (default test SRR4009231) | `-r GRCh38` (ref data_repo), `-p PROJECT -l` |
 | `download_ground_truth.sh` | published AA reconstructions (amplicon intervals, **hg19**) from figshare | `-o OUTDIR`, `--grep COLO320` |
+| `download_chain.sh` | UCSC liftOver chain (default hg19→hg38) for the intervals above | `-o OUTDIR`, chain names |
 | `align.sh` | FASTQ → sorted, indexed BAM (bwa / minimap2) + read group | `-p illumina\|ont\|pacbio -f REF -o OUT.bam` |
 | `genotype_snps.sh` | bi-allelic SNPs at target positions (`bcftools mpileup\|call`) | `-p illumina\|ont\|pacbio-ccs` (ONT uses `-X ont`) |
 | `scripts/baf.py` | load VCFs + genome-wide BAF plot (notebook) | `load_vcf_to_df`, `plot_baf`, `baf_summary` |
@@ -80,7 +81,9 @@ Run any script with `-h` for full help. `genotype_snps.sh` outputs per-chrom
 **Overlay ground truth on BAF** (which regions are actually in the amplicon):
 ```python
 from baf import load_amplicon_intervals, plot_region, interval_baf_summary
-iv = load_amplicon_intervals("COLO320_amplicon_hg38.bed")   # AA/CoRAL output (liftOver hg19->hg38 if needed)
+from baf import liftover_intervals
+iv19 = load_amplicon_intervals("COLO320_amplicon.graph.txt")          # AA/CoRAL output (hg19)
+iv   = liftover_intervals(iv19, "datasets/chains/hg19ToHg38.over.chain.gz")   # -> hg38
 plot_region(sr, "chr8:127000000-129000000", intervals=iv)   # BAF zoom, amplicon shaded
 interval_baf_summary(sr, iv)                                 # CN vs allelic imbalance per segment
 ```

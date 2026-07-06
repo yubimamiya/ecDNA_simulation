@@ -163,6 +163,52 @@ def load_amplicon_intervals(path: str) -> pd.DataFrame:
     return df.sort_values(["chrom", "start"]).reset_index(drop=True)
 
 
+def liftover_intervals(intervals: pd.DataFrame, chain: str | None = None,
+                       from_db: str = "hg19", to_db: str = "hg38",
+                       drop_unmapped: bool = True) -> pd.DataFrame:
+    """
+    LiftOver an intervals DataFrame (chrom,start,end[,cn,cycle_id]) between builds
+    with pyliftover (pure Python, no external binary).
+
+    chain : path to a UCSC .over.chain(.gz) (e.g. from download_chain.sh). If None,
+            pyliftover auto-downloads for (from_db, to_db).
+    Intervals whose ends fail to map, or map to different chromosomes, are dropped
+    (or kept with NaN coords if drop_unmapped=False).
+    """
+    try:
+        from pyliftover import LiftOver
+    except ImportError as e:
+        raise ImportError("liftover needs pyliftover: pip install pyliftover") from e
+
+    if chain:
+        opener = gzip.open if chain.endswith(".gz") else open
+        with opener(chain, "rb") as fh:          # pyliftover reads the chain in binary
+            lo = LiftOver(fh)
+    else:
+        lo = LiftOver(from_db, to_db)
+
+    def _map(chrom, pos):
+        hit = lo.convert_coordinate(chrom, int(pos))
+        return (hit[0][0], hit[0][1]) if hit else (None, None)
+
+    rows = []
+    for _, iv in intervals.iterrows():
+        c1, p1 = _map(iv["chrom"], iv["start"])
+        c2, p2 = _map(iv["chrom"], iv["end"])
+        ok = c1 is not None and c1 == c2
+        if not ok:
+            if not drop_unmapped:
+                rows.append((iv["chrom"], np.nan, np.nan, iv.get("cn"), iv.get("cycle_id")))
+            continue
+        s, e = sorted((p1, p2))
+        rows.append((c1, int(s), int(e), iv.get("cn"), iv.get("cycle_id")))
+    out = pd.DataFrame(rows, columns=["chrom", "start", "end", "cn", "cycle_id"])
+    n_in, n_out = len(intervals), len(out.dropna(subset=["start"]))
+    if n_out < n_in:
+        print(f">> liftover: {n_out}/{n_in} intervals mapped ({n_in - n_out} dropped)")
+    return out
+
+
 def interval_baf_summary(baf_df: pd.DataFrame, intervals: pd.DataFrame, min_dp: int = 10) -> pd.DataFrame:
     """Per-amplicon-interval table: size, CN, #hets, mean |BAF-0.5|, median DP."""
     d = baf_df[baf_df["dp"] >= min_dp]

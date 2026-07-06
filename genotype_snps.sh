@@ -85,8 +85,9 @@ targets=( "${TARGET_DIR}"/target.*.pos.gz )
 
 echo ">> genotyping ${BAM##*/} (platform=${PLATFORM}) over ${#targets[@]} chromosomes -> ${OUTDIR}"
 for tp in "${targets[@]}"; do
-  # chrom = actual contig name from the target file (robust to naming).
-  chrom="$(gzip -dc "$tp" | head -1 | cut -f1)"
+  # chrom from the filename target.<chrom>.pos.gz (avoids a gzip|head pipe that
+  # SIGPIPEs under `set -o pipefail` and silently aborts the script).
+  base="$(basename "$tp")"; chrom="${base#target.}"; chrom="${chrom%.pos.gz}"
   [ -n "$chrom" ] || { echo "   skip empty target: $tp"; continue; }
   out="${OUTDIR}/${chrom}.vcf.gz"
   echo "   [$chrom]"

@@ -61,6 +61,7 @@ Allele signal = BAF skew off 0.5 in the amplicon. `baf_summary` `mean_abs_dev`: 
 |---|---|---|
 | `download_CoRAL_datasets.sh` | CoRAL data (PRJNA1110283, ONT+Illumina) from ENA | `--list`, `--all`, `--long`/`--short`, sample-name args |
 | `download_AmpliconArchitect_datasets.sh` | AA data (default test SRR4009231) | `-r GRCh38` (ref data_repo), `-p PROJECT -l` |
+| `download_ground_truth.sh` | published AA reconstructions (amplicon intervals, **hg19**) from figshare | `-o OUTDIR`, `--grep COLO320` |
 | `align.sh` | FASTQ → sorted, indexed BAM (bwa / minimap2) + read group | `-p illumina\|ont\|pacbio -f REF -o OUT.bam` |
 | `genotype_snps.sh` | bi-allelic SNPs at target positions (`bcftools mpileup\|call`) | `-p illumina\|ont\|pacbio-ccs` (ONT uses `-X ont`) |
 | `scripts/baf.py` | load VCFs + genome-wide BAF plot (notebook) | `load_vcf_to_df`, `plot_baf`, `baf_summary` |
@@ -72,6 +73,17 @@ Run any script with `-h` for full help. `genotype_snps.sh` outputs per-chrom
 - `load_vcf_to_df(path, region=None, min_dp=0)` → `[chrom, pos, gt, ref_ad, alt_ad, dp, baf]` (path = file, glob, or dir of per-chrom VCFs). Pure pandas — **no bcftools needed**.
 - `plot_baf(tracks, genome, min_dp, mirror, region, title, out)` → `(fig, axes)`; `tracks` values may be DataFrames or VCF paths; `mirror=True` folds to minor-allele fraction.
 - `baf_summary(df, region, min_dp)` → `{n, mean_abs_dev, median_dp}`.
+- `load_amplicon_intervals(path)` → `[chrom, start, end, cn, cycle_id]` from an AA/CoRAL `*_graph.txt` / `*_cycles.txt` / `*converted_cycles.bed` (the amplicon "ground truth").
+- `plot_region(df, "chr8:127e6-129e6", intervals=iv)` → zoomed BAF with amplicon intervals shaded (gold).
+- `interval_baf_summary(df, iv)` → per-interval table `[size, cn, n_hets, mean_abs_dev, median_dp]` — does each amplified interval show allelic imbalance?
+
+**Overlay ground truth on BAF** (which regions are actually in the amplicon):
+```python
+from baf import load_amplicon_intervals, plot_region, interval_baf_summary
+iv = load_amplicon_intervals("COLO320_amplicon_hg38.bed")   # AA/CoRAL output (liftOver hg19->hg38 if needed)
+plot_region(sr, "chr8:127000000-129000000", intervals=iv)   # BAF zoom, amplicon shaded
+interval_baf_summary(sr, iv)                                 # CN vs allelic imbalance per segment
+```
 
 Why both reads: **SR gives the accurate BAF** (lower error/bias); **LR confirms it in the
 reconstruction modality** and can phase across breakpoints.

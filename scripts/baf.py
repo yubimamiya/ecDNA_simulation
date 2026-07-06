@@ -112,6 +112,74 @@ def load_vcf_to_df(path: str, region: str | None = None, min_dp: int = 0) -> pd.
 
 
 # --------------------------------------------------------------------------- #
+# ground-truth amplicon intervals (AA / CoRAL reconstructions)
+# --------------------------------------------------------------------------- #
+def _num(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return float("nan")
+
+
+def load_amplicon_intervals(path: str) -> pd.DataFrame:
+    """
+    Load amplified genomic intervals (the amplicon 'ground truth') from an
+    AmpliconArchitect / CoRAL reconstruction. Auto-detects:
+      - *_graph.txt        : 'sequence' edges  -> interval + PredictedCN
+      - *_cycles.txt       : 'Segment' lines   -> interval (CN = NaN)
+      - *.bed              : converted_cycles.bed (col7 = copy count) or plain BED
+
+    Returns DataFrame[chrom, start, end, cn, cycle_id], sorted by position.
+    NOTE: reconstruction coords may be hg19 — liftOver to hg38 before overlaying.
+    """
+    with open(path) as fh:
+        lines = fh.read().splitlines()
+    rows = []
+    if any(l.startswith("SequenceEdge") or l.startswith("sequence\t") for l in lines):
+        for l in lines:                                     # AA/CoRAL graph.txt
+            if l.startswith("sequence\t"):
+                f = l.split("\t")
+                a, b = f[1], f[2]                           # chrX:start-  chrX:end+
+                chrom = a.split(":")[0]
+                start = int(a.split(":")[1].rstrip("+-"))
+                end = int(b.split(":")[1].rstrip("+-"))
+                rows.append((chrom, start, end, _num(f[3]) if len(f) > 3 else float("nan"), None))
+    elif any(l.startswith("Segment\t") for l in lines):
+        for l in lines:                                     # AA/CoRAL cycles.txt
+            if l.startswith("Segment\t"):
+                f = l.split("\t")
+                rows.append((f[2], int(f[3]), int(f[4]), float("nan"), None))
+    else:
+        for l in lines:                                     # BED (converted_cycles / plain)
+            if not l.strip() or l.startswith(("#", "track", "browser")):
+                continue
+            f = l.split("\t")
+            if len(f) < 3:
+                continue
+            cn = _num(f[6]) if len(f) >= 7 else (_num(f[-1]) if len(f) > 3 else float("nan"))
+            cyc = f[4] if len(f) >= 5 else None
+            rows.append((f[0], int(f[1]), int(f[2]), cn, cyc))
+    df = pd.DataFrame(rows, columns=["chrom", "start", "end", "cn", "cycle_id"])
+    return df.sort_values(["chrom", "start"]).reset_index(drop=True)
+
+
+def interval_baf_summary(baf_df: pd.DataFrame, intervals: pd.DataFrame, min_dp: int = 10) -> pd.DataFrame:
+    """Per-amplicon-interval table: size, CN, #hets, mean |BAF-0.5|, median DP."""
+    d = baf_df[baf_df["dp"] >= min_dp]
+    out = []
+    for _, iv in intervals.iterrows():
+        s = d[(d["chrom"] == iv["chrom"]) & (d["pos"] >= iv["start"]) & (d["pos"] <= iv["end"])]
+        out.append({
+            "chrom": iv["chrom"], "start": int(iv["start"]), "end": int(iv["end"]),
+            "size": int(iv["end"] - iv["start"]), "cn": iv.get("cn", float("nan")),
+            "n_hets": int(len(s)),
+            "mean_abs_dev": float((s["baf"] - 0.5).abs().mean()) if len(s) else float("nan"),
+            "median_dp": float(s["dp"].median()) if len(s) else float("nan"),
+        })
+    return pd.DataFrame(out)
+
+
+# --------------------------------------------------------------------------- #
 # absolute genome coordinates
 # --------------------------------------------------------------------------- #
 def add_abs_positions(df: pd.DataFrame, genome: str = "hg38", gap: int = int(20e6)):
@@ -156,7 +224,7 @@ def baf_summary(df: pd.DataFrame, region: str | None = None, min_dp: int = 10) -
 # --------------------------------------------------------------------------- #
 # plot
 # --------------------------------------------------------------------------- #
-def _plot_track(ax, df, genome, min_dp, mirror, max_points, title):
+def _plot_track(ax, df, genome, min_dp, mirror, max_points, title, intervals=None):
     df = df[df["dp"] >= min_dp]
     n = len(df)
     if max_points and n > max_points:
@@ -167,6 +235,14 @@ def _plot_track(ax, df, genome, min_dp, mirror, max_points, title):
     present = [c for c in chrom_order(genome) if c in set(df["chrom"])]
     palette = {c: ("#3b6fb0" if i % 2 == 0 else "#c0432b") for i, c in enumerate(present)}
     colors = df["chrom"].map(palette).fillna("#666666")
+
+    # shade ground-truth amplicon intervals behind the points
+    if intervals is not None and len(intervals):
+        offset = {c: bounds[i] for i, c in enumerate(present)}
+        for _, iv in intervals.iterrows():
+            if iv["chrom"] in offset:
+                o = offset[iv["chrom"]]
+                ax.axvspan(o + iv["start"], o + iv["end"], color="gold", alpha=0.30, lw=0, zorder=0)
 
     ax.scatter(df["abs_pos"], y, s=3, c=colors, edgecolors="none", rasterized=True, alpha=0.5)
     ax.hlines(0.5, 0, end, colors="grey", linestyles=":", linewidth=0.8)
@@ -181,15 +257,16 @@ def _plot_track(ax, df, genome, min_dp, mirror, max_points, title):
 
 
 def plot_baf(tracks, genome: str = "hg38", min_dp: int = 10, mirror: bool = False,
-             max_points: int = 300000, region: str | None = None,
+             max_points: int = 300000, region: str | None = None, intervals=None,
              title: str | None = None, out: str | None = None, axes=None):
     """
     Genome-wide BAF scatter, one stacked track per entry in ``tracks``.
 
-    tracks : dict {label: df_or_path}. A value may be a DataFrame (from
-             load_vcf_to_df) OR a VCF path/dir/glob (loaded here, honouring region).
-    out    : if given, save the figure there (.png/.pdf).
-    axes   : optional pre-made axes array (len == len(tracks)) for custom layouts.
+    tracks    : dict {label: df_or_path}. A value may be a DataFrame (from
+                load_vcf_to_df) OR a VCF path/dir/glob (loaded here, honouring region).
+    intervals : optional DataFrame from load_amplicon_intervals -> shaded (gold) behind points.
+    out       : if given, save the figure there (.png/.pdf).
+    axes      : optional pre-made axes array (len == len(tracks)) for custom layouts.
 
     Returns (fig, axes). In a notebook the figure displays inline.
     """
@@ -210,7 +287,7 @@ def plot_baf(tracks, genome: str = "hg38", min_dp: int = 10, mirror: bool = Fals
         if df.empty:
             ax.set_title(f"{label}: no sites")
             continue
-        _plot_track(ax, df, genome, min_dp, mirror, max_points, label)
+        _plot_track(ax, df, genome, min_dp, mirror, max_points, label, intervals=intervals)
     axes[-1].set_xlabel("chromosome")
     if title:
         fig.suptitle(title)
@@ -218,3 +295,40 @@ def plot_baf(tracks, genome: str = "hg38", min_dp: int = 10, mirror: bool = Fals
     if out:
         fig.savefig(out, dpi=150)
     return fig, axes
+
+
+def plot_region(baf_df: pd.DataFrame, region: str, intervals=None, min_dp: int = 10,
+                mirror: bool = False, ax=None, title: str | None = None, out: str | None = None):
+    """
+    Zoom BAF plot for one region ('chr:start-end'), with ground-truth amplicon
+    intervals shaded (gold). x-axis in Mb. Returns (fig, ax).
+    """
+    from matplotlib.ticker import FuncFormatter
+    chrom, rng = region.split(":")
+    s, e = (int(x) for x in rng.split("-"))
+    d = baf_df[(baf_df["chrom"] == chrom) & (baf_df["pos"] >= s) &
+               (baf_df["pos"] <= e) & (baf_df["dp"] >= min_dp)]
+    y = np.minimum(d["baf"], 1 - d["baf"]) if mirror else d["baf"]
+
+    if ax is None:
+        fig, ax = plt.subplots(figsize=(12, 3))
+    else:
+        fig = ax.figure
+
+    if intervals is not None and len(intervals):
+        for _, iv in intervals.iterrows():
+            if iv["chrom"] == chrom and iv["end"] >= s and iv["start"] <= e:
+                ax.axvspan(max(iv["start"], s), min(iv["end"], e), color="gold", alpha=0.30, lw=0, zorder=0)
+
+    ax.scatter(d["pos"], y, s=6, c="#3b6fb0", edgecolors="none", alpha=0.6)
+    ax.hlines(0.5, s, e, colors="grey", linestyles=":", linewidth=0.8)
+    ax.set_xlim(s, e)
+    ax.set_ylim(-0.02, 0.52 if mirror else 1.02)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x/1e6:.1f}"))
+    ax.set_xlabel(f"{chrom} position (Mb)")
+    ax.set_ylabel("minor BAF" if mirror else "BAF")
+    ax.set_title(title or f"{region}   (n={len(d):,} hets, DP≥{min_dp})", fontsize=9)
+    fig.tight_layout()
+    if out:
+        fig.savefig(out, dpi=150)
+    return fig, ax

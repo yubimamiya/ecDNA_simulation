@@ -80,7 +80,7 @@ Run any script with `-h` for full help. `genotype_snps.sh` outputs per-chrom
 - `plot_baf(..., color_by="genotype")` → colour points blue=het / red=hom-alt (default `"chrom"` = alternating per chromosome, purely cosmetic).
 - `load_breakpoints(path)` → `[chrom1,pos1,strand1, chrom2,pos2,strand2, type, cn, support, source]` (SV edges from `*_graph.txt`; `type` = discordant/concordant).
 - `liftover_intervals` / `liftover_breakpoints` (hg19→hg38) both preserve `source`/`cn` — lift the breakpoints too so arcs land on hg38.
-- `plot_amplicon(df, intervals, breakpoints=None)` → one figure per amplicon: **one panel per chromosome** the amplicon spans, in-amplicon SNPs highlighted (others grey), segments shaded, breakpoint arcs on top (red=discordant SV). Pass one amplicon's rows, e.g. `iv[iv.source=="COLO320DM_hg19_amplicon3_graph.txt"]`.
+- `plot_amplicon(df, intervals, breakpoints=None)` → **stacked genome-wide tracks on a shared x-axis**: ax0 = genome-wide BAF (het/hom), then one track per amplicon (grouped by `intervals.source`) showing copy-number segments + breakpoint arcs (red=discordant SV; inter-chromosomal arcs span the axis). All aligned vertically by genomic position — so BAF imbalance lines up under the amplicon CN. Uses fixed hg38/hg19 chromosome sizes (`genome=`).
 - `interval_baf_summary(df, iv)` → per-interval table `[size, cn, n_hets, mean_abs_dev, median_dp]` — does each amplified interval show allelic imbalance?
 
 **Overlay ground truth on BAF** (which regions are actually in the amplicon):

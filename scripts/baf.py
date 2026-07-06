@@ -40,6 +40,36 @@ def chrom_order(genome: str = "hg38") -> list[str]:
     return ["chr" + c for c in [str(i) for i in range(1, n + 1)] + ["X", "Y"]]
 
 
+# chromosome lengths (bp) for a FIXED genome coordinate system, so BAF and
+# amplicon tracks share one x-axis and align vertically by genomic position.
+_HG38 = [248956422, 242193529, 198295559, 190214555, 181538259, 170805979, 159345973,
+         145138636, 138394717, 133797422, 135086622, 133275309, 114364328, 107043718,
+         101991189, 90338345, 83257441, 80373285, 58617616, 64444167, 46709983, 50818468,
+         156040895, 57227415]
+_HG19 = [249250621, 243199373, 198022430, 191154276, 180915260, 171115067, 159138663,
+         146364022, 141213431, 135534747, 135006516, 133851895, 115169878, 107349540,
+         102531392, 90354753, 81195210, 78077248, 59128983, 63025520, 48129895, 51304566,
+         155270560, 59373566]
+CHROM_SIZES = {g: dict(zip(chrom_order(g), sizes))
+               for g, sizes in (("hg38", _HG38), ("hg19", _HG19))}
+
+
+def genome_offsets(genome: str = "hg38", gap: int = int(20e6)):
+    """Fixed per-chromosome x-offsets from chromosome sizes.
+    Returns (offset_dict, boundaries, label_midpoints, labels, genome_end)."""
+    sizes = CHROM_SIZES[genome]
+    off, bounds, mids, labels, cur = {}, [0], [], [], 0
+    for c in chrom_order(genome):
+        if c not in sizes:
+            continue
+        off[c] = cur
+        mids.append(cur + sizes[c] / 2)
+        labels.append(c.replace("chr", ""))
+        cur += sizes[c] + gap
+        bounds.append(cur)
+    return off, bounds, mids, labels, cur
+
+
 # --------------------------------------------------------------------------- #
 # load
 # --------------------------------------------------------------------------- #
@@ -122,21 +152,24 @@ def _num(x):
 
 
 def _parse_intervals(lines: list[str]) -> list[tuple]:
-    rows = []
+    rows = []                                               # (chrom,start,end,cn,coverage,cycle_id)
+    nan = float("nan")
     if any(l.startswith("SequenceEdge") or l.startswith("sequence\t") for l in lines):
         for l in lines:                                     # AA/CoRAL graph.txt
             if l.startswith("sequence\t"):
-                f = l.split("\t")
+                f = l.split("\t")                           # ..., PredictedCN, AverageCoverage, ...
                 a, b = f[1], f[2]                           # chrX:start-  chrX:end+
                 chrom = a.split(":")[0]
                 start = int(a.split(":")[1].rstrip("+-"))
                 end = int(b.split(":")[1].rstrip("+-"))
-                rows.append((chrom, start, end, _num(f[3]) if len(f) > 3 else float("nan"), None))
+                rows.append((chrom, start, end,
+                             _num(f[3]) if len(f) > 3 else nan,
+                             _num(f[4]) if len(f) > 4 else nan, None))
     elif any(l.startswith("Segment\t") for l in lines):
         for l in lines:                                     # AA/CoRAL cycles.txt
             if l.startswith("Segment\t"):
                 f = l.split("\t")
-                rows.append((f[2], int(f[3]), int(f[4]), float("nan"), None))
+                rows.append((f[2], int(f[3]), int(f[4]), nan, nan, None))
     else:
         for l in lines:                                     # BED (converted_cycles / plain)
             if not l.strip() or l.startswith(("#", "track", "browser")):
@@ -144,9 +177,9 @@ def _parse_intervals(lines: list[str]) -> list[tuple]:
             f = l.split("\t")
             if len(f) < 3:
                 continue
-            cn = _num(f[6]) if len(f) >= 7 else (_num(f[-1]) if len(f) > 3 else float("nan"))
+            cn = _num(f[6]) if len(f) >= 7 else (_num(f[-1]) if len(f) > 3 else nan)
             cyc = f[4] if len(f) >= 5 else None
-            rows.append((f[0], int(f[1]), int(f[2]), cn, cyc))
+            rows.append((f[0], int(f[1]), int(f[2]), cn, nan, cyc))
     return rows
 
 
@@ -179,7 +212,7 @@ def load_amplicon_intervals(path) -> pd.DataFrame:
     for f in files:
         with open(f) as fh:
             d = pd.DataFrame(_parse_intervals(fh.read().splitlines()),
-                             columns=["chrom", "start", "end", "cn", "cycle_id"])
+                             columns=["chrom", "start", "end", "cn", "coverage", "cycle_id"])
         d["source"] = os.path.basename(f)
         frames.append(d)
     df = pd.concat(frames, ignore_index=True)
@@ -220,14 +253,16 @@ def liftover_intervals(intervals: pd.DataFrame, chain: str | None = None,
     for _, iv in intervals.iterrows():
         c1, p1 = _map(iv["chrom"], iv["start"])
         c2, p2 = _map(iv["chrom"], iv["end"])
-        ok = c1 is not None and c1 == c2
-        if not ok:
+        row = iv.to_dict()                                   # preserve all extra columns
+        if c1 is None or c1 != c2:
             if not drop_unmapped:
-                rows.append((iv["chrom"], np.nan, np.nan, iv.get("cn"), iv.get("cycle_id"), iv.get("source")))
+                row.update(chrom=iv["chrom"], start=np.nan, end=np.nan)
+                rows.append(row)
             continue
         s, e = sorted((p1, p2))
-        rows.append((c1, int(s), int(e), iv.get("cn"), iv.get("cycle_id"), iv.get("source")))
-    out = pd.DataFrame(rows, columns=["chrom", "start", "end", "cn", "cycle_id", "source"])
+        row.update(chrom=c1, start=int(s), end=int(e))
+        rows.append(row)
+    out = pd.DataFrame(rows, columns=list(intervals.columns))
     n_in, n_out = len(intervals), len(out.dropna(subset=["start"]))
     if n_out < n_in:
         print(f">> liftover: {n_out}/{n_in} intervals mapped ({n_in - n_out} dropped)")
@@ -248,15 +283,15 @@ def liftover_breakpoints(breakpoints: pd.DataFrame, chain: str | None = None,
     for _, bp in breakpoints.iterrows():
         c1, p1 = _map(bp["chrom1"], bp["pos1"])
         c2, p2 = _map(bp["chrom2"], bp["pos2"])
+        row = bp.to_dict()                                   # preserve all extra columns
         if c1 is None or c2 is None:
             if not drop_unmapped:
-                rows.append((bp["chrom1"], np.nan, bp["strand1"], bp["chrom2"], np.nan, bp["strand2"],
-                             bp["type"], bp.get("cn"), bp.get("support"), bp.get("source")))
+                row.update(chrom1=bp["chrom1"], pos1=np.nan, chrom2=bp["chrom2"], pos2=np.nan)
+                rows.append(row)
             continue
-        rows.append((c1, p1, bp["strand1"], c2, p2, bp["strand2"],
-                     bp["type"], bp.get("cn"), bp.get("support"), bp.get("source")))
-    out = pd.DataFrame(rows, columns=["chrom1", "pos1", "strand1", "chrom2", "pos2", "strand2",
-                                      "type", "cn", "support", "source"])
+        row.update(chrom1=c1, pos1=p1, chrom2=c2, pos2=p2)
+        rows.append(row)
+    out = pd.DataFrame(rows, columns=list(breakpoints.columns))
     n_in, n_out = len(breakpoints), len(out.dropna(subset=["pos1"]))
     if n_out < n_in:
         print(f">> liftover: {n_out}/{n_in} breakpoints mapped ({n_in - n_out} dropped)")
@@ -540,71 +575,93 @@ def _inside_any(pos, segs):
     return m
 
 
-def plot_amplicon(baf_df: pd.DataFrame, intervals: pd.DataFrame, breakpoints=None,
-                  min_dp: int = 10, pad: float = 0.1, mirror: bool = False,
-                  title: str | None = None, out: str | None = None):
-    """
-    One figure for a single amplicon (pass the intervals of ONE amplicon, e.g.
-    iv[iv.source == 'COLO320DM_hg19_amplicon3_graph.txt']). Amplicons are often
-    multi-chromosomal (ecDNA stitches segments from several chromosomes), so this
-    draws ONE PANEL PER CHROMOSOME present in the amplicon:
+def _abs(df, chromcol, poscol, off):
+    return df[chromcol].map(off).astype(float) + df[poscol]
 
-      - SNPs inside an amplicon segment are highlighted (blue); others greyed.
-      - amplicon segments shaded gold.
-      - intra-chromosomal breakpoint arcs drawn on top (red = discordant/SV,
-        grey = concordant); inter-chromosomal breakpoints are annotated in the title.
+
+def plot_amplicon(baf_df: pd.DataFrame, intervals: pd.DataFrame, breakpoints=None,
+                  genome: str = "hg38", min_dp: int = 10, color_by: str = "genotype",
+                  max_points: int = 300000, title: str | None = None, out: str | None = None):
+    """
+    Stacked GENOME-WIDE tracks on one shared x-axis (aligned by genomic position):
+
+      ax0            : genome-wide BAF (color_by 'genotype' = het/hom, or 'chrom')
+      ax1, ax2, ...  : one per amplicon (grouped by intervals['source']) — copy-number
+                       segments (step, right axis) + amplicon CN bars, with breakpoint
+                       arcs on top (red = discordant/SV, grey = concordant). Inter-
+                       chromosomal arcs are drawn too (they span the shared axis).
+
+    intervals   : from load_amplicon_intervals (needs a 'source' column to split amplicons;
+                  if absent, all rows are treated as one amplicon). Must be same build as BAF.
+    breakpoints : from load_breakpoints (optional; split by 'source' to match amplicons).
 
     Returns (fig, axes).
     """
     from matplotlib.patches import Arc
-    from matplotlib.ticker import FuncFormatter
-    chroms = [c for c in chrom_order("hg38") if c in set(intervals["chrom"])]
-    d0 = baf_df[baf_df["dp"] >= min_dp]
+    off, bounds, mids, labels, end = genome_offsets(genome)
 
-    fig, axes = plt.subplots(len(chroms), 1, figsize=(12, 2.4 * len(chroms) + 0.5), squeeze=False)
+    if "source" not in intervals.columns:
+        intervals = intervals.assign(source="amplicon")
+    amps = list(dict.fromkeys(intervals["source"]))
+    fig, axes = plt.subplots(1 + len(amps), 1, figsize=(15, 2.2 * (1 + len(amps)) + 0.5),
+                             sharex=True, squeeze=False)
     axes = axes[:, 0]
-    inter = 0
-    for ax, chrom in zip(axes, chroms):
-        segs = intervals[intervals["chrom"] == chrom]
-        s0, e0 = int(segs["start"].min()), int(segs["end"].max())
-        span = max(e0 - s0, 1)
-        s, e = s0 - int(span * pad), e0 + int(span * pad)
-        d = d0[(d0["chrom"] == chrom) & (d0["pos"] >= s) & (d0["pos"] <= e)].copy()
-        y = np.minimum(d["baf"], 1 - d["baf"]) if mirror else d["baf"]
-        inside = _inside_any(d["pos"].to_numpy(), segs)
 
-        for _, iv in segs.iterrows():
-            ax.axvspan(iv["start"], iv["end"], color="gold", alpha=0.25, lw=0, zorder=0)
-        ax.scatter(d["pos"][~inside], y[~inside], s=6, c="#bbbbbb", edgecolors="none", alpha=0.5, zorder=1)
-        ax.scatter(d["pos"][inside], y[inside], s=8, c="#3b6fb0", edgecolors="none", alpha=0.7, zorder=2)
-        ax.hlines(0.5, s, e, colors="grey", linestyles=":", linewidth=0.8)
+    # ---- ax0: genome-wide BAF ----
+    ax = axes[0]
+    d = baf_df[baf_df["dp"] >= min_dp]
+    if max_points and len(d) > max_points:
+        d = d.sample(max_points, random_state=0)
+    x = _abs(d, "chrom", "pos", off)
+    if color_by in ("genotype", "gt"):
+        flag = d["gt"].map(_is_het)
+        colors = flag.map({True: "#3b6fb0", False: "#c0432b"}).fillna("#999999")
+    else:
+        present = [c for c in chrom_order(genome) if c in set(d["chrom"])]
+        pal = {c: ("#3b6fb0" if i % 2 == 0 else "#c0432b") for i, c in enumerate(present)}
+        colors = d["chrom"].map(pal).fillna("#666666")
+    ax.scatter(x, d["baf"], s=2, c=colors, edgecolors="none", rasterized=True, alpha=0.5)
+    ax.axhline(0.5, color="grey", ls=":", lw=0.8)
+    ax.set_ylim(-0.02, 1.02); ax.set_ylabel("BAF")
+    ax.set_title(title or "genome-wide BAF + amplicons", fontsize=10)
 
-        if breakpoints is not None and len(breakpoints):
-            top = 1.0
-            for _, bp in breakpoints.iterrows():
-                same = bp["chrom1"] == chrom and bp["chrom2"] == chrom
-                if not same:
-                    if bp["chrom1"] == chrom or bp["chrom2"] == chrom:
-                        inter += 1
+    # ---- ax_i: one per amplicon ----
+    for ax, amp in zip(axes[1:], amps):
+        segs = intervals[intervals["source"] == amp]
+        bps = breakpoints[breakpoints["source"] == amp] if (
+            breakpoints is not None and "source" in getattr(breakpoints, "columns", [])) else breakpoints
+        cn_max = float(np.nanmax(segs["cn"])) if segs["cn"].notna().any() else 1.0
+        cn_max = max(cn_max, 1.0)
+        # CN segments (thick bars at their CN height)
+        xs = _abs(segs, "chrom", "start", off).to_numpy()
+        xe = _abs(segs, "chrom", "end", off).to_numpy()
+        for x0, x1, cn in zip(xs, xe, segs["cn"].to_numpy()):
+            ax.hlines(cn if np.isfinite(cn) else 0, x0, x1, colors="k", linewidth=4, zorder=2)
+        # breakpoint arcs above the bars
+        if bps is not None and len(bps):
+            for _, bp in bps.iterrows():
+                if bp["chrom1"] not in off or bp["chrom2"] not in off:
                     continue
-                x1, x2 = bp["pos1"], bp["pos2"]
-                if max(x1, x2) < s or min(x1, x2) > e:
-                    continue
-                cx, w = (x1 + x2) / 2, abs(x2 - x1)
-                col = "#c0432b" if bp["type"] == "discordant" else "#999999"
-                ax.add_patch(Arc((cx, top), width=w, height=0.55,
-                                 theta1=0, theta2=180, color=col,
-                                 lw=1.2 if bp["type"] == "discordant" else 0.7, zorder=3))
-        ax.set_xlim(s, e)
-        ax.set_ylim(-0.02, 1.35)
-        ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x/1e6:.1f}"))
-        ax.set_ylabel("BAF")
-        ax.set_title(f"{chrom}  ({len(segs)} segs, {int(inside.sum())} hets in amplicon)", fontsize=9)
-    axes[-1].set_xlabel("position (Mb)")
-    ttl = title or "amplicon"
-    if inter:
-        ttl += f"   (+{inter} inter-chromosomal breakpoint ends not drawn)"
-    fig.suptitle(ttl)
+                a1 = off[bp["chrom1"]] + bp["pos1"]
+                a2 = off[bp["chrom2"]] + bp["pos2"]
+                cx, w = (a1 + a2) / 2, abs(a2 - a1)
+                disc = bp["type"] == "discordant"
+                ax.add_patch(Arc((cx, cn_max), width=w, height=cn_max * 1.1,
+                                 theta1=0, theta2=180, color="#c0432b" if disc else "#999999",
+                                 lw=1.2 if disc else 0.7, zorder=3))
+        ax.set_ylim(0, cn_max * 1.7)
+        ax.set_ylabel("copy number")
+        lbl = amp.replace("_graph.txt", "").replace("_hg19", "").replace("_hg38", "")
+        ax.set_title(f"{lbl}   ({len(segs)} segments)", fontsize=9)
+
+    # shared x: chromosome boundaries + labels
+    for ax in axes:
+        for b in bounds:
+            ax.axvline(b, color="k", lw=0.4, alpha=0.5)
+        ax.set_xlim(0, end)
+    axes[-1].set_xticks(mids)
+    axes[-1].set_xticklabels(labels, fontsize=7)
+    axes[-1].set_xlabel("chromosome")
     fig.tight_layout()
     if out:
         fig.savefig(out, dpi=150)

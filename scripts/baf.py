@@ -186,29 +186,31 @@ def load_amplicon_intervals(path) -> pd.DataFrame:
     return df.sort_values(["chrom", "start"]).reset_index(drop=True)
 
 
+def _liftover_obj(chain, from_db, to_db):
+    try:
+        from pyliftover import LiftOver
+    except ImportError as e:
+        raise ImportError("liftover needs pyliftover: pip install pyliftover") from e
+    if chain:
+        opener = gzip.open if chain.endswith(".gz") else open
+        with opener(chain, "rb") as fh:              # pyliftover reads the chain in binary
+            return LiftOver(fh)
+    return LiftOver(from_db, to_db)
+
+
 def liftover_intervals(intervals: pd.DataFrame, chain: str | None = None,
                        from_db: str = "hg19", to_db: str = "hg38",
                        drop_unmapped: bool = True) -> pd.DataFrame:
     """
-    LiftOver an intervals DataFrame (chrom,start,end[,cn,cycle_id]) between builds
-    with pyliftover (pure Python, no external binary).
+    LiftOver an intervals DataFrame (chrom,start,end[,cn,cycle_id,source]) between
+    builds with pyliftover (pure Python, no external binary). Preserves cn/cycle_id/source.
 
     chain : path to a UCSC .over.chain(.gz) (e.g. from download_chain.sh). If None,
             pyliftover auto-downloads for (from_db, to_db).
     Intervals whose ends fail to map, or map to different chromosomes, are dropped
     (or kept with NaN coords if drop_unmapped=False).
     """
-    try:
-        from pyliftover import LiftOver
-    except ImportError as e:
-        raise ImportError("liftover needs pyliftover: pip install pyliftover") from e
-
-    if chain:
-        opener = gzip.open if chain.endswith(".gz") else open
-        with opener(chain, "rb") as fh:          # pyliftover reads the chain in binary
-            lo = LiftOver(fh)
-    else:
-        lo = LiftOver(from_db, to_db)
+    lo = _liftover_obj(chain, from_db, to_db)
 
     def _map(chrom, pos):
         hit = lo.convert_coordinate(chrom, int(pos))
@@ -221,14 +223,43 @@ def liftover_intervals(intervals: pd.DataFrame, chain: str | None = None,
         ok = c1 is not None and c1 == c2
         if not ok:
             if not drop_unmapped:
-                rows.append((iv["chrom"], np.nan, np.nan, iv.get("cn"), iv.get("cycle_id")))
+                rows.append((iv["chrom"], np.nan, np.nan, iv.get("cn"), iv.get("cycle_id"), iv.get("source")))
             continue
         s, e = sorted((p1, p2))
-        rows.append((c1, int(s), int(e), iv.get("cn"), iv.get("cycle_id")))
-    out = pd.DataFrame(rows, columns=["chrom", "start", "end", "cn", "cycle_id"])
+        rows.append((c1, int(s), int(e), iv.get("cn"), iv.get("cycle_id"), iv.get("source")))
+    out = pd.DataFrame(rows, columns=["chrom", "start", "end", "cn", "cycle_id", "source"])
     n_in, n_out = len(intervals), len(out.dropna(subset=["start"]))
     if n_out < n_in:
         print(f">> liftover: {n_out}/{n_in} intervals mapped ({n_in - n_out} dropped)")
+    return out
+
+
+def liftover_breakpoints(breakpoints: pd.DataFrame, chain: str | None = None,
+                         from_db: str = "hg19", to_db: str = "hg38",
+                         drop_unmapped: bool = True) -> pd.DataFrame:
+    """LiftOver breakpoint endpoints (from load_breakpoints) between builds; both ends must map."""
+    lo = _liftover_obj(chain, from_db, to_db)
+
+    def _map(chrom, pos):
+        hit = lo.convert_coordinate(chrom, int(pos))
+        return (hit[0][0], hit[0][1]) if hit else (None, None)
+
+    rows = []
+    for _, bp in breakpoints.iterrows():
+        c1, p1 = _map(bp["chrom1"], bp["pos1"])
+        c2, p2 = _map(bp["chrom2"], bp["pos2"])
+        if c1 is None or c2 is None:
+            if not drop_unmapped:
+                rows.append((bp["chrom1"], np.nan, bp["strand1"], bp["chrom2"], np.nan, bp["strand2"],
+                             bp["type"], bp.get("cn"), bp.get("support"), bp.get("source")))
+            continue
+        rows.append((c1, p1, bp["strand1"], c2, p2, bp["strand2"],
+                     bp["type"], bp.get("cn"), bp.get("support"), bp.get("source")))
+    out = pd.DataFrame(rows, columns=["chrom1", "pos1", "strand1", "chrom2", "pos2", "strand2",
+                                      "type", "cn", "support", "source"])
+    n_in, n_out = len(breakpoints), len(out.dropna(subset=["pos1"]))
+    if n_out < n_in:
+        print(f">> liftover: {n_out}/{n_in} breakpoints mapped ({n_in - n_out} dropped)")
     return out
 
 

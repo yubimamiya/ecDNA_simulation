@@ -79,6 +79,7 @@ Run any script with `-h` for full help. `genotype_snps.sh` outputs per-chrom
 - `plot_baf_hist(df, region=None)` → two-panel BAF histogram split by genotype (homozygous | heterozygous), x∈[0,1], dashed 0.5.
 - `plot_baf(..., color_by="genotype")` → colour points blue=het / red=hom-alt (default `"chrom"` = alternating per chromosome, purely cosmetic).
 - `load_breakpoints(path)` → `[chrom1,pos1,strand1, chrom2,pos2,strand2, type, cn, support, source]` (SV edges from `*_graph.txt`; `type` = discordant/concordant).
+- `liftover_intervals` / `liftover_breakpoints` (hg19→hg38) both preserve `source`/`cn` — lift the breakpoints too so arcs land on hg38.
 - `plot_amplicon(df, intervals, breakpoints=None)` → one figure per amplicon: **one panel per chromosome** the amplicon spans, in-amplicon SNPs highlighted (others grey), segments shaded, breakpoint arcs on top (red=discordant SV). Pass one amplicon's rows, e.g. `iv[iv.source=="COLO320DM_hg19_amplicon3_graph.txt"]`.
 - `interval_baf_summary(df, iv)` → per-interval table `[size, cn, n_hets, mean_abs_dev, median_dp]` — does each amplified interval show allelic imbalance?
 

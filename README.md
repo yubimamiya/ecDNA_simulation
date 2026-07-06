@@ -1,97 +1,81 @@
-# prelim_analysis
+# amplicon-allele-analysis
 
-Preliminary helper scripts for the allele-specific amplicon project: download the
-benchmark datasets and call SNPs (for allele-specific signal) at target positions.
-
-These scripts only need common bioinformatics tools (bcftools/samtools/minimap2/…),
-**not** CoRAL or AmpliconArchitect themselves — for installing those two tools see
-the top-level [`../README.md`](../README.md).
+Helper scripts for the allele-specific amplicon project: **download** benchmark data,
+**align** it, **genotype** SNPs, and **plot genome-wide BAF** to check a sample for
+allele-specific signal. Only needs common bioinformatics tools — **not** CoRAL or
+AmpliconArchitect (for those see the top-level [`../README.md`](../README.md)).
 
 ## Install
 
 ```bash
-mamba env create -f environment.yml     # or: conda env create -f environment.yml
+mamba env create -f environment.yml
 conda activate amplicon-prelim
 ```
+> Apple Silicon: prefix with `CONDA_SUBDIR=osx-arm64` and run
+> `conda config --env --set subdir osx-arm64` after activating.
 
-This provides: `bcftools`/`samtools`/`htslib` (genotyping), `curl`/`wget`/`sra-tools`
-(downloads), `minimap2`/`bwa` (FASTQ→BAM), and `cnvkit` (copy-number calls for
-CoRAL's `--cn-seg` input). See [`environment.yml`](environment.yml) for versions.
+## Quickstart — does a sample have allele signal?
 
-> On Apple Silicon, create this env natively: prefix the command with
-> `CONDA_SUBDIR=osx-arm64` and run `conda config --env --set subdir osx-arm64`
-> after activating (this machine's base conda is osx-64/Rosetta).
-
-## Scripts
-
-### `download_CoRAL_datasets.sh`
-Download CoRAL validation data (NCBI **PRJNA1110283**, ONT + Illumina) from the ENA
-mirror. ONT only — no PacBio HiFi.
+Needs a chr-prefixed **hg38** FASTA (`$REF`) and an **hg38 het-SNP panel** as per-chrom
+`target.<chrom>.pos.gz` (`target_positions/`). Build the panel from any common-SNP VCF:
 ```bash
-./download_CoRAL_datasets.sh --list                    # show all 12 runs + sizes
-./download_CoRAL_datasets.sh                            # default 1-sample test (GBM39 ecDNA LR, ~42 GB)
-./download_CoRAL_datasets.sh COLO320-DM_monoclonal     # best allele-signal sample: matched LR+SR
-./download_CoRAL_datasets.sh COLO320-DM --long -y      # long-read runs only, no prompt
+for c in $(seq 1 22) X; do
+  bcftools view -v snps -m2 -M2 common.hg38.vcf.gz chr$c | bcftools query -f '%CHROM\t%POS\n' \
+    | bgzip > target_positions/target.chr$c.pos.gz && tabix -s1 -b2 -e2 target_positions/target.chr$c.pos.gz
+done
 ```
-Options: `--list`, `--all`, `--long`/`--short`, `-o OUTDIR`, `-y`, `-h`.
-
-### `download_AmpliconArchitect_datasets.sh`
-Download AmpliconArchitect inputs (default = official test **SRR4009231**, ~0.9 GB).
+Then, using COLO320-DM (MYC ecDNA, best allele signal):
 ```bash
-./download_AmpliconArchitect_datasets.sh               # test sample only
-./download_AmpliconArchitect_datasets.sh -r GRCh38     # + AA reference data_repo (~1.1 GB)
-./download_AmpliconArchitect_datasets.sh -p PRJNA506071 -l   # list a cohort
-```
+# 1. download matched long + short reads
+./download_CoRAL_datasets.sh COLO320-DM_monoclonal -y
 
-### `align.sh`
-FASTQ → coordinate-sorted, indexed BAM (bwa mem for short reads, minimap2 for long
-reads), with a read group added. Auto-builds the reference `.fai` / bwa index.
-```bash
-./align.sh -p illumina -f hg38.fa -o COLO320_SR.bam R1.fastq.gz R2.fastq.gz
-./align.sh -p ont      -f hg38.fa -o COLO320_LR.bam datasets/CoRAL/COLO320-DM_monoclonal_LR/*_1.fastq.gz
-```
-- `-p illumina|ont|pacbio` picks the aligner/preset; illumina takes 2 FASTQs (R1 R2), long-read takes ≥1.
+# 2. align -> sorted, indexed BAM
+./align.sh -p illumina -f $REF -o COLO320_SR.bam datasets/CoRAL/COLO320-DM_monoclonal_SR/*_1.fastq.gz \
+                                                 datasets/CoRAL/COLO320-DM_monoclonal_SR/*_2.fastq.gz
+./align.sh -p ont      -f $REF -o COLO320_LR.bam datasets/CoRAL/COLO320-DM_monoclonal_LR/*_1.fastq.gz
 
-### `genotype_snps.sh`
-Call bi-allelic SNPs at target positions from one BAM (`bcftools mpileup | call`),
-per chromosome. Run **separately** on the short-read and long-read BAMs.
-```bash
-./genotype_snps.sh -b SR.bam -f hg38.fa -p illumina -t hg38_target_positions -o snps_SR
-./genotype_snps.sh -b LR.bam -f hg38.fa -p ont      -t snps_SR_hetsites      -o snps_LR
-```
-- `-p illumina|ont|pacbio-ccs` tunes mpileup per platform (ONT uses `-X ont`).
-- Output: `OUTDIR/<chrom>.vcf.gz` (+ `.tbi`) with `AD` (per-allele depth) + `snp_counts.tsv`.
-- **Recommended allele-specific workflow:** call germline hets from the reliable
-  **short reads** (truth set), then measure allelic depth in the **long reads** at
-  those same het sites (convert `snps_SR/*.vcf.gz` → a target dir, see top-level README).
-- Target positions = per-chrom `target.<chrom>.pos.gz` (2-col `CHROM POS`, tabix-indexed).
-  These samples are **human (hg38)** — build an hg38 panel from a common-SNP VCF
-  (one-liner in the top-level README).
+# 3. short reads call the het sites (truth set)
+./genotype_snps.sh -b COLO320_SR.bam -f $REF -p illumina -t target_positions -o snps_SR
 
-### `scripts/baf.py` — genome-wide BAF (Python, for notebooks)
-Importable helpers to load the SNP VCFs and plot genome-wide B-allele frequency —
-the diagnostic for allelic imbalance across an amplicon. Call from a notebook:
+# 4. count alleles in long reads at those same het sites
+mkdir -p hetsites
+for v in snps_SR/*.vcf.gz; do c=$(basename $v .vcf.gz)
+  bcftools query -f '%CHROM\t%POS\n' $v | bgzip > hetsites/target.$c.pos.gz && tabix -s1 -b2 -e2 hetsites/target.$c.pos.gz
+done
+./genotype_snps.sh -b COLO320_LR.bam -f $REF -p ont -t hetsites -o snps_LR
+```
 ```python
+# 5. plot + quantify (notebook)
 import sys; sys.path.append("scripts")
 from baf import load_vcf_to_df, plot_baf, baf_summary
-
-sr = load_vcf_to_df("snps_SR")            # dir of per-chrom vcf.gz (or a file/glob)
-lr = load_vcf_to_df("snps_LR")
-fig, axes = plot_baf({"short reads": sr, "long reads": lr},
-                     genome="hg38", min_dp=10, title="COLO320-DM")   # stacked SR vs LR
-
-# quantify allele signal: mean |BAF-0.5| (neutral ~0.02-0.05; amplicon imbalance >~0.10)
-baf_summary(sr, region="chr8:127000000-129000000")   # -> {'n':..., 'mean_abs_dev':..., 'median_dp':...}
+sr, lr = load_vcf_to_df("snps_SR"), load_vcf_to_df("snps_LR")
+plot_baf({"short reads": sr, "long reads": lr}, genome="hg38", title="COLO320-DM (MYC ecDNA)")
+baf_summary(sr, region="chr8:127000000-129000000")   # amplicon vs a neutral region
 ```
-- `load_vcf_to_df(path, region=None, min_dp=0)` → DataFrame `[chrom, pos, ref_ad, alt_ad, dp, baf]` (reads `FORMAT/AD` via `bcftools`).
-- `plot_baf(tracks, genome, min_dp, mirror, region, title, out)` → `(fig, axes)`; `tracks` values may be DataFrames or VCF paths. `mirror=True` folds BAF to the minor-allele fraction.
-- `baf_summary(df, region, min_dp)` → allele-imbalance summary for a region.
-- **SR gives the accurate BAF** (lower error/bias); **LR confirms the signal in the reconstruction modality** and enables phasing across breakpoints.
+Allele signal = BAF skew off 0.5 in the amplicon. `baf_summary` `mean_abs_dev`: neutral
+≈0.02–0.05, clear imbalance ≳0.10.
+
+## Script reference
+
+| Script | Does | Key options |
+|---|---|---|
+| `download_CoRAL_datasets.sh` | CoRAL data (PRJNA1110283, ONT+Illumina) from ENA | `--list`, `--all`, `--long`/`--short`, sample-name args |
+| `download_AmpliconArchitect_datasets.sh` | AA data (default test SRR4009231) | `-r GRCh38` (ref data_repo), `-p PROJECT -l` |
+| `align.sh` | FASTQ → sorted, indexed BAM (bwa / minimap2) + read group | `-p illumina\|ont\|pacbio -f REF -o OUT.bam` |
+| `genotype_snps.sh` | bi-allelic SNPs at target positions (`bcftools mpileup\|call`) | `-p illumina\|ont\|pacbio-ccs` (ONT uses `-X ont`) |
+| `scripts/baf.py` | load VCFs + genome-wide BAF plot (notebook) | `load_vcf_to_df`, `plot_baf`, `baf_summary` |
+
+Run any script with `-h` for full help. `genotype_snps.sh` outputs per-chrom
+`<chrom>.vcf.gz` with `AD` (per-allele depth) + `snp_counts.tsv`.
+
+**`scripts/baf.py` functions:**
+- `load_vcf_to_df(path, region=None, min_dp=0)` → `[chrom, pos, ref_ad, alt_ad, dp, baf]` (path = file, glob, or dir of per-chrom VCFs).
+- `plot_baf(tracks, genome, min_dp, mirror, region, title, out)` → `(fig, axes)`; `tracks` values may be DataFrames or VCF paths; `mirror=True` folds to minor-allele fraction.
+- `baf_summary(df, region, min_dp)` → `{n, mean_abs_dev, median_dp}`.
+
+Why both reads: **SR gives the accurate BAF** (lower error/bias); **LR confirms it in the
+reconstruction modality** and can phase across breakpoints.
 
 ## Notes
-- `datasets/`, `snps*/`, and large binaries (`*.bam`, `*.vcf.gz`, `*.fastq.gz`) are
-  git-ignored — only the scripts + env are tracked.
-- Download / genotyping are shell CLIs at the repo root; reusable Python lives in
-  `scripts/` for notebook import.
-- Download scripts are toolkit-free (ENA `wget`, resumable); `sra-tools` is only a
-  fallback if an ENA fastq link is ever missing.
+- `datasets/`, `snps*/`, and large binaries (`*.bam`, `*.vcf.gz`, `*.fastq.gz`) are git-ignored.
+- Downloads are toolkit-free (ENA `wget`, resumable); `sra-tools` is only a fallback.

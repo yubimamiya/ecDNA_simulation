@@ -579,6 +579,149 @@ def _abs(df, chromcol, poscol, off):
     return df[chromcol].map(off).astype(float) + df[poscol]
 
 
+def _concat_layout(segs, gap_frac=0.03):
+    """Merge an amplicon's segments into contiguous intervals and lay them end-to-end.
+    Returns (layout, x_end, gap) where layout = [(chrom, start, end, x0), ...]."""
+    order = {c: i for i, c in enumerate(chrom_order("hg38"))}
+    ivs = []
+    for chrom, g in segs.sort_values(["chrom", "start"]).groupby("chrom", sort=False):
+        cs = ce = None
+        for _, r in g.iterrows():
+            s, e = int(r["start"]), int(r["end"])
+            if cs is None:
+                cs, ce = s, e
+            elif s <= ce + 1:                    # contiguous/overlapping (AA tiles segments +1)
+                ce = max(ce, e)
+            else:
+                ivs.append((chrom, cs, ce)); cs, ce = s, e
+        ivs.append((chrom, cs, ce))
+    ivs.sort(key=lambda t: (order.get(t[0], 99), t[1]))
+    total = sum(e - s for _, s, e in ivs) or 1
+    gap = max(int(total * gap_frac), 1)
+    layout, cur = [], 0
+    for chrom, s, e in ivs:
+        layout.append((chrom, s, e, cur))
+        cur += (e - s) + gap
+    return layout, cur - gap, gap
+
+
+def _to_concat(chrom, pos, layout):
+    for c, s, e, x0 in layout:
+        if c == chrom and s <= pos <= e:
+            return x0 + (pos - s)
+    return None
+
+
+def _map_concat(df, layout):
+    x = np.full(len(df), np.nan)
+    ch, po = df["chrom"].to_numpy(), df["pos"].to_numpy()
+    for c, s, e, x0 in layout:
+        m = (ch == c) & (po >= s) & (po <= e)
+        x[m] = x0 + (po[m] - s)
+    return x
+
+
+def plot_amplicon_regional(baf_df, intervals, breakpoints=None, coverage=None,
+                           amplicon=None, gap_frac=0.03, min_dp=1, color_by="genotype",
+                           title=None, out=None):
+    """
+    AA-style REGIONAL view of ONE amplicon: its intervals concatenated on a shared
+    x-axis (genomic coords labelled at interval boundaries, chrom under each), with
+
+      top panel  : coverage (grey stems) + copy-number segments (black bars, right axis)
+                   + breakpoint arcs (coloured = discordant SV, grey = concordant)
+      bottom panel: BAF 1D over the same x (color_by 'genotype' het/hom, or 'chrom')
+
+    So you can read how BAF behaves within each amplified segment.
+
+    intervals   : from load_amplicon_intervals; if it has a 'source' column with >1
+                  amplicon, pass amplicon='<source>' (or pre-filter). Same build as BAF.
+    breakpoints : from load_breakpoints (optional).
+    coverage    : optional DataFrame[chrom,pos,depth]; default uses baf_df 'dp' as a proxy.
+
+    Returns (fig, (ax_top, ax_baf)).
+    """
+    from matplotlib.patches import Arc
+    iv = intervals
+    if "source" in iv.columns:
+        if amplicon is not None:
+            iv = iv[iv["source"] == amplicon]
+        elif iv["source"].nunique() > 1:
+            raise ValueError("multiple amplicons present; pass amplicon='<source>' or pre-filter intervals")
+    iv = iv[iv["start"].notna()].sort_values(["chrom", "start"])
+    if iv.empty:
+        raise ValueError("no intervals to plot")
+    bps = breakpoints
+    if bps is not None and "source" in getattr(bps, "columns", []) and amplicon is not None:
+        bps = bps[bps["source"] == amplicon]
+
+    layout, xend, gap = _concat_layout(iv, gap_frac)
+    cov = (baf_df[["chrom", "pos", "dp"]].rename(columns={"dp": "depth"})
+           if coverage is None else coverage)
+
+    fig, (axc, axb) = plt.subplots(2, 1, figsize=(14, 5), sharex=True,
+                                   gridspec_kw={"height_ratios": [2, 1]})
+
+    # ---- top: coverage + CN + arcs ----
+    cx = _map_concat(cov, layout); m = np.isfinite(cx)
+    depth = cov["depth"].to_numpy()
+    axc.vlines(cx[m], 0, depth[m], color="#cccccc", lw=0.6, zorder=1)
+    ymax = np.nanpercentile(depth[m], 99) * 1.25 if m.any() else 1.0
+    axc.set_ylim(0, ymax); axc.set_ylabel("coverage")
+    ax2 = axc.twinx()
+    for _, r in iv.iterrows():
+        x0, x1 = _to_concat(r["chrom"], r["start"], layout), _to_concat(r["chrom"], r["end"], layout)
+        if x0 is not None and x1 is not None and np.isfinite(r["cn"]):
+            ax2.hlines(r["cn"], x0, x1, color="k", lw=5, zorder=3)
+    cnmax = float(np.nanmax(iv["cn"])) if iv["cn"].notna().any() else 1.0
+    ax2.set_ylim(0, cnmax * 1.35); ax2.set_ylabel("copy number")
+    if bps is not None and len(bps):
+        cycle = ["#d62aa8", "#2a9d8f", "#8a2be2", "#e07b00", "#c0432b"]
+        di = 0
+        for _, bp in bps.iterrows():
+            a1, a2 = _to_concat(bp["chrom1"], bp["pos1"], layout), _to_concat(bp["chrom2"], bp["pos2"], layout)
+            if a1 is None or a2 is None:
+                continue
+            disc = bp["type"] == "discordant"
+            col = cycle[di % len(cycle)] if disc else "#bbbbbb"
+            di += disc
+            axc.add_patch(Arc(((a1 + a2) / 2, 0), width=max(abs(a2 - a1), 1), height=ymax * 1.7,
+                              theta1=0, theta2=180, color=col, lw=1.5 if disc else 0.8, zorder=4))
+
+    # ---- bottom: BAF ----
+    d = baf_df[baf_df["dp"] >= min_dp].copy()
+    d["cx"] = _map_concat(d, layout)
+    d = d[np.isfinite(d["cx"])]
+    if color_by in ("genotype", "gt"):
+        colors = d["gt"].map(_is_het).map({True: "#3b6fb0", False: "#c0432b"}).fillna("#999999")
+    else:
+        colors = "#3b6fb0"
+    axb.scatter(d["cx"], d["baf"], s=8, c=colors, edgecolors="none", alpha=0.7)
+    axb.axhline(0.5, color="grey", ls=":", lw=0.8)
+    axb.set_ylim(-0.02, 1.02); axb.set_ylabel("BAF")
+
+    # ---- shared x: interval-boundary ticks + chrom labels + separators ----
+    ticks, ticklabels = [], []
+    for c, s, e, x0 in layout:
+        ticks += [x0, x0 + (e - s)]
+        ticklabels += [f"{s:,}", f"{e:,}"]
+        axb.text(x0 + (e - s) / 2, -0.32, c, ha="center", va="top",
+                 transform=axb.get_xaxis_transform(), fontsize=9)
+    for i in range(len(layout) - 1):
+        c, s, e, x0 = layout[i]
+        xb = x0 + (e - s) + gap / 2
+        for ax in (axc, axb):
+            ax.axvline(xb, color="k", ls="--", lw=0.8)
+    axb.set_xticks(ticks); axb.set_xticklabels(ticklabels, rotation=90, fontsize=7)
+    axb.set_xlim(0, xend)
+    if title:
+        fig.suptitle(title)
+    fig.tight_layout()
+    if out:
+        fig.savefig(out, dpi=150)
+    return fig, (axc, axb)
+
+
 def plot_amplicon(baf_df: pd.DataFrame, intervals: pd.DataFrame, breakpoints=None,
                   genome: str = "hg38", min_dp: int = 10, color_by: str = "genotype",
                   max_points: int = 300000, title: str | None = None, out: str | None = None):

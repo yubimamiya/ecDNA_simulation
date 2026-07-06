@@ -378,3 +378,50 @@ def plot_region(baf_df: pd.DataFrame, region: str, intervals=None, min_dp: int =
     if out:
         fig.savefig(out, dpi=150)
     return fig, ax
+
+
+def _is_het(gt) -> bool | None:
+    """Classify a VCF genotype string: True=het, False=hom, None=missing/unknown."""
+    if gt is None or (isinstance(gt, float) and np.isnan(gt)) or gt in (".", "./.", ".|."):
+        return None
+    a = str(gt).replace("|", "/").split("/")
+    if len(a) < 2 or "." in a:
+        return None
+    return a[0] != a[1]
+
+
+def plot_baf_hist(df: pd.DataFrame, region: str | None = None, min_dp: int = 10,
+                  bins: int = 50, title: str | None = None, out: str | None = None, axes=None):
+    """
+    Two-panel BAF histogram split by genotype: homozygous (left) vs heterozygous (right).
+    x-range fixed to BAF [0,1] with a dashed line at 0.5. Uses the 'gt' column.
+
+    Returns (fig, axes). In the amplicon, allele-imbalanced sites get called hom and
+    pile near BAF 1 (left panel); balanced hets stay centred at 0.5 (right panel).
+    """
+    d = df[df["dp"] >= min_dp]
+    if region:
+        chrom, rng = region.split(":")
+        s, e = (int(x) for x in rng.split("-"))
+        d = d[(d["chrom"] == chrom) & (d["pos"] >= s) & (d["pos"] <= e)]
+    flag = d["gt"].map(_is_het)
+    hom, het = d[flag == False], d[flag == True]      # noqa: E712 (need element-wise)
+
+    if axes is None:
+        fig, axes = plt.subplots(1, 2, figsize=(10, 3.2))
+    else:
+        fig = axes[0].figure
+    for ax, sub, name, color in [(axes[0], hom, "homozygous", "#c0432b"),
+                                 (axes[1], het, "heterozygous", "#3b6fb0")]:
+        ax.hist(sub["baf"], bins=bins, range=(0, 1), color=color, edgecolor="white", linewidth=0.3)
+        ax.axvline(0.5, linestyle="--", color="k", linewidth=1)
+        ax.set_xlim(0, 1)
+        ax.set_xlabel("BAF")
+        ax.set_title(f"{name}  (n={len(sub):,})", fontsize=9)
+    axes[0].set_ylabel("count")
+    if title:
+        fig.suptitle(title)
+    fig.tight_layout()
+    if out:
+        fig.savefig(out, dpi=150)
+    return fig, axes

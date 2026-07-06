@@ -76,6 +76,7 @@ Run any script with `-h` for full help. `genotype_snps.sh` outputs per-chrom
 - `baf_summary(df, region, min_dp)` → `{n, mean_abs_dev, median_dp}`.
 - `load_amplicon_intervals(path)` → `[chrom, start, end, cn, cycle_id]` from an AA/CoRAL `*_graph.txt` / `*_cycles.txt` / `*converted_cycles.bed` (the amplicon "ground truth").
 - `plot_region(df, "chr8:127e6-129e6", intervals=iv)` → zoomed BAF with amplicon intervals shaded (gold).
+- `plot_baf_hist(df, region=None)` → two-panel BAF histogram split by genotype (homozygous | heterozygous), x∈[0,1], dashed 0.5.
 - `interval_baf_summary(df, iv)` → per-interval table `[size, cn, n_hets, mean_abs_dev, median_dp]` — does each amplified interval show allelic imbalance?
 
 **Overlay ground truth on BAF** (which regions are actually in the amplicon):

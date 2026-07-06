@@ -121,19 +121,7 @@ def _num(x):
         return float("nan")
 
 
-def load_amplicon_intervals(path: str) -> pd.DataFrame:
-    """
-    Load amplified genomic intervals (the amplicon 'ground truth') from an
-    AmpliconArchitect / CoRAL reconstruction. Auto-detects:
-      - *_graph.txt        : 'sequence' edges  -> interval + PredictedCN
-      - *_cycles.txt       : 'Segment' lines   -> interval (CN = NaN)
-      - *.bed              : converted_cycles.bed (col7 = copy count) or plain BED
-
-    Returns DataFrame[chrom, start, end, cn, cycle_id], sorted by position.
-    NOTE: reconstruction coords may be hg19 — liftOver to hg38 before overlaying.
-    """
-    with open(path) as fh:
-        lines = fh.read().splitlines()
+def _parse_intervals(lines: list[str]) -> list[tuple]:
     rows = []
     if any(l.startswith("SequenceEdge") or l.startswith("sequence\t") for l in lines):
         for l in lines:                                     # AA/CoRAL graph.txt
@@ -159,7 +147,42 @@ def load_amplicon_intervals(path: str) -> pd.DataFrame:
             cn = _num(f[6]) if len(f) >= 7 else (_num(f[-1]) if len(f) > 3 else float("nan"))
             cyc = f[4] if len(f) >= 5 else None
             rows.append((f[0], int(f[1]), int(f[2]), cn, cyc))
-    df = pd.DataFrame(rows, columns=["chrom", "start", "end", "cn", "cycle_id"])
+    return rows
+
+
+def load_amplicon_intervals(path) -> pd.DataFrame:
+    """
+    Load amplified genomic intervals (the amplicon 'ground truth') from one or more
+    AmpliconArchitect / CoRAL reconstructions. Auto-detects per file:
+      - *_graph.txt   : 'sequence' edges  -> interval + PredictedCN
+      - *_cycles.txt  : 'Segment' lines   -> interval (CN = NaN)
+      - *.bed         : converted_cycles.bed (col7 = copy count) or plain BED
+
+    path : a single file, a glob (e.g. 'COLO320DM_hg19_amplicon*_graph.txt'), or a
+           list of paths. A sample often has several amplicons — pass a glob to load
+           them all at once; each interval keeps a 'source' column (the file it came from).
+
+    Returns DataFrame[chrom, start, end, cn, cycle_id, source], sorted by position.
+    NOTE: reconstruction coords may be hg19 — liftOver to hg38 before overlaying.
+    """
+    if isinstance(path, (list, tuple)):
+        files = [f for p in path for f in (glob.glob(p) or [p])]
+    elif os.path.isdir(path):
+        files = sorted(glob.glob(os.path.join(path, "*graph.txt"))) or \
+                sorted(glob.glob(os.path.join(path, "*.bed")))
+    else:
+        files = glob.glob(path) if any(c in path for c in "*?[") else [path]
+    files = list(dict.fromkeys(files))                      # dedupe, keep order
+    if not files:
+        raise FileNotFoundError(f"no reconstruction files matched '{path}'")
+    frames = []
+    for f in files:
+        with open(f) as fh:
+            d = pd.DataFrame(_parse_intervals(fh.read().splitlines()),
+                             columns=["chrom", "start", "end", "cn", "cycle_id"])
+        d["source"] = os.path.basename(f)
+        frames.append(d)
+    df = pd.concat(frames, ignore_index=True)
     return df.sort_values(["chrom", "start"]).reset_index(drop=True)
 
 

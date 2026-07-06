@@ -74,7 +74,7 @@ Run any script with `-h` for full help. `genotype_snps.sh` outputs per-chrom
 - `load_vcf_to_df(path, region=None, min_dp=0)` → `[chrom, pos, gt, ref_ad, alt_ad, dp, baf]` (path = file, glob, or dir of per-chrom VCFs). Pure pandas — **no bcftools needed**.
 - `plot_baf(tracks, genome, min_dp, mirror, region, title, out)` → `(fig, axes)`; `tracks` values may be DataFrames or VCF paths; `mirror=True` folds to minor-allele fraction.
 - `baf_summary(df, region, min_dp)` → `{n, mean_abs_dev, median_dp}`.
-- `load_amplicon_intervals(path)` → `[chrom, start, end, cn, cycle_id]` from an AA/CoRAL `*_graph.txt` / `*_cycles.txt` / `*converted_cycles.bed` (the amplicon "ground truth").
+- `load_amplicon_intervals(path)` → `[chrom, start, end, cn, cycle_id, source]` from AA/CoRAL `*_graph.txt` / `*_cycles.txt` / `*converted_cycles.bed`. `path` may be a file, a **glob** (`'COLO320DM_*_amplicon*_graph.txt'` → loads all amplicons), or a list.
 - `plot_region(df, "chr8:127e6-129e6", intervals=iv)` → zoomed BAF with amplicon intervals shaded (gold).
 - `plot_baf_hist(df, region=None)` → two-panel BAF histogram split by genotype (homozygous | heterozygous), x∈[0,1], dashed 0.5.
 - `interval_baf_summary(df, iv)` → per-interval table `[size, cn, n_hets, mean_abs_dev, median_dp]` — does each amplified interval show allelic imbalance?

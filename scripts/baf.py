@@ -23,35 +23,12 @@ labels, dotted 0.5 line).
 from __future__ import annotations
 
 import glob
-import io
+import gzip
 import os
-import subprocess
-
-import shutil
-import sys
 
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-
-
-# --------------------------------------------------------------------------- #
-# locate bcftools (robust to conda env not being "activated" for the kernel)
-# --------------------------------------------------------------------------- #
-def _bcftools() -> str:
-    """Path to bcftools: PATH first, else next to this kernel's python (its env bin)."""
-    exe = shutil.which("bcftools")
-    if exe:
-        return exe
-    cand = os.path.join(os.path.dirname(sys.executable), "bcftools")   # <env>/bin/bcftools
-    if os.path.exists(cand):
-        return cand
-    raise RuntimeError(
-        "bcftools not found. Install it in THIS kernel's env, e.g.:\n"
-        "  mamba install -n <kernel-env> -c bioconda -c conda-forge bcftools\n"
-        "or add its bin to PATH inside the notebook:\n"
-        "  import os; os.environ['PATH'] = '/path/to/env/bin:' + os.environ['PATH']"
-    )
 
 
 # --------------------------------------------------------------------------- #
@@ -73,48 +50,64 @@ def _resolve(path: str) -> list[str]:
     return hits if hits else [path]
 
 
+def _read_one_vcf(f: str) -> pd.DataFrame:
+    """Parse a (bgzipped) single-sample VCF into CHROM/POS/GT/AD columns with pandas."""
+    opn = gzip.open if f.endswith(".gz") else open
+    with opn(f, "rt") as fh:                       # count '##' header lines to skip
+        skip = 0
+        for line in fh:
+            if line.startswith("##"):
+                skip += 1
+            else:
+                break                              # this is the '#CHROM ...' header row
+    df = pd.read_csv(f, sep="\t", skiprows=skip, dtype=str,
+                     compression="gzip" if f.endswith(".gz") else None)
+    df = df.rename(columns={"#CHROM": "chrom", "POS": "pos"})
+    empty_cols = ["chrom", "pos", "gt", "ref_ad", "alt_ad"]
+    if df.empty:                                   # header only, no SNPs on this chrom
+        return pd.DataFrame(columns=empty_cols)
+    sample = df.columns[9]                         # first sample column (after FORMAT)
+    keys = df["FORMAT"].iloc[0].split(":")         # FORMAT is constant across rows
+    vals = df[sample].str.split(":", expand=True)
+    out = pd.DataFrame({"chrom": df["chrom"], "pos": df["pos"].astype(int)})
+    out["gt"] = vals[keys.index("GT")] if "GT" in keys else pd.NA
+    if "AD" not in keys:
+        raise ValueError(f"{f}: no AD field in FORMAT ({':'.join(keys)}); re-run genotype_snps.sh")
+    ad = vals[keys.index("AD")].str.split(",", expand=True)
+    out["ref_ad"] = pd.to_numeric(ad[0], errors="coerce")
+    out["alt_ad"] = pd.to_numeric(ad[1], errors="coerce")
+    return out
+
+
 def load_vcf_to_df(path: str, region: str | None = None, min_dp: int = 0) -> pd.DataFrame:
     """
-    Load one or more VCFs into a DataFrame via ``bcftools query``.
+    Load one or more single-sample VCFs into a DataFrame with pandas (no bcftools).
 
     path      : a single .vcf.gz, a glob, or a directory of per-chrom .vcf.gz.
     region    : optional 'chr:start-end' restriction.
     min_dp    : drop sites with total AD depth < min_dp.
 
-    Returns columns: chrom, pos, ref_ad, alt_ad, dp, baf  (baf = alt/(ref+alt)).
+    Returns columns: chrom, pos, gt, ref_ad, alt_ad, dp, baf  (baf = alt/(ref+alt)).
     """
-    bcftools = _bcftools()
+    cols = ["chrom", "pos", "gt", "ref_ad", "alt_ad", "dp", "baf"]
     files = _resolve(path)
     if not files or (len(files) == 1 and not os.path.exists(files[0])):
         raise FileNotFoundError(
             f"no VCF found for '{path}'. Pass an ABSOLUTE path (starts with '/', e.g. "
             f"'/n/fs/.../snps'), pointing to a .vcf.gz, a glob, or the genotype_snps output dir."
         )
-    frames = []
-    for f in files:
-        cmd = [bcftools, "query", "-f", "%CHROM\t%POS\t[%AD]\n"]
-        if region:
-            cmd += ["-r", region]
-        cmd.append(f)
-        r = subprocess.run(cmd, capture_output=True, text=True)
-        if r.returncode != 0:
-            raise RuntimeError(f"bcftools query failed on {f} (exit {r.returncode}):\n{r.stderr.strip()}")
-        out = r.stdout
-        if out.strip():
-            frames.append(pd.read_csv(io.StringIO(out), sep="\t", header=None,
-                                      names=["chrom", "pos", "ad"],
-                                      dtype={"chrom": str, "pos": int, "ad": str}))
-    cols = ["chrom", "pos", "ref_ad", "alt_ad", "dp", "baf"]
+    frames = [_read_one_vcf(f) for f in files]
+    frames = [d for d in frames if not d.empty]
     if not frames:
         return pd.DataFrame(columns=cols)
-    df = pd.concat(frames, ignore_index=True)
-    ad = df["ad"].str.split(",", expand=True)
-    df["ref_ad"] = pd.to_numeric(ad[0], errors="coerce")
-    df["alt_ad"] = pd.to_numeric(ad[1], errors="coerce")
-    df = df.dropna(subset=["ref_ad", "alt_ad"])
+    df = pd.concat(frames, ignore_index=True).dropna(subset=["ref_ad", "alt_ad"])
     df["dp"] = (df["ref_ad"] + df["alt_ad"]).astype(int)
     df = df[df["dp"] >= max(1, min_dp)].copy()
     df["baf"] = df["alt_ad"] / df["dp"]
+    if region:
+        chrom, rng = region.split(":")
+        s, e = (int(x) for x in rng.split("-"))
+        df = df[(df["chrom"] == chrom) & (df["pos"] >= s) & (df["pos"] <= e)]
     return df[cols].reset_index(drop=True)
 
 

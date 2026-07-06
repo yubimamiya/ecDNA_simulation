@@ -69,7 +69,7 @@ Run any script with `-h` for full help. `genotype_snps.sh` outputs per-chrom
 `<chrom>.vcf.gz` with `AD` (per-allele depth) + `snp_counts.tsv`.
 
 **`scripts/baf.py` functions:**
-- `load_vcf_to_df(path, region=None, min_dp=0)` → `[chrom, pos, ref_ad, alt_ad, dp, baf]` (path = file, glob, or dir of per-chrom VCFs).
+- `load_vcf_to_df(path, region=None, min_dp=0)` → `[chrom, pos, gt, ref_ad, alt_ad, dp, baf]` (path = file, glob, or dir of per-chrom VCFs). Pure pandas — **no bcftools needed**.
 - `plot_baf(tracks, genome, min_dp, mirror, region, title, out)` → `(fig, axes)`; `tracks` values may be DataFrames or VCF paths; `mirror=True` folds to minor-allele fraction.
 - `baf_summary(df, region, min_dp)` → `{n, mean_abs_dev, median_dp}`.
 

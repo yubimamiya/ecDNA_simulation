@@ -637,7 +637,11 @@ def plot_amplicon_regional(baf_df, intervals, breakpoints=None, coverage=None,
     intervals   : from load_amplicon_intervals; if it has a 'source' column with >1
                   amplicon, pass amplicon='<source>' (or pre-filter). Same build as BAF.
     breakpoints : from load_breakpoints (optional).
-    coverage    : optional DataFrame[chrom,pos,depth]; default uses baf_df 'dp' as a proxy.
+    coverage    : coverage source for the top panel:
+                  - None (default) -> per-segment AverageCoverage from the graph.txt
+                    ('coverage' column of intervals), drawn as grey steps;
+                  - a DataFrame[chrom,pos,depth] (e.g. from mosdepth) -> per-bin grey stems;
+                  - falls back to the SNP 'dp' proxy if the graph has no coverage.
 
     Returns (fig, (ax_top, ax_baf)).
     """
@@ -656,18 +660,33 @@ def plot_amplicon_regional(baf_df, intervals, breakpoints=None, coverage=None,
         bps = bps[bps["source"] == amplicon]
 
     layout, xend, gap = _concat_layout(iv, gap_frac)
-    cov = (baf_df[["chrom", "pos", "dp"]].rename(columns={"dp": "depth"})
-           if coverage is None else coverage)
 
     fig, (axc, axb) = plt.subplots(2, 1, figsize=(14, 5), sharex=True,
                                    gridspec_kw={"height_ratios": [2, 1]})
 
     # ---- top: coverage + CN + arcs ----
-    cx = _map_concat(cov, layout); m = np.isfinite(cx)
-    depth = cov["depth"].to_numpy()
-    axc.vlines(cx[m], 0, depth[m], color="#cccccc", lw=0.6, zorder=1)
-    ymax = np.nanpercentile(depth[m], 99) * 1.25 if m.any() else 1.0
-    axc.set_ylim(0, ymax); axc.set_ylabel("coverage")
+    # coverage source: (a) explicit per-bin DataFrame[chrom,pos,depth];
+    #                  (b) default = per-segment AverageCoverage from graph.txt (grey steps);
+    #                  (c) fallback = SNP 'dp' proxy (grey stems) if the graph has no coverage.
+    use_graph_cov = (coverage is None and "coverage" in iv.columns and iv["coverage"].notna().any())
+    if isinstance(coverage, pd.DataFrame):
+        cx = _map_concat(coverage, layout); m = np.isfinite(cx)
+        depth = coverage["depth"].to_numpy()
+        axc.vlines(cx[m], 0, depth[m], color="#cccccc", lw=0.6, zorder=1)
+        ymax = (np.nanpercentile(depth[m], 99) * 1.25) if m.any() else 1.0
+    elif use_graph_cov:
+        for _, r in iv.iterrows():
+            x0, x1 = _to_concat(r["chrom"], r["start"], layout), _to_concat(r["chrom"], r["end"], layout)
+            if x0 is not None and x1 is not None and np.isfinite(r["coverage"]):
+                axc.fill_between([x0, x1], [r["coverage"], r["coverage"]], color="#d9d9d9", zorder=1)
+        ymax = float(np.nanmax(iv["coverage"])) * 1.25
+    else:                                                    # SNP dp proxy
+        cov = baf_df[["chrom", "pos", "dp"]].rename(columns={"dp": "depth"})
+        cx = _map_concat(cov, layout); m = np.isfinite(cx)
+        depth = cov["depth"].to_numpy()
+        axc.vlines(cx[m], 0, depth[m], color="#cccccc", lw=0.6, zorder=1)
+        ymax = (np.nanpercentile(depth[m], 99) * 1.25) if m.any() else 1.0
+    axc.set_ylim(0, max(ymax, 1.0)); axc.set_ylabel("coverage")
     ax2 = axc.twinx()
     for _, r in iv.iterrows():
         x0, x1 = _to_concat(r["chrom"], r["start"], layout), _to_concat(r["chrom"], r["end"], layout)

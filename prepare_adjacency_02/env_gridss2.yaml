@@ -1,0 +1,24 @@
+# Conda environment for run_gridss2.sh.
+#
+# Runpeng Luo (2026-08-14)
+#
+# Usage:
+#   mamba env create -f env_gridss2.yaml
+#   conda activate gridss2_env
+#
+# Notes:
+#   gridss 2.13.2 is the current bioconda release (builds for linux-64, linux-aarch64,
+#   osx-64, osx-arm64). It pulls openjdk, bwa, bcftools, r-base, r-tidyverse,
+#   bioconductor-structuralvariantannotation, repeatmasker and kraken2, so this env is
+#   large and slow to solve; that is why it is kept separate.
+#   samtools is NOT pinned to the current 1.24 here: gridss 2.13.2 build 6 pins
+#   htslib >=1.22.1,<1.23, while samtools 1.24 requires htslib >=1.24. 1.22.1 is the
+#   newest samtools compatible with gridss.
+#   No python pin: gridss is Java plus R, and python arrives transitively via repeatmasker.
+name: gridss2_env
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - gridss=2.13.2
+  - samtools=1.22.1

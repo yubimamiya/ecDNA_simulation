@@ -1,0 +1,33 @@
+# Conda environment for run_phasing.sh (LongPhase-TO tumor-only phasing).
+#
+# Runpeng Luo (2026-08-14)
+#
+# Usage:
+#   mamba env create -f env_phasing.yaml
+#   conda activate phasing_env
+#
+#   # LongPhase-TO is not packaged on bioconda and the v1.0.0 release carries no
+#   # binary assets, so build it from source inside this env:
+#   git clone https://github.com/CCU-Bioinformatics-Lab/longphase-to.git
+#   cd longphase-to && autoreconf -i && ./configure && make -j4
+#   export LONGPHASE_TO=$PWD/longphase-to
+#
+# Notes:
+#   htslib and jemalloc are vendored in the longphase-to repo, so no submodule init.
+#   The toolchain below (autoconf, automake, m4, make, compilers, zlib) exists purely
+#   to build it; samtools is used by the script to index the haplotagged BAM.
+#   Upstream somatic SNV calling (ClairS-TO or DeepSomatic) is containerised and is
+#   deliberately not part of this env.
+name: phasing_env
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - samtools=1.24
+  - bcftools=1.24
+  - autoconf
+  - automake
+  - m4
+  - make
+  - zlib
+  - cxx-compiler

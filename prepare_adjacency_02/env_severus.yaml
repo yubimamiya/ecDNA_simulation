@@ -1,0 +1,20 @@
+# Conda environment for run_severus.sh.
+#
+# Runpeng Luo (2026-08-14)
+#
+# Usage:
+#   mamba env create -f env_severus.yaml
+#   conda activate severus_env
+#
+# Notes:
+#   severus 1.7 is the current bioconda release (noarch); it requires python >=3.8 and
+#   samtools >=1.14, and pulls networkx, pygraphviz, pydot, plotly, biopython and pysam.
+#   samtools 1.24 is the current release and satisfies the >=1.14 requirement.
+name: severus_env
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - severus=1.7
+  - samtools=1.24

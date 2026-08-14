@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Call SVs and single breakends from a tumor BAM with GRIDSS2 at default settings.
+#
+# Runpeng Luo (2026-08-14)
+#
+# Dependencies:
+#   gridss 2.13.2, openjdk, bwa, samtools 1.22.1 (env_gridss2.yaml, env gridss2_env)
+#
+# Usage:
+#   bash run_gridss2.sh <tumor_bam> <reference_fasta> <exclude_list_bed> <out_dir> [threads] [jvmheap]
+#           tumor_bam         # coordinate-sorted, indexed SHORT-READ tumor BAM
+#           reference_fasta   # reference FASTA with .fai, .dict and a BWA index
+#           exclude_list_bed  # ENCODE exclude list BED for the same build
+#           out_dir           # output directory, created if absent
+#           threads           # optional, default 8 (matches the gridss driver default)
+#           jvmheap           # optional, default 30g (matches the gridss driver default)
+#
+# Inputs
+#   tumor_bam: Illumina paired-end alignments; GRIDSS2 does not accept long reads
+#   reference_fasta: BWA index (.amb .ann .bwt .pac .sa) must sit beside the FASTA
+#   exclude_list_bed: QuickStart recommends the ENCODE exclude lists for human data,
+#       ENCFF001TDO.bed for hg19 and ENCFF356LFX.bed for hg38; mirrored in the gridss
+#       repo under example/
+# Parameters
+#   No configuration override is passed, so all calling thresholds are the packaged
+#   defaults from gridss.properties. Relevant ones, for the record:
+#     variantcalling.minScore 50.0
+#     variantcalling.minReads 2
+#     variantcalling.minSize 10
+#     variantcalling.callBreakends true          single breakends are on by default
+#     variantcalling.writeFiltered false
+#     maxcoverage 50000
+# Outputs:
+#   ${out_dir}/gridss.vcf.gz: breakpoint and single-breakend calls with FILTER annotations
+#   ${out_dir}/assembly.bam: GRIDSS breakend assembly
+#   ${out_dir}/work/: intermediate files
+#   ${out_dir}/gridss.log: combined stdout/stderr
+# Notes/References:
+#   Cameron et al., Genome Biol 2021. doi:10.1186/s13059-021-02423-x
+#   GRIDSS2 calls single breakends natively, which is the reason to include it here:
+#   junctions with only one resolvable end are reported rather than absorbed.
+#   The conda package sets $GRIDSS_JAR, so -j/--jar is not needed.
+#   For somatic calling the QuickStart runs the normal and tumor BAMs jointly, normal
+#   first, then filters with gridss_somatic_filter; this script is the tumor-only case.
+#   If the BAM was aligned with bwa mem, --skipsoftcliprealignment cuts runtime without
+#   changing calls.
+
+set -euo pipefail
+
+BAM=$1
+REF=$2
+EXCLUDE=$3
+OUT=$4
+THREADS=${5:-8}
+JVMHEAP=${6:-30g}
+
+mkdir -p "$OUT/work"
+
+echo "[run_gridss2] bam=$BAM ref=$REF exclude=$EXCLUDE out=$OUT threads=$THREADS jvmheap=$JVMHEAP"
+
+gridss \
+    --reference "$REF" \
+    --output "$OUT/gridss.vcf.gz" \
+    --assembly "$OUT/assembly.bam" \
+    --workingdir "$OUT/work" \
+    --blacklist "$EXCLUDE" \
+    --threads "$THREADS" \
+    --jvmheap "$JVMHEAP" \
+    "$BAM" \
+    2>&1 | tee "$OUT/gridss.log"
+
+echo "[run_gridss2] done -> $OUT/gridss.vcf.gz"

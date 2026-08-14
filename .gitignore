@@ -2,6 +2,10 @@
 datasets/
 snps/
 snps_*/
+# downloaded third-party results; only the README of each dataset is tracked
+data/**
+!data/**/
+!data/**/README.md
 *.bam
 *.bam.bai
 *.bai

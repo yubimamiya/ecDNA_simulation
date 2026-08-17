@@ -31,10 +31,17 @@
 #     variantcalling.writeFiltered false
 #     maxcoverage 50000
 # Outputs:
-#   ${out_dir}/gridss.vcf.gz: breakpoint and single-breakend calls with FILTER annotations
+#   ${out_dir}/gridss.vcf.gz: breakpoint and single-breakend calls, including BPNAMES/BENAMES
+#       supporting read names and the records that failed FILTER. Recover the plain default
+#       call set at any time with `bcftools view -f PASS`.
+#   ${out_dir}/gridss_config.properties: the two overrides used, kept for provenance
 #   ${out_dir}/assembly.bam: GRIDSS breakend assembly
 #   ${out_dir}/work/: intermediate files
 #   ${out_dir}/gridss.log: combined stdout/stderr
+#   ${out_dir}/result/: flat copy of every small file worth transferring off the cluster,
+#       under 1 MB total. Copied rather than moved: the VCF gates the `-s call` skip and
+#       *.tag_metrics gates the preprocess skip, so relocating them would break resume.
+#       assembly.bam and *.sv.bam are excluded, they stay put for `-s call`.
 # Notes/References:
 #   Cameron et al., Genome Biol 2021. doi:10.1186/s13059-021-02423-x
 #   GRIDSS2 calls single breakends natively, which is the reason to include it here:
@@ -58,15 +65,42 @@ mkdir -p "$OUT/work"
 
 echo "[run_gridss2] bam=$BAM ref=$REF exclude=$EXCLUDE out=$OUT threads=$THREADS jvmheap=$JVMHEAP"
 
-gridss \
-    --reference "$REF" \
-    --output "$OUT/gridss.vcf.gz" \
-    --assembly "$OUT/assembly.bam" \
-    --workingdir "$OUT/work" \
-    --blacklist "$EXCLUDE" \
-    --threads "$THREADS" \
-    --jvmheap "$JVMHEAP" \
-    "$BAM" \
-    2>&1 | tee "$OUT/gridss.log"
+if [[ -f "$OUT/gridss.vcf.gz" ]]; then
+    echo "[run_gridss2] $OUT/gridss.vcf.gz exists, skipping gridss"
+else
+    cat > "$OUT/gridss_config.properties" <<'EOF'
+variantcalling.includeSupportingReadNames = true
+variantcalling.writeFiltered = true
+EOF
+    gridss \
+        --configuration "$OUT/gridss_config.properties" \
+        --reference "$REF" \
+        --output "$OUT/gridss.vcf.gz" \
+        --assembly "$OUT/assembly.bam" \
+        --workingdir "$OUT/work" \
+        --blacklist "$EXCLUDE" \
+        --threads "$THREADS" \
+        --jvmheap "$JVMHEAP" \
+        "$BAM" \
+        2>&1 | tee "$OUT/gridss.log"
+fi
 
+RESULT="$OUT/result"
+mkdir -p "$RESULT"
+echo "[run_gridss2] collecting result set -> $RESULT"
+
+shopt -s nullglob
+for f in \
+    "$OUT"/gridss.vcf.gz "$OUT"/gridss.vcf.gz.tbi "$OUT"/gridss.vcf.gz.idx "$OUT"/gridss.log \
+    "$OUT"/gridss_config.properties \
+    "$OUT"/work/gridss.full.*.log "$OUT"/work/gridss.timing.*.log \
+    "$OUT"/work/*.gridss.working/*.coverage.blacklist.bed \
+    "$OUT"/work/*.gridss.working/*_0.bed \
+    "$OUT"/work/*.gridss.working/*_metrics \
+    "$OUT"/work/*.gridss.working/*.computesamtags.changes.tsv ; do
+    [[ -e "$f" ]] && cp -p "$f" "$RESULT/"
+done
+shopt -u nullglob
+
+echo "[run_gridss2] result set: $(ls -1 "$RESULT" | wc -l | tr -d ' ') files, $(du -sh "$RESULT" | cut -f1)"
 echo "[run_gridss2] done -> $OUT/gridss.vcf.gz"

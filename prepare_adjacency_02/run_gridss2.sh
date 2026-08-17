@@ -38,10 +38,11 @@
 #   ${out_dir}/assembly.bam: GRIDSS breakend assembly
 #   ${out_dir}/work/: intermediate files
 #   ${out_dir}/gridss.log: combined stdout/stderr
-#   ${out_dir}/result/: flat copy of every small file worth transferring off the cluster,
-#       under 1 MB total. Copied rather than moved: the VCF gates the `-s call` skip and
-#       *.tag_metrics gates the preprocess skip, so relocating them would break resume.
-#       assembly.bam and *.sv.bam are excluded, they stay put for `-s call`.
+#   ${out_dir}/gridss2_MMDDYYYY/: flat copy of every small file worth transferring off the
+#       cluster, under 1 MB total, stamped with the collection date. Copied rather than
+#       moved: the VCF gates the `-s call` skip and *.tag_metrics gates the preprocess
+#       skip, so relocating them would break resume. assembly.bam and *.sv.bam are
+#       excluded, they stay put for `-s call`.
 # Notes/References:
 #   Cameron et al., Genome Biol 2021. doi:10.1186/s13059-021-02423-x
 #   GRIDSS2 calls single breakends natively, which is the reason to include it here:
@@ -85,7 +86,7 @@ EOF
         2>&1 | tee "$OUT/gridss.log"
 fi
 
-RESULT="$OUT/result"
+RESULT="$OUT/gridss2_$(date +%m%d%Y)"
 mkdir -p "$RESULT"
 echo "[run_gridss2] collecting result set -> $RESULT"
 

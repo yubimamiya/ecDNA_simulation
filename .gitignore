@@ -25,4 +25,14 @@ data/**
 # python caches
 __pycache__/
 *.pyc
+*.pyo
 .ipynb_checkpoints/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# tool / build caches
+.snakemake/
+*.egg-info/
+build/
+dist/

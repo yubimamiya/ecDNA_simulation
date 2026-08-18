@@ -7,20 +7,26 @@
 #   gridss 2.13.2, openjdk, bwa, samtools 1.22.1 (env_gridss2.yaml, env gridss2_env)
 #
 # Usage:
-#   bash run_gridss2.sh <tumor_bam> <reference_fasta> <exclude_list_bed> <out_dir> [threads] [jvmheap]
+#   bash run_gridss2.sh <tumor_bam> <reference_fasta> <exclude_list_bed|none> <out_dir> [threads] [jvmheap] [steps]
 #           tumor_bam         # coordinate-sorted, indexed SHORT-READ tumor BAM
 #           reference_fasta   # reference FASTA with .fai, .dict and a BWA index
-#           exclude_list_bed  # ENCODE exclude list BED for the same build
+#           exclude_list_bed  # ENCODE exclude list BED for the same build, or "none"
+#                             #   to call genome-wide with no --blacklist
 #           out_dir           # output directory, created if absent
 #           threads           # optional, default 8 (matches the gridss driver default)
 #           jvmheap           # optional, default 30g (matches the gridss driver default)
+#           steps             # optional, passed to gridss -s, e.g. "assemble,call" to
+#                             #   reuse an existing preprocessed work/. Default: all steps.
 #
 # Inputs
 #   tumor_bam: Illumina paired-end alignments; GRIDSS2 does not accept long reads
 #   reference_fasta: BWA index (.amb .ann .bwt .pac .sa) must sit beside the FASTA
 #   exclude_list_bed: QuickStart recommends the ENCODE exclude lists for human data,
 #       ENCFF001TDO.bed for hg19 and ENCFF356LFX.bed for hg38; mirrored in the gridss
-#       repo under example/
+#       repo under example/. Pass "none" to run without one -- an amplicon whose
+#       breakpoints fall in an excluded interval is otherwise uncallable, and the
+#       ENCODE hg38 v2 list covers chr6:256500-382800, which carries COLO320
+#       ecDNA junctions.
 # Parameters
 #   No configuration override is passed, so all calling thresholds are the packaged
 #   defaults from gridss.properties. Relevant ones, for the record:
@@ -52,6 +58,14 @@
 #   first, then filters with gridss_somatic_filter; this script is the tumor-only case.
 #   If the BAM was aligned with bwa mem, --skipsoftcliprealignment cuts runtime without
 #   changing calls.
+#   Only AssembleBreakends, IdentifyVariants and AnnotateVariants receive BLACKLIST
+#   (verified in gridss.full.*.log of the COLO320 runs); the per-BAM preprocess steps
+#   do not. Changing the exclude list therefore invalidates everything from assembly
+#   onward but leaves work/<bam>.gridss.working/ valid. To reuse it, keep work/,
+#   remove assembly.bam, work/assembly.bam.gridss.working/, gridss.vcf.gz* and
+#   work/gridss.vcf.gz.gridss.working/, then rerun with steps="assemble,call".
+#   On SRR8236746 that reuses ~47 min of a ~4 h 09 m run; assembly (44 m) and
+#   AnnotateVariants (2 h 19 m) still rerun.
 
 set -euo pipefail
 
@@ -61,10 +75,28 @@ EXCLUDE=$3
 OUT=$4
 THREADS=${5:-8}
 JVMHEAP=${6:-30g}
+STEPS=${7:-}
 
 mkdir -p "$OUT/work"
 
-echo "[run_gridss2] bam=$BAM ref=$REF exclude=$EXCLUDE out=$OUT threads=$THREADS jvmheap=$JVMHEAP"
+GRIDSS_OPTS=()
+case "$(printf '%s' "$EXCLUDE" | tr '[:upper:]' '[:lower:]')" in
+    ""|none|null|na|-)
+        EXCLUDE="none"
+        ;;
+    *)
+        if [[ ! -f "$EXCLUDE" ]]; then
+            echo "[run_gridss2] no such exclude list: $EXCLUDE" >&2
+            exit 1
+        fi
+        GRIDSS_OPTS+=(--blacklist "$EXCLUDE")
+        ;;
+esac
+if [[ -n "$STEPS" ]]; then
+    GRIDSS_OPTS+=(--steps "$STEPS")
+fi
+
+echo "[run_gridss2] bam=$BAM ref=$REF exclude=$EXCLUDE out=$OUT threads=$THREADS jvmheap=$JVMHEAP steps=${STEPS:-all}"
 
 if [[ -f "$OUT/gridss.vcf.gz" ]]; then
     echo "[run_gridss2] $OUT/gridss.vcf.gz exists, skipping gridss"
@@ -79,7 +111,7 @@ EOF
         --output "$OUT/gridss.vcf.gz" \
         --assembly "$OUT/assembly.bam" \
         --workingdir "$OUT/work" \
-        --blacklist "$EXCLUDE" \
+        ${GRIDSS_OPTS[@]+"${GRIDSS_OPTS[@]}"} \
         --threads "$THREADS" \
         --jvmheap "$JVMHEAP" \
         "$BAM" \

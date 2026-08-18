@@ -16,11 +16,11 @@ Inputs
     chrom_sizes: hg38 two-column chromosome sizes
 Parameters
     BIN_SIZE: bin width in bp for rasterising the segment calls
+    MIN_SPAN: extremities closer than this many bases are merged into one node
 Outputs:
     gridss2.adjacency.{sample}.tsv: one row per adjacency (adjacency-graph edges)
     gridss2.extremity.{sample}.tsv: one row per extremity (adjacency-graph nodes)
     gridss2.adjacency_1d.{sample}.pdf: RD / BAF rows over an aligned arc panel
-    gridss2.adjacency_1d_chr8.{sample}.pdf: same, restricted to the chr8 MYC amplicon
     gridss2.adjacency_2d.{sample}.pdf: BAF vs RD bins with adjacencies as links
 Notes/References:
     RD is real: CNVkit total copy number from the AA run, halved to a copy ratio.
@@ -37,12 +37,12 @@ import sys
 import numpy as np
 import pandas as pd
 
+from io_adjacency import read_adjacency, refine_extremities, write_adjacency
 from plot_adjacency import (
     adjacency_weight_bounds,
     plot_adjacency_1d,
     plot_adjacency_2d,
 )
-from read_gridss import read_gridss, write_gridss
 
 log = logging.getLogger(__name__)
 
@@ -52,12 +52,15 @@ UGP_DATA = (
     "Universal-Genotyping-Pipeline/resources/data"
 )
 
-GRIDSS_VCF = os.path.join(REPO, "data/COLO320/my_run/gridss2_08162026/gridss.vcf.gz")
+GRIDSS_VCF = os.path.join(
+    REPO, "data/COLO320/my_run/gridss2_SRR28996238_raw/gridss.vcf.gz"
+)
 CNV_CALLS = os.path.join(REPO, "data/COLO320/aa_hg38/COLO320DM/COLO320DM_CNV_CALLS.bed")
 CHROM_SIZES = os.path.join(UGP_DATA, "hg38.chrom.sizes")
 REGION_BED = os.path.join(UGP_DATA, "hg38.regions.bed")
 
 BIN_SIZE = 1_000_000
+MIN_SPAN = 50
 SEED = 0
 
 
@@ -132,11 +135,12 @@ def main(out_dir):
         bbc["#CHR"].nunique(),
     )
 
-    adj = read_gridss(GRIDSS_VCF, pass_only=True)
+    adj, ext = read_adjacency(GRIDSS_VCF, caller="gridss2", pass_only=True)
+    adj, ext = refine_extremities(adj, ext, min_span=MIN_SPAN)
     sample_id = str(adj["SAMPLE"].iloc[0]).split(".")[0]
-    adj_tsv, ext_tsv = write_gridss(adj, out_dir, sample_id=sample_id)
+    adj_tsv, ext_tsv = write_adjacency(adj, ext, out_dir, sample_id=sample_id)
 
-    # NB: one mapping from read count to opacity across all three figures.
+    # NB: one mapping from read count to opacity across both figures.
     bounds = adjacency_weight_bounds(adj)
 
     def out(fig_type):
@@ -158,27 +162,6 @@ def main(out_dir):
         title=f"COLO320DM {sample_id} - GRIDSS2 PASS adjacencies (BAF simulated)",
     )
 
-    chr8 = bbc[bbc["#CHR"] == "chr8"]
-    adj8 = adj[(adj["#CHR-1"] == "chr8") | (adj["#CHR-2"] == "chr8")]
-    zoom = out("adjacency_1d_chr8")
-    plot_adjacency_1d(
-        chr8,
-        adj8,
-        CHROM_SIZES,
-        zoom,
-        region_bed=REGION_BED,
-        ycols=("RD",),
-        ylabels=("RD\n(CNVkit CN/2)",),
-        ylims=((0.1, 200.0),),
-        hrefs=(1.0,),
-        yscales=("log",),
-        weight_bounds=bounds,
-        row_height=2.6,
-        mb_ticks=True,
-        mb_tick_step=10_000_000,
-        title="COLO320DM chr8 MYC amplicon - GRIDSS2 PASS adjacencies",
-    )
-
     scatter = out("adjacency_2d")
     plot_adjacency_2d(
         bbc,
@@ -191,7 +174,7 @@ def main(out_dir):
         title="COLO320DM bins linked by GRIDSS2 adjacencies (BAF simulated)",
     )
 
-    for path in (adj_tsv, ext_tsv, genome, zoom, scatter):
+    for path in (adj_tsv, ext_tsv, genome, scatter):
         log.info("wrote %s", path)
 
 
@@ -199,5 +182,7 @@ if __name__ == "__main__":
     logging.basicConfig(
         level=logging.INFO, format="%(levelname)s %(name)s: %(message)s"
     )
-    default_out = os.path.join(REPO, "data/COLO320/my_run/gridss2_08162026_parsed")
+    default_out = os.path.join(
+        REPO, "data/COLO320/my_run/gridss2_SRR28996238_processed"
+    )
     main(sys.argv[1] if len(sys.argv) > 1 else default_out)

@@ -10,16 +10,23 @@ Usage:
     from schema import ADJACENCY_COLUMNS, select_adjacency_columns
 
 Notes/References:
-    Two nouns only, used consistently everywhere: an ADJACENCY is a novel join
-    between two loci, an EXTREMITY is one of its two ends. No other word is used
-    for either concept.
+    Three nouns only, used consistently everywhere: an ADJACENCY is a novel join
+    between two loci, an EXTREMITY is one of its two ends, a PATH is an ordered
+    walk over extremities that one or more reads traverse end to end. No other
+    word is used for any of the three.
 
-    The two tables are an edge list and a node list. The adjacency table says how
-    extremities are used; the extremity table says only where they are and what
-    was observed there. An extremity may carry more than one adjacency -- a
-    subclonal branch, a breakpoint reused by a second structure, or the same locus
-    called by two tools -- so the extremity table holds no adjacency id. Join
-    adjacency EID-1 / EID-2 to extremity EID instead.
+    The first two tables are an edge list and a node list. The adjacency table
+    says how extremities are used; the extremity table says only where they are
+    and what was observed there. An extremity may carry more than one adjacency --
+    a subclonal branch, a breakpoint reused by a second structure, or the same
+    locus called by two tools -- so the extremity table holds no adjacency id.
+    Join adjacency EID-1 / EID-2 to extremity EID instead.
+
+    The path table is the third, and is what a long read or a linked/assembled
+    fragment adds over a caller's edge list: an adjacency says two loci are
+    joined, a path says several joins occur on one molecule, which is the only
+    direct evidence that they lie on the same allele. Paths are read observations,
+    not reconstructions; a decomposition into cycles is a downstream inference.
 
     A reader emits one extremity per locus the caller reported, keyed by the
     caller's own record id. Collapsing co-located extremities from several
@@ -70,6 +77,27 @@ ADJACENCY_COLUMNS = ADJACENCY_JOIN + ADJACENCY_COUNTS
 EXTREMITY_COUNTS = ["#REF", "#NOV"]
 EXTREMITY_COLUMNS = ["EID", "#CHR", "START", "END", "POS0"] + EXTREMITY_COUNTS + ["VAF"]
 
+# ---- path table: read-supported walks ---- #
+
+# A PATH is an ordered list of (EID, ORIENT) steps: an extremity of the graph and
+# which side of it the walk uses, the same alphabet ORIENT-i uses on an adjacency.
+# Steps alternate, so a walk of k segments has 2k steps: steps (2i, 2i+1) are the
+# two extremities of one traversed segment and steps (2i+1, 2i+2) are one
+# adjacency of the edge list. ORIENT belongs to the step, not to the node, since a
+# node can be entered from either side, so the same EID may appear twice in one
+# path with different ORIENT -- that is a foldback, not an error.
+#
+# Serialised into the single PATH field as EID + STEP_SEP + ORIENT per step,
+# steps joined by PATH_SEP. Neither separator can occur in an EID, which is built
+# from contig names, digits, "+"/"-" and io_adjacency.EID_SEP ("|").
+PATH_SEP = ","
+STEP_SEP = "@"
+
+# #NOV is fragments traversing the WHOLE path, the same unit as elsewhere, so it
+# is at most the smallest #NOV of the adjacencies the path uses.
+PATH_COUNTS = ["#NOV"]
+PATH_COLUMNS = ["PID", "PATH", "NSTEP"] + PATH_COUNTS
+
 
 def select_adjacency_columns(df):
     """Reduce an adjacency table to exactly ``ADJACENCY_COLUMNS``, in schema order.
@@ -105,3 +133,67 @@ def select_extremity_columns(df):
     if missing:
         raise KeyError(f"extremity table is missing universal columns {missing}")
     return df.reindex(columns=EXTREMITY_COLUMNS)
+
+
+def select_path_columns(df):
+    """Reduce a path table to exactly ``PATH_COLUMNS``, in schema order.
+
+    Args:
+        df: Path table carrying at least ``PATH_COLUMNS``.
+
+    Returns:
+        The same rows with only the universal columns, in schema order.
+
+    Raises:
+        KeyError: A universal column is missing.
+    """
+    missing = [c for c in PATH_COLUMNS if c not in df.columns]
+    if missing:
+        raise KeyError(f"path table is missing universal columns {missing}")
+    return df.reindex(columns=PATH_COLUMNS)
+
+
+def format_path(steps):
+    """Serialise a walk into the ``PATH`` field.
+
+    Args:
+        steps: Ordered ``(EID, ORIENT)`` tuples, ``ORIENT`` in ``"+-"``.
+
+    Returns:
+        The ``PATH`` string, e.g. ``"chr8:127+@-,chr8:129-@+"``.
+
+    Raises:
+        ValueError: A step has an orientation outside ``"+-"``, or an ``EID``
+            containing a separator.
+    """
+    out = []
+    for eid, orient in steps:
+        if orient not in ("+", "-"):
+            raise ValueError(f"orientation {orient!r} of {eid!r} is not + or -")
+        if PATH_SEP in str(eid) or STEP_SEP in str(eid):
+            raise ValueError(f"EID {eid!r} contains a path separator")
+        out.append(f"{eid}{STEP_SEP}{orient}")
+    return PATH_SEP.join(out)
+
+
+def parse_path(path):
+    """Invert ``format_path``.
+
+    Args:
+        path: A ``PATH`` field; empty means the empty walk.
+
+    Returns:
+        List of ``(EID, ORIENT)`` tuples.
+
+    Raises:
+        ValueError: A step is not ``EID`` + ``STEP_SEP`` + ``ORIENT``.
+    """
+    if not path:
+        return []
+    steps = []
+    for step in path.split(PATH_SEP):
+        eid, sep, orient = step.rpartition(STEP_SEP)
+        if not sep or not eid or orient not in ("+", "-"):
+            raise ValueError(f"unparseable path step {step!r}")
+        steps.append((eid, orient))
+    return steps

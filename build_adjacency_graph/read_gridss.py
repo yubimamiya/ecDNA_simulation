@@ -1,5 +1,5 @@
 """
-Read a GRIDSS2 VCF into the universal adjacency and extremity tables.
+Read a GRIDSS2 VCF into the universal adjacency table.
 
 Author: Runpeng Luo (2026-08-17)
 
@@ -7,11 +7,13 @@ Dependencies:
     numpy, pandas (no VCF library required; the VCF is parsed as text)
 
 Usage:
-    from read_gridss import read_gridss, write_gridss
-    adj = read_gridss("data/COLO320/my_run/gridss2_08162026/gridss.vcf.gz")
-    write_gridss(adj, "data/COLO320/my_run/gridss2_08162026_parsed")
+    from read_gridss import read_gridss
+    adj = read_gridss("data/COLO320/my_run/gridss2_SRR28996238_raw/gridss.vcf.gz")
 
 Notes/References:
+    This reader reports every adjacency that passes the caller's own quality
+    fields and nothing else. Merging co-located extremities, dropping self-loops
+    and writing the two tables are caller-independent steps in io_adjacency.py.
     Field meanings and both output schemas are documented in README.md.
     GRIDSS2: Cameron et al., Genome Biol 22:202 (2021). doi:10.1186/s13059-021-02423-x
     VCF 4.2 breakend notation: section 5.4 of
@@ -22,18 +24,12 @@ from __future__ import annotations
 
 import gzip
 import logging
-import os
 import re
 
 import numpy as np
 import pandas as pd
 
-from schema import (
-    ADJACENCY_COUNTS,
-    EXTREMITY_COUNTS,
-    select_adjacency_columns,
-    select_extremity_columns,
-)
+from schema import ADJACENCY_COUNTS
 
 log = logging.getLogger(__name__)
 
@@ -85,11 +81,6 @@ FORMAT_DTYPE = {
     "BQ": "float64",
 }
 
-# GRIDSS reference support splits into reads spanning the locus and concordant
-# pairs spanning it through their unsequenced insert; the two are disjoint at a
-# locus, so #REF is their sum. #NOV is VF, GRIDSS's own fragment deduplication.
-_REF_NATIVE = ["REF", "REFPAIR"]
-
 # NB: VCF 4.2 bracket notation, e.g. "G[chr1:1366445[" or "]chr1:1366428]T".
 _ALT_BND_RE = re.compile(
     r"^(?P<pre>[ACGTNacgtn]*)"
@@ -104,16 +95,20 @@ _ALT_SINGLE_RE = re.compile(
     r"^(?:\.(?P<right>[ACGTNacgtn]+)|(?P<left>[ACGTNacgtn]+)\.)$"
 )
 
-# Caller-native fields carried per side with a "-1"/"-2" suffix.
+# Fields carried per side with a "-1"/"-2" suffix. The first block is the
+# universal per-side evidence io_adjacency.py builds the node list from; the rest
+# is caller-native and travels along for inspection.
 _SIDE_FIELDS = [
     "EID",
+    "#REF",
+    "#NOV",
+    "VAF",
     "FILTER",
     "VF",
     "BVF",
     "REF",
     "REFPAIR",
-    "TOTAL",
-    "VAF",
+    "AF",
     "SR",
     "RP",
     "IC",
@@ -133,7 +128,6 @@ def read_gridss(
     sample=None,
     pass_only=False,
     min_qual=0.0,
-    min_span=200,
     include_unmated=False,
 ):
     """Read a GRIDSS2 VCF into a one-row-per-adjacency dataframe.
@@ -142,24 +136,27 @@ def read_gridss(
     the extremity that sorts first by (contig order, position), so the output does
     not depend on VCF record order.
 
+    Filtering here is on the caller's own quality fields only. Geometry-based
+    refinement -- merging extremities too close to be distinct, and the
+    indel-scale adjacencies that collapse to a self-loop when they are -- is
+    ``io_adjacency.refine_extremities``, so it happens the same way for every
+    caller.
+
     Args:
         vcf_path: Path to the GRIDSS VCF, plain or bgzipped.
         sample: Sample column to read FORMAT fields from. Defaults to the first
             sample in the VCF.
         pass_only: Keep only adjacencies where both extremities are ``FILTER=PASS``.
         min_qual: Drop adjacencies whose QUAL is below this value.
-        min_span: Drop intra-chromosomal adjacencies whose extremities lie closer
-            than this many bases apart, keeping rearrangements and discarding
-            indel-scale calls. Inter-chromosomal adjacencies are always kept.
-            A span of 1 is reference geometry, ``{(chr, x, +), (chr, x+1, -)}``,
-            which adds no connectivity to the graph. Set 0 to keep everything.
         include_unmated: Also emit records whose partner extremity could not be
             placed. They are not adjacencies: every ``*-2`` field is NA.
 
     Returns:
-        pandas.DataFrame carrying the universal ``ADJACENCY_COLUMNS`` plus the
-        caller-native fields listed in README.md. ``write_gridss`` reduces it to
-        the universal schema; keep this frame to filter or inspect afterwards.
+        pandas.DataFrame carrying the universal ``ADJACENCY_COLUMNS``, the
+        per-side ``POS0``/``#REF``/``#NOV``/``VAF`` the node list is built from,
+        and the caller-native fields listed in README.md. ``write_adjacency``
+        reduces it to the universal schema; keep this frame to filter or inspect
+        afterwards.
 
     Raises:
         ValueError: ``sample`` is not a sample column of the VCF.
@@ -191,7 +188,7 @@ def read_gridss(
     geometry = [
         f"{c}-{i}" for i in (1, 2) for c in ("#CHR", "START", "END", "POS0", "ORIENT")
     ]
-    per_side = [f"{c}-{i}" for c in _SIDE_FIELDS if c not in ("VAF",) for i in (1, 2)]
+    per_side = [f"{c}-{i}" for c in _SIDE_FIELDS for i in (1, 2)]
     adj = adj.reindex(
         columns=["AID"]
         + geometry
@@ -207,8 +204,6 @@ def read_gridss(
         adj = adj[adj["IS_PASS"]]
     if min_qual > 0:
         adj = adj[adj["QUAL"] >= min_qual]
-    if min_span > 0:
-        adj = adj[~adj["IS_INTRA"] | (adj["SVLEN"].abs() >= min_span)]
     if len(adj) != n_all:
         log.info("%d/%d adjacencies kept after filtering", len(adj), n_all)
 
@@ -220,78 +215,6 @@ def read_gridss(
 
     log.info("%d adjacencies, %d PASS", len(adj), adj["IS_PASS"].sum())
     return adj
-
-
-def write_gridss(adj_df, out_dir, sample_id=None, prefix="gridss2"):
-    """Write the adjacency edge list and its extremity node list as TSVs.
-
-    Both are reduced to the universal schema; caller-native columns are not
-    written. See README.md for the two tables.
-
-    Args:
-        adj_df: Adjacency table from ``read_gridss``.
-        out_dir: Directory to write into; created if absent.
-        sample_id: Short sample name used in the file names. Defaults to the part
-            of ``adj_df["SAMPLE"]`` before the first dot, e.g. "SRR28996238" from
-            "SRR28996238.cs.rmdup.bam".
-        prefix: Leading file-name token.
-
-    Returns:
-        (adjacency_path, extremity_path).
-    """
-
-    def to_extremities():
-        """Unpivot to two rows per adjacency, dropping the absent side of an
-        unmated record. No adjacency id is carried: one extremity may take part
-        in several, so the edge -> node link lives only on the adjacency table."""
-        bases, seen = [], set()
-        for c in adj_df.columns:
-            base = c.rsplit("-", 1)[0]
-            if c.endswith(("-1", "-2")) and base not in seen:
-                seen.add(base)
-                bases.append(base)
-        # NB: adjacency-level counts would collide with the per-side ones below.
-        shared = [
-            c
-            for c in adj_df.columns
-            if not c.endswith(("-1", "-2")) and c not in ADJACENCY_COUNTS
-        ]
-
-        frames = []
-        for side in (1, 2):
-            part = adj_df[shared].rename(
-                columns={c: f"ADJ_{c}" for c in shared if c in seen}
-            )
-            for base in bases:
-                part[base] = adj_df[f"{base}-{side}"].values
-            frames.append(part)
-
-        out = pd.concat(frames, ignore_index=True)
-        out = out[out["EID"].notna()].reset_index(drop=True)
-        out["#REF"] = out[_REF_NATIVE].sum(axis=1)
-        out["#NOV"] = out["VF"]
-        for col in EXTREMITY_COUNTS:
-            out[col] = pd.to_numeric(out[col], errors="coerce").astype("Int64")
-        # NB: GRIDSS omits REFPAIR from its own AF for events below
-        # 2*maxFragmentSize - minFragmentSize; this keeps one uniform denominator.
-        total = out["#NOV"] + out["#REF"]
-        out["VAF"] = (out["#NOV"] / total.where(total > 0)).astype("float64")
-        return select_extremity_columns(out)
-
-    if sample_id is None:
-        sample_id = str(adj_df["SAMPLE"].iloc[0]).split(".")[0]
-    os.makedirs(out_dir, exist_ok=True)
-
-    adj_path = os.path.join(out_dir, f"{prefix}.adjacency.{sample_id}.tsv")
-    ext_path = os.path.join(out_dir, f"{prefix}.extremity.{sample_id}.tsv")
-    select_adjacency_columns(adj_df).to_csv(
-        adj_path, sep="\t", index=False, na_rep="NA"
-    )
-    to_extremities().to_csv(ext_path, sep="\t", index=False, na_rep="NA")
-
-    log.info("wrote %s", adj_path)
-    log.info("wrote %s", ext_path)
-    return adj_path, ext_path
 
 
 # ---- VCF reading ---- #
@@ -377,9 +300,16 @@ def _build_extremities(vcf, sample, contig_order):
     ext["START"] = (ext["POS0"] + ext["CIPOS_LO"].fillna(0)).astype(np.int64)
     ext["END"] = (ext["POS0"] + 1 + ext["CIPOS_HI"].fillna(0)).astype(np.int64)
     ext["IHOMLEN"] = (ext["IHOMPOS_HI"] - ext["IHOMPOS_LO"]).astype("Int64")
-    ext["TOTAL"] = ext["VF"].fillna(0) + ext["REF"].fillna(0) + ext["REFPAIR"].fillna(0)
-    ext["VAF"] = ext["AF"]
     ext["CHR_ORDER"] = ext["#CHR"].map(contig_order).astype("Int64")
+
+    # NB: reads spanning the locus and concordant pairs spanning it through their
+    # unsequenced insert are disjoint at a locus, so #REF is their sum.
+    ext["#REF"] = (ext["REF"].fillna(0) + ext["REFPAIR"].fillna(0)).astype("Int64")
+    ext["#NOV"] = ext["VF"]
+    # NB: GRIDSS omits REFPAIR from its own AF for events below
+    # 2*maxFragmentSize - minFragmentSize; this keeps one uniform denominator.
+    total = ext["#NOV"] + ext["#REF"]
+    ext["VAF"] = (ext["#NOV"] / total.where(total > 0)).astype("float64")
 
     n_mated = ext["MATEID"].ne("").sum()
     log.info("%d mated, %d unmated extremities", n_mated, len(ext) - n_mated)

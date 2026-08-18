@@ -8,11 +8,13 @@ Dependencies:
 
 Usage:
     import pandas as pd
-    from plot_adjacency import plot_adjacency_1d, plot_adjacency_2d
+    from plot_adjacency import plot_adjacency_1d, plot_adjacency_2d, plot_dot_graph
 
     adj = pd.read_csv("gridss2.adjacency.SRR28996238.tsv", sep="\t")
+    ext = pd.read_csv("gridss2.extremity.SRR28996238.tsv", sep="\t")
     plot_adjacency_1d(bbc, adj, "hg38.chrom.sizes", "adj_1d.pdf")
     plot_adjacency_2d(bbc, adj, "adj_2d.pdf")
+    plot_dot_graph(adj, "hg38.chrom.sizes", "adj_dot.pdf", ext_df=ext, scale="rank")
 
 Notes/References:
     Caller-agnostic: any read_{sv_caller} output conforming to
@@ -26,6 +28,7 @@ Notes/References:
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -65,6 +68,16 @@ ORIENT_COLORS = {
     "(+,+)": "#2ca02c",
 }
 _UNKNOWN_ORIENT_COLOR = "#7f7f7f"
+
+# Dot-plot ray heading per orientation pair, as (dx, dy); the same geometry
+# _ray_directions produces. A reference join is exactly ("+", "-"), so a
+# reference-like adjacency heads NE, parallel to the reference diagonal.
+RAY_HEADINGS = {
+    "(-,-)": (-1, 1),
+    "(-,+)": (-1, -1),
+    "(+,-)": (1, 1),
+    "(+,+)": (1, -1),
+}
 
 
 def plot_adjacency_1d(
@@ -329,6 +342,178 @@ def plot_adjacency_2d(
     return grid.figure
 
 
+def plot_dot_graph(
+    adj_df,
+    genome_size,
+    out_file,
+    ext_df=None,
+    scale="bp",
+    region_bed=None,
+    collapse_gaps=True,
+    excluded_chroms=None,
+    count_col="#NOV",
+    color="black",
+    color_by_orient=True,
+    linewidth=1.2,
+    alpha_min=0.08,
+    log_weight=True,
+    weight_bounds=None,
+    ray_max_frac=0.012,
+    ray_min_frac=0.004,
+    rank_min_cells=4,
+    grid_alpha=0.15,
+    diag_alpha=0.5,
+    figsize=9.0,
+    title=None,
+    dpi=150,
+):
+    """Plot the adjacency graph as a genome-versus-genome dot plot.
+
+    Both axes carry the reference in chromosome order, so a point ``(x, y)`` reads
+    "locus x is joined to locus y". The reference genome joins every position to
+    the next, which is the main diagonal, drawn dashed once per chromosome -- there
+    is no reference adjacency between the end of one chromosome and the start of
+    the next. Every novel adjacency is therefore an off-diagonal mark, and its
+    distance from the diagonal is the size of the event.
+
+    Both axes are gridded at every extremity and at each chromosome bound, so the
+    genome is partitioned into the segments the adjacency graph actually resolves.
+
+    An adjacency is drawn as a ray from its junction point, marked with a dot at
+    the foot so the heading is unambiguous. The heading encodes the orientation
+    pair, ``dx = +1`` when ``ORIENT-1`` is "+" and ``dy = +1`` when ``ORIENT-2`` is
+    "-":
+
+        (+,-)  NE  deletion-like, parallel to the reference diagonal
+        (-,+)  SW  duplication-like, antiparallel to it
+        (+,+)  SE  inversion, head to head
+        (-,-)  NW  inversion, tail to tail
+
+    A reference join is exactly ("+", "-"), which is why the reference-like pair is
+    the one that runs parallel to the diagonal. Ray length is bounded by the
+    distance to the next partition line in that heading, so a ray stays inside the
+    cell it points into, then floored at ``ray_min_frac`` so a ray inside a 50 bp
+    cell is still visible -- that floor is the one case where a ray overspills its
+    cell. Color repeats the orientation pair as hue, opacity carries ``count_col``,
+    and line width is constant, matching the arc panels.
+
+    Every adjacency is drawn twice, mirrored across the diagonal, so the plot is
+    symmetric and can be read from either axis. A foldback, whose two extremities
+    are one node, lands on the diagonal itself and is told apart only by its SE/NW
+    heading; the AA COLO320DM reconstruction has 30 of them.
+
+    Args:
+        adj_df: Universal adjacency table from any ``read_{sv_caller}``; needs
+            "#CHR-i", "START-i", "END-i", "ORIENT-i" and ``count_col``.
+        genome_size: Path to a two-column chromosome-sizes file, which also sets
+            the chromosome order of both axes.
+        out_file: Output image path. The extension picks the matplotlib format.
+        ext_df: Extremity table partitioning the axes. ``None`` derives the
+            partition from ``adj_df``'s own extremities, which differs only when
+            the two tables were filtered apart.
+        scale: "bp" places extremities at their genomic coordinate through a
+            ``cnplot.GenomeAxis``; "rank" gives every inter-extremity stretch one
+            cell of equal width. Amplicon breakpoints sit within a few Mb of a
+            3 Gb genome, so "bp" needs ``region_bed`` to be readable while "rank"
+            shows every junction at any scale.
+        region_bed: Optional whitelist BED restricting the drawn regions. "bp"
+            scale only; ``None`` draws full-length chromosomes.
+        collapse_gaps: Remove the stretches ``region_bed`` does not cover, which
+            is what makes it a zoom. "bp" scale only.
+        excluded_chroms: Chromosomes to drop. ``None`` keeps every chromosome in
+            ``genome_size``, including those carrying no adjacency at all, so the
+            axes are the whole reference and two samples are comparable. Note this
+            overrides cnplot's own default of dropping chrX / chrY / chrM.
+        count_col: Adjacency column driving ray opacity.
+        color: Ray color used when ``color_by_orient`` is False.
+        color_by_orient: Color rays by the ("ORIENT-1", "ORIENT-2") pair.
+        linewidth: Ray line width in points, the same for every ray.
+        alpha_min: Opacity floor, the eps of the ``[eps, 1]`` weight normalisation.
+        log_weight: Normalise ``log1p(count)`` rather than the raw count.
+        weight_bounds: (low, high) weight bounds from ``adjacency_weight_bounds``.
+            Pass the whole call set's bounds so opacity means the same here as in
+            the 1D and 2D panels.
+        ray_max_frac: Ray length ceiling, as a fraction of the axis span.
+        ray_min_frac: Ray length floor, as a fraction of the axis span.
+        rank_min_cells: Least width, in cells, of one chromosome block on the rank
+            scale. A chromosome carrying no adjacency is otherwise one cell wide
+            and its tick label collides with its neighbours'. The padding lands on
+            the block's two edge cells, so stretches between extremities keep unit
+            width. "rank" scale only.
+        grid_alpha: Opacity of the per-extremity grid lines.
+        diag_alpha: Opacity of the dashed reference diagonals.
+        figsize: Figure side in inches. The figure is square, since the axes are
+            equal-aspect -- otherwise the +/-1 ray slopes stop reading as 45
+            degrees.
+        title: Figure title.
+        dpi: Output resolution.
+
+    Returns:
+        matplotlib.figure.Figure, already saved to ``out_file``.
+
+    Raises:
+        KeyError: ``adj_df`` is missing a universal column.
+        ValueError: ``scale`` is not "bp" or "rank".
+    """
+    _require(adj_df, [count_col, "ORIENT-1", "ORIENT-2"])
+    if scale not in ("bp", "rank"):
+        raise ValueError(f"scale must be 'bp' or 'rank', not {scale!r}")
+
+    model = _dot_axis(
+        adj_df,
+        ext_df,
+        genome_size,
+        scale,
+        region_bed,
+        collapse_gaps,
+        excluded_chroms,
+        rank_min_cells,
+    )
+    log.info(
+        "dot: %d/%d adjacencies on axis, %d partition lines over %d chromosomes",
+        model.keep.sum(),
+        len(adj_df),
+        len(model.partition),
+        len(model.blocks),
+    )
+
+    sub = adj_df[model.keep]
+    x1, x2 = model.x1[model.keep], model.x2[model.keep]
+    alphas = _scale_alphas(sub[count_col], alpha_min, log_weight, weight_bounds)
+    colors = _arc_colors(sub, color, color_by_orient)
+    span = model.hi - model.lo
+    bounds = (ray_min_frac * span, ray_max_frac * span)
+
+    fig, ax = plt.subplots(figsize=(figsize, figsize))
+    _draw_dot_grid(ax, model, grid_alpha, diag_alpha)
+    for mirror in (False, True):
+        xs, ys = (x2, x1) if mirror else (x1, x2)
+        dx, dy = _ray_directions(sub, mirror)
+        length = _ray_lengths(xs, ys, dx, dy, model, bounds)
+        # NB: faintest first, so the strongest edges are not buried by weak ones.
+        for i in np.argsort(alphas):
+            ax.plot(
+                [xs[i], xs[i] + length[i] * dx[i]],
+                [ys[i], ys[i] + length[i] * dy[i]],
+                color=colors[i],
+                linewidth=linewidth,
+                alpha=alphas[i],
+                marker="o",
+                markevery=[0],
+                markersize=linewidth * 1.8,
+                solid_capstyle="round",
+                zorder=2,
+            )
+
+    _decorate_dot_axes(ax, model, scale)
+    _add_dot_legend(ax, color_by_orient, linewidth)
+    if title:
+        ax.set_title(title, fontweight="bold")
+    fig.savefig(out_file, dpi=dpi, bbox_inches="tight")
+    log.info("dot: wrote %s", out_file)
+    return fig
+
+
 # ---- axis and coordinate helpers ---- #
 
 
@@ -366,6 +551,179 @@ def _extremity_coords(adj_df, axis):
         )
         x.append(axis.build_coordinates(sites).positions)
     return x[0], x[1], np.isfinite(x[0]) & np.isfinite(x[1])
+
+
+@dataclass(frozen=True)
+class _DotAxis:
+    """Where every extremity and every grid line sits on a genome-versus-genome axis.
+
+    One model serves both scales, so the drawing code never branches on ``scale``.
+
+    Attributes:
+        x1: (n,) axis coordinate of each adjacency's side-1 extremity, NaN off axis.
+        x2: (n,) the same for side 2.
+        keep: (n,) bool, adjacencies whose two extremities both landed on the axis.
+        partition: Sorted grid-line coordinates, extremities plus chromosome bounds.
+        blocks: (low, high) axis extent of each chromosome, in axis order.
+        labels: Chromosome names aligned to ``blocks``.
+        lo: Left/bottom axis limit.
+        hi: Right/top axis limit.
+    """
+
+    x1: np.ndarray
+    x2: np.ndarray
+    keep: np.ndarray
+    partition: np.ndarray
+    blocks: list
+    labels: list
+    lo: float
+    hi: float
+
+    @property
+    def ticks(self):
+        """Chromosome midpoints, for one tick per chromosome on either axis."""
+        return [(low + high) / 2 for low, high in self.blocks]
+
+
+def _dot_axis(
+    adj_df,
+    ext_df,
+    genome_size,
+    scale,
+    region_bed,
+    collapse_gaps,
+    excluded_chroms,
+    min_cells,
+):
+    """Build the dot-plot coordinate model for either scale."""
+    sites = _extremity_sites(adj_df, ext_df)
+    if scale == "bp":
+        return _bp_dot_axis(
+            adj_df, sites, genome_size, region_bed, collapse_gaps, excluded_chroms
+        )
+    return _rank_dot_axis(adj_df, sites, genome_size, excluded_chroms, min_cells)
+
+
+def _extremity_sites(adj_df, ext_df):
+    """Return the distinct extremity loci the axes are partitioned by.
+
+    Falling back to the adjacency table's own sides keeps the function usable
+    without an extremity table; the two agree except where they were filtered
+    apart.
+    """
+    if ext_df is not None:
+        sites = ext_df[["#CHR", "START", "END"]].copy()
+    else:
+        sites = pd.concat(
+            [
+                adj_df[[f"#CHR-{i}", f"START-{i}", f"END-{i}"]].set_axis(
+                    ["#CHR", "START", "END"], axis=1
+                )
+                for i in (1, 2)
+            ],
+            ignore_index=True,
+        )
+    sites["#CHR"] = sites["#CHR"].astype(str)
+    sites = sites.dropna(subset=["START", "END"])
+    return sites.drop_duplicates().reset_index(drop=True)
+
+
+def _bp_dot_axis(adj_df, sites, genome_size, region_bed, collapse_gaps, excluded):
+    """Coordinate model on true genomic spacing, through a ``cnplot.GenomeAxis``.
+
+    ``_build_axis`` cannot be reused: it takes its chromosome set from a bin table,
+    which this plot does not have, and it keeps cnplot's default of dropping the
+    sex and mitochondrial chromosomes, which this plot does not want.
+    """
+    # NB: () keeps every chromosome; GenomeAxis reads None as chrX/chrY/chrM.
+    axis = GenomeAxis(
+        region_bed,
+        genome_size,
+        excluded_chroms=excluded or (),
+        collapse_gaps=collapse_gaps,
+    )
+    x1, x2, keep = _extremity_coords(adj_df, axis)
+    lines = axis.build_coordinates(sites).positions
+    edges = np.asarray(axis.ch_coords, dtype=float)
+    partition = np.unique(np.concatenate([lines[np.isfinite(lines)], edges]))
+    blocks = [(edges[i], edges[i + 1]) for i in range(len(axis.chrs))]
+    return _DotAxis(
+        x1,
+        x2,
+        keep,
+        partition,
+        blocks,
+        list(axis.xlab_chrs),
+        float(edges[0]),
+        float(axis.chr_end),
+    )
+
+
+def _rank_dot_axis(adj_df, sites, genome_size, excluded, min_cells):
+    """Coordinate model on the extremity partition, one unit-width cell per stretch.
+
+    A chromosome carrying ``n`` extremities occupies ``n + 1`` cells, so every
+    junction is visible whatever its size in base pairs. A chromosome too sparse to
+    fill ``min_cells`` is widened to it, and the extra width goes to its two edge
+    cells alone: every stretch *between* two extremities keeps unit width, so the
+    invariant that makes the axis readable survives and only the run-out to the
+    chromosome bound is stretched. It only ever fires for ``n <= min_cells - 2``.
+
+    Extremities are keyed by ``(#CHR, midpoint)``, computed the same way on both
+    tables, so the join back to the adjacency sides is exact by construction.
+    """
+    drop = {str(c) for c in (excluded or ())}
+    mids = pd.DataFrame(
+        {"#CHR": sites["#CHR"], "MID": _midpoints(sites["START"], sites["END"])}
+    )
+    by_chrom = {c: np.unique(g["MID"]) for c, g in mids.groupby("#CHR", sort=False)}
+
+    coord, blocks, labels, offset = {}, [], [], 0.0
+    empty = np.empty(0, dtype=np.int64)
+    for chrom in read_chr_sizes(genome_size):
+        if chrom in drop:
+            continue
+        positions = by_chrom.get(chrom, empty)
+        width = max(len(positions) + 1, min_cells)
+        pad = (width - len(positions) - 1) / 2
+        blocks.append((offset, offset + width))
+        for k, pos in enumerate(positions):
+            coord[(chrom, int(pos))] = offset + pad + 1 + k
+        labels.append(chrom)
+        offset += width
+
+    x = []
+    for i in (1, 2):
+        chroms = adj_df[f"#CHR-{i}"].astype(str)
+        pos = _midpoints(adj_df[f"START-{i}"], adj_df[f"END-{i}"])
+        x.append(
+            np.array(
+                [
+                    coord.get((c, int(p)), np.nan) if pd.notna(p) else np.nan
+                    for c, p in zip(chroms, pos, strict=True)
+                ],
+                dtype=float,
+            )
+        )
+
+    edges = np.asarray([e for block in blocks for e in block], dtype=float)
+    lines = np.fromiter(coord.values(), dtype=float, count=len(coord))
+    return _DotAxis(
+        x[0],
+        x[1],
+        np.isfinite(x[0]) & np.isfinite(x[1]),
+        np.unique(np.concatenate([lines, edges])),
+        blocks,
+        labels,
+        0.0,
+        offset,
+    )
+
+
+def _midpoints(start, end):
+    """Integer midpoint of each ``[START, END)`` window, NA-safe."""
+    total = pd.to_numeric(start, errors="coerce") + pd.to_numeric(end, errors="coerce")
+    return total // 2
 
 
 def _assign_bins(chroms, positions, bbc_df):
@@ -521,6 +879,177 @@ def _draw_arcs(
     if mb_ticks:
         _draw_mb_ticks(ax, axis, mb_tick_step)
     _add_orient_legend(ax, color_by_orient, linewidth)
+
+
+# ---- dot plot drawing ---- #
+
+
+def _ray_directions(adj_df, mirror=False):
+    """Return the (dx, dy) heading of each adjacency's ray, each entry +1 or -1.
+
+    ``dx`` is +1 when ``ORIENT-1`` is "+" and ``dy`` is +1 when ``ORIENT-2`` is
+    "-", which is exactly the reference join, so a reference-like adjacency heads
+    NE along the diagonal. On the mirrored copy the two sides swap roles, and a
+    reference join then heads SW -- still along the diagonal, so the picture stays
+    symmetric.
+    """
+    o1 = adj_df["ORIENT-1"].astype(str).to_numpy()
+    o2 = adj_df["ORIENT-2"].astype(str).to_numpy()
+    if mirror:
+        o1, o2 = o2, o1
+    return np.where(o1 == "+", 1.0, -1.0), np.where(o2 == "-", 1.0, -1.0)
+
+
+def _ray_lengths(xs, ys, dx, dy, model, bounds):
+    """Length of each ray: room to the next partition line, clipped to ``bounds``.
+
+    Both axes constrain it, so a ray stays inside the cell it points into. The
+    floor is the one exception: an extremity pair a few bases apart would otherwise
+    draw a ray shorter than the line width.
+    """
+    room = np.minimum(
+        _room(xs, dx, model.partition, model.lo, model.hi),
+        _room(ys, dy, model.partition, model.lo, model.hi),
+    )
+    return np.clip(room, *bounds)
+
+
+def _room(coords, direction, partition, lo, hi):
+    """Distance from each coordinate to the next partition line along ``direction``."""
+    n = len(partition)
+    ahead = np.searchsorted(partition, coords, side="right")
+    behind = np.searchsorted(partition, coords, side="left") - 1
+    to_next = np.where(ahead < n, partition[np.clip(ahead, 0, n - 1)], hi) - coords
+    to_prev = coords - np.where(behind >= 0, partition[np.clip(behind, 0, n - 1)], lo)
+    return np.clip(np.where(direction > 0, to_next, to_prev), 0.0, None)
+
+
+def _draw_dot_grid(ax, model, grid_alpha, diag_alpha):
+    """Grid both axes at every extremity, then chromosome bounds and the diagonals.
+
+    One dashed diagonal per chromosome, not one across the genome: the diagonal is
+    the reference adjacency chain, and no reference adjacency joins the end of one
+    chromosome to the start of the next.
+    """
+    edges = np.unique([e for block in model.blocks for e in block])
+    inner = np.setdiff1d(model.partition, edges)
+    for draw in (ax.vlines, ax.hlines):
+        draw(
+            inner,
+            model.lo,
+            model.hi,
+            colors="0.55",
+            linewidth=0.4,
+            alpha=grid_alpha,
+            zorder=0,
+        )
+        draw(
+            edges,
+            model.lo,
+            model.hi,
+            colors="0.35",
+            linewidth=0.9,
+            alpha=0.6,
+            zorder=1,
+        )
+    for low, high in model.blocks:
+        ax.plot(
+            [low, high],
+            [low, high],
+            linestyle="--",
+            linewidth=0.9,
+            color="0.45",
+            alpha=diag_alpha,
+            zorder=1,
+        )
+
+
+def _add_dot_legend(ax, color_by_orient, linewidth, box=0.10, gap=0.05, y_anchor=-0.12):
+    """Key the four orientation pairs as schematics rather than as text.
+
+    Each box is a miniature of the plot: the dashed reference diagonal and one
+    adjacency drawn from its junction, so a mark is matched to its key by shape
+    instead of by decoding a "(+,-)" string.
+
+    The label is the adjacency as schema.py defines it -- an unordered pair of
+    (extremity, orientation), written with j for the extremity on the x axis and k
+    for the one on the y axis. Unordered means swapping an extremity together with
+    its own orientation names the same adjacency, which is what the mirrored copy
+    across the diagonal draws; the four pairs stay distinct because each
+    orientation stays attached to its own extremity.
+
+    Args:
+        ax: Axes the legend is anchored outside of.
+        color_by_orient: False draws nothing, matching the single-color mode.
+        linewidth: Ray width in the schematics, floored so a hairline stays legible.
+        box: Side of one schematic, in axes fractions.
+        gap: Room between two boxes, in axes fractions.
+        y_anchor: Top of the row, in axes fractions. Negative, since the row sits
+            below the axes and has to clear the chromosome ticks and the x label.
+    """
+    if not color_by_orient:
+        return
+    x0 = 0.5 - (4 * box + 3 * gap) / 2
+    ax.text(
+        x0 - 0.03,
+        y_anchor - box / 2,
+        r"$\mathbf{\{j^{\sigma},k^{\sigma'}\}}$",
+        transform=ax.transAxes,
+        ha="right",
+        va="center",
+        fontsize=9,
+    )
+    width = max(linewidth, 1.6)
+    for i, (pair, col) in enumerate(ORIENT_COLORS.items()):
+        sub = ax.inset_axes([x0 + i * (box + gap), y_anchor - box, box, box])
+        sub.set_xlim(0.0, 1.0)
+        sub.set_ylim(0.0, 1.0)
+        sub.set_aspect("equal")
+        sub.set_xticks([])
+        sub.set_yticks([])
+        for spine in sub.spines.values():
+            spine.set_color("0.6")
+            spine.set_linewidth(0.8)
+        sub.plot([0, 1], [0, 1], linestyle="--", linewidth=0.8, color="0.45", alpha=0.5)
+        dx, dy = RAY_HEADINGS[pair]
+        sub.plot(
+            [0.5, 0.5 + 0.34 * dx],
+            [0.5, 0.5 + 0.34 * dy],
+            color=col,
+            linewidth=width,
+            marker="o",
+            markevery=[0],
+            markersize=width * 1.8,
+            solid_capstyle="round",
+        )
+        sub.text(
+            0.5,
+            -0.12,
+            rf"$\{{j^{{{pair[1]}}},\,k^{{{pair[3]}}}\}}$",
+            transform=sub.transAxes,
+            ha="center",
+            va="top",
+            fontsize=9,
+        )
+
+
+def _decorate_dot_axes(ax, model, scale):
+    """Label both axes with chromosome ticks and lock the aspect ratio.
+
+    Implemented here rather than through ``decorate_genome_axis``, which decorates
+    only x in cnplot 0.1.0 and knows nothing of the rank scale.
+    """
+    label = "reference position" if scale == "bp" else "extremity partition"
+    ax.set_xlim(model.lo, model.hi)
+    ax.set_ylim(model.lo, model.hi)
+    ax.set_aspect("equal", adjustable="box")
+    ax.set_xticks(model.ticks)
+    ax.set_xticklabels(model.labels, rotation=60, fontsize=8)
+    ax.set_yticks(model.ticks)
+    ax.set_yticklabels(model.labels, fontsize=8)
+    ax.tick_params(length=2)
+    ax.set_xlabel(label, fontsize=11, fontweight="bold")
+    ax.set_ylabel(label, fontsize=11, fontweight="bold")
 
 
 def _draw_mb_ticks(ax, axis, step):

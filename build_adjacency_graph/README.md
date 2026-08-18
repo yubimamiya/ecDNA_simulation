@@ -70,14 +70,96 @@ extremity whose partner could not be placed.
 > directly. The classes also overlap heavily: `ASSR > VF` in 99.5% of rows and the
 > sum of all classes is a median 3.4x `VF`. Use `VF` as the weight.
 
+## AmpliconArchitect File Format
+
+Fields [read_amplicon_architect.py](read_amplicon_architect.py) consumes from
+`{sample}_amplicon{N}_graph.txt`. AA is a reconstruction, not a caller: it emits
+one breakpoint graph per amplicon, and the reader unions every amplicon of a
+sample into one edge list. The file carries its own column spec in two header
+lines.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| edge type | str | `sequence`, `concordant`, `discordant` or `source`. |
+| `StartPosition`, `EndPosition` | str | Vertices `chrom:pos<strand>`, `pos` 1-based, joined by `->`. |
+| `PredictedCopyCount` | float | Copy number AA assigned to the edge. |
+| `NumberOfReadPairs` | float | Read pairs supporting the edge. Fractional on low-copy source edges. |
+| `HomologySizeIfAvailable` | int | Microhomology at the junction; negative is an insertion. `None` when not emitted. |
+| `Homology/InsertionSequence` | str | That sequence. |
+
+A `sequence` edge is a segment, written `start-` to `end+`, so `-` is the tail of
+a segment and `+` its head -- the same convention as `ORIENT` here. AA's
+concordant edge `chr6:256499+->chr6:256500-` is exactly the reference adjacency
+`{(chr, x, +), (chr, x+1, -)}`, so strands are carried through unchanged and
+`POS0 = pos - 1`.
+
+Only `discordant` edges become adjacencies. The other two are consumed or
+skipped:
+
+> [!IMPORTANT]
+> A `concordant` edge is the reference join at a segment boundary, so its
+> `NumberOfReadPairs` is fragments spanning that locus intact -- it is `#REF` for
+> both vertices it touches, and the only place AA states evidence *against* a
+> junction. On `aa_hg38:COLO320DM` this resolves `#REF` for 120 of 121 breakends.
+> A `source` edge carries copy-number flux into the amplicon from a partner that
+> was never reconstructed; `include_source=True` emits those as rows whose `*-2`
+> fields are NA, the AA analogue of an unmated record.
+
+> [!WARNING]
+> `#NOV` is AA's `NumberOfReadPairs` and counts read **pairs**; GRIDSS `#NOV` is
+> `FORMAT/VF` and counts deduplicated **fragments**. Both are per-fragment in
+> spirit, but they are not the same statistic and the resulting `VAF` values are
+> not directly comparable across the two readers.
+
+### CoRAL
+
+CoRAL emits the same breakpoint graph with a shorter `BreakpointEdge` spec, so
+the same reader serves it under `caller="coral"`:
+
+```
+AA     BreakpointEdge: StartPosition->EndPosition, PredictedCopyCount, NumberOfReadPairs, HomologySizeIfAvailable(<0ForInsertions), Homology/InsertionSequence
+CoRAL  BreakpointEdge: StartPosition->EndPosition, PredictedCN, NumberOfLongReads
+```
+
+The two homology columns are absent, so `HOMLEN` is NA and every extremity is one
+base wide, `END = POS0 + 1`. `#NOV` counts **long reads**, not read pairs, so its
+`VAF` is not comparable to an AA or GRIDSS `VAF`. In this dataset CoRAL writes no
+`source` edges, so `include_source` changes nothing.
+
+CoRAL: Zhu et al., Genome Res 34(9):1344, 2024. doi:10.1101/gr.279131.124
+
+Extremities keep AA's own vertex name as `EID`, so a breakend used by several
+junctions is one node and its `#NOV` pools across them. A discordant edge whose
+two vertices are identical is a **foldback**, the signature of a
+breakage-fusion-bridge cycle; it is a genuine self-loop and survives refinement.
+
 ## Severus File Format
 
 ## Sniffles2 File Format
 
-## Adjacency and Extremities
+## Adjacency, Extremities and Paths
 
-Two tables, an edge list and a node list, produced identically by every
-`read_{sv_caller}` and defined in [schema.py](schema.py).
+An edge list, a node list and a walk list, defined in [schema.py](schema.py). The
+first two are built the same way for every caller by
+[io_adjacency.py](io_adjacency.py); the third is schema only for now:
+
+```python
+adj, ext = read_adjacency(vcf, caller="gridss2", pass_only=True)  # caller-specific
+adj, ext = refine_extremities(adj, ext, min_span=50)              # universal
+write_adjacency(adj, ext, out_dir)
+```
+
+A `read_{sv_caller}` reader reports every adjacency that passes the caller's own
+quality fields and nothing else; it never looks at geometry. Everything that
+reshapes the graph happens afterwards, once, in `io_adjacency.py`, so two callers
+cannot refine differently.
+
+| `caller` | Reader | Takes |
+| --- | --- | --- |
+| `gridss2` | [read_gridss.py](read_gridss.py) | a GRIDSS2 VCF |
+| `aa` | [read_amplicon_architect.py](read_amplicon_architect.py) | an AA sample directory of `*_graph.txt` |
+| `coral` | [read_amplicon_architect.py](read_amplicon_architect.py) | a CoRAL sample directory of `*_graph.txt` |
+
 The adjacency table says how extremities are used; the extremity table says where
 they are and what was observed there. An extremity may take part in more than one
 adjacency, so it carries no adjacency id: join `EID-1` / `EID-2` to `EID`.
@@ -118,13 +200,13 @@ raises if they disagree.
 
 | Column | Type | Description |
 | --- | --- | --- |
-| `EID` | str | Extremity id, unique within one reader's output. |
+| `EID` | str | Extremity id, unique within one reader's output; `\|`-joined member ids once merged. |
 | `#CHR` | str | Reference contig. |
 | `START` | int | 0-based inclusive start of the positional confidence interval. |
 | `END` | int | 0-based exclusive end of that interval. |
 | `POS0` | int | The caller's chosen position inside `[START, END)`, 0-based. |
 | `#REF` | int | Distinct fragments spanning the locus intact, contradicting any adjacency here. |
-| `#NOV` | int | Distinct fragments supporting the adjacency at this locus. |
+| `#NOV` | int | Distinct fragments supporting the adjacencies at this locus. |
 | `VAF` | float | `#NOV / (#NOV + #REF)`, NA when both are zero. |
 
 `POS0` is `VCF POS - 1`, converting the caller's 1-based point estimate to the
@@ -153,25 +235,88 @@ adjacency is wanted, the GRIDSS wiki advises taking the side with the lower
 placements and inflate `#REF` on one side.
 
 > [!NOTE]
-> Filtering is adjacency-level and happens at read time, via `pass_only`,
-> `min_qual` and `min_span`; extremities then follow, since the node list is
-> derived from the surviving edges. `read_gridss` returns a wider frame carrying
-> `QUAL`, `FILTER`, `IS_PASS`, `IS_INTRA`, `SVLEN`, `HOMLEN`, `INSSEQ`, the
-> per-class evidence counts, mapping qualities and per-side allele fractions,
-> while `write_gridss` writes only the two tables above, so keep the frame if you
-> want to re-filter or inspect the evidence breakdown.
+> Quality filtering is adjacency-level and happens at read time, via `pass_only`
+> and `min_qual`; extremities then follow, since the node list is derived from the
+> surviving edges. `read_gridss` returns a wider frame carrying `QUAL`, `FILTER`,
+> `IS_PASS`, `IS_INTRA`, `SVLEN`, `HOMLEN`, `INSSEQ`, the per-class evidence
+> counts and mapping qualities, while `write_adjacency` writes only the two tables
+> above, so keep the frame if you want to re-filter or inspect the evidence
+> breakdown.
+
+### Path table
+
+`{caller}.path.{sample}.tsv`, one row per read-supported walk. Defined in
+[schema.py](schema.py); **no reader emits it yet**.
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `PID` | str | Path id, unique within one reader's output. |
+| `PATH` | str | The walk, `EID@ORIENT` per step, steps joined by `,`. |
+| `NSTEP` | int | Number of steps in `PATH`. |
+| `#NOV` | int | Distinct fragments traversing the **whole** path. |
+
+A step is `(EID, ORIENT)`: a node of the extremity table and which side of it the
+walk uses, the same alphabet `ORIENT-1` / `ORIENT-2` use. Steps alternate, so a
+walk over `k` segments has `2k` steps: steps `(2i, 2i+1)` are the two extremities
+of one traversed segment and steps `(2i+1, 2i+2)` are one row of the adjacency
+table. `ORIENT` belongs to the step and not to the node, so the same `EID` may
+appear twice in one path with different `ORIENT` -- that is a foldback traversal,
+not an error. `schema.format_path` / `schema.parse_path` are the encoding.
 
 > [!IMPORTANT]
-> `min_span` defaults to 200 and drops intra-chromosomal adjacencies whose
-> extremities lie closer than that, because a short-read caller run at
-> `variantcalling.minSize=10` reports indels alongside rearrangements. Below the
+> This is what a long read adds over an edge list. An adjacency says two loci are
+> joined; a path says several joins were seen on **one molecule**, which is the
+> only direct evidence that they lie on the same allele. `#NOV` on a path is
+> therefore at most the smallest `#NOV` of the adjacencies it uses.
+
+> [!WARNING]
+> A path is a read observation, not a reconstruction. CoRAL's `path_constraint`
+> lines are the same statistic written over *edge* ids (`e3+:1,c2-:1,...`) rather
+> than vertex ids; its `*_cycles.txt` decomposition is a downstream inference and
+> is not this table.
+
+### Refinement
+
+`refine_extremities(adj, ext, min_span=50)` is the one step that changes the
+graph, and it is caller-independent.
+
+A caller reports one extremity per record, so a breakend seen through two events
+looks like two loci a few bases apart. Extremities are swept in genome order per
+chromosome and merged while the next `POS0` lies within `min_span` of the running
+mean of the cluster so far. The merged node takes the union of its members'
+confidence intervals, `START = min(START)` and `END = max(END)`, the mean of their
+`POS0`, and an `EID` that is the member ids joined by `|`, so the caller's records
+stay recoverable. Sweeping per chromosome rather than per arm is the same
+partition: a centromere is megabases wide, so no `min_span` window spans one.
+
+Evidence is then re-pooled per node from the surviving edges: `#REF` is the
+**largest** reference support seen at the locus, never the sum, because the same
+reference fragments span every extremity in a 50 bp window, while `#NOV` is
+**summed over distinct `AID`**, because separate adjacencies are supported by
+separate fragments but the two sides of one adjacency report the same ones.
+
+An adjacency whose two extremities land in the same node has become a self-loop.
+It adds no connectivity and is dropped, which `drop_self_loops=False` disables.
+`min_span=0` returns both tables untouched.
+
+> [!IMPORTANT]
+> Self-loops are how indel-scale calls leave the graph. A short-read caller run at
+> `variantcalling.minSize=10` reports indels alongside rearrangements; below the
 > read length an event fits inside one alignment and appears only as a CIGAR
 > `I`/`D` operator, which GRIDSS also counts toward `REF` because it does not walk
 > the CIGAR -- so both sides of the binomial are contaminated. On COLO320
 > (76 bp reads) split-read support is present for 1.1% of calls spanning under
-> 50 bp but 100% of calls spanning 200 bp or more. The PASS set falls from 2329 to
-> 66. Set it to 0 to keep everything; inter-chromosomal adjacencies are never
-> dropped by it.
+> 50 bp but 100% of calls spanning 200 bp or more. At `min_span=50` the PASS set
+> goes from 2329 adjacencies on 4658 extremities to 73 adjacencies on 146
+> extremities: 4658 extremities collapse into 2401 nodes (largest cluster 4) and
+> 2256 adjacencies become self-loops. Inter-chromosomal adjacencies can never
+> collapse this way.
+
+> [!WARNING]
+> Merging is by position only, because `ORIENT` is a property of the edge, not the
+> node: a merged node can carry `+` and `-` edges at once. Two breakends 10 bp
+> apart with opposite orientations therefore become one node, which is the
+> intended reading -- they are one locus, used two ways.
 
 > [!WARNING]
 > `VAF` matches GRIDSS `FORMAT/AF` exactly only for adjacencies spanning at least

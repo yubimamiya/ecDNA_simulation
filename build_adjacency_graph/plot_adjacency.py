@@ -8,13 +8,19 @@ Dependencies:
 
 Usage:
     import pandas as pd
-    from plot_adjacency import plot_adjacency_1d, plot_adjacency_2d, plot_dot_graph
+    from plot_adjacency import (
+        adjacency_schematic_legend,
+        plot_adjacency_1d,
+        plot_adjacency_2d,
+        plot_dot_graph,
+    )
 
     adj = pd.read_csv("gridss2.adjacency.SRR28996238.tsv", sep="\t")
     ext = pd.read_csv("gridss2.extremity.SRR28996238.tsv", sep="\t")
     plot_adjacency_1d(bbc, adj, "hg38.chrom.sizes", "adj_1d.pdf")
     plot_adjacency_2d(bbc, adj, "adj_2d.pdf")
     plot_dot_graph(adj, "hg38.chrom.sizes", "adj_dot.pdf", ext_df=ext, scale="rank")
+    adjacency_schematic_legend(ax, dot_boxes=False)   # the same key on any panel
 
 Notes/References:
     Caller-agnostic: any read_{sv_caller} output conforming to
@@ -78,6 +84,23 @@ RAY_HEADINGS = {
     "(+,-)": (1, 1),
     "(+,+)": (1, -1),
 }
+
+# Legend schematic geometry, in box fractions: the two junctions sit off the
+# diagonal at (LO, HI) and (HI, LO) so the mirrored pair is two marks, not one.
+# NB: a mirrored pair always shares x + y, so the NW and SE headings run along
+# that line and the two rays are collinear; the spread and ray length are set to
+# leave a gap between them rather than one unbroken stroke.
+_LEGEND_LO, _LEGEND_HI, _LEGEND_RAY = 0.25, 0.75, 0.20
+
+# Segment-row schematic, in fractions of the box side (height) or of the row
+# itself (everything else). The two segments are drawn 5'->3' as right-pointing
+# arrows, so the tail of a segment is its left end and the head its right end,
+# which is what ORIENT "-" and "+" select.
+_SEG_ROW_H, _SEG_ROW_GAP = 0.50, 0.14
+_SEG_ENDS = {"j": (0.04, 0.44), "k": (0.56, 0.96)}
+# NB: arc height grows with the span it covers, so the (+,-) join, whose ends
+# are adjacent, is a shallow hop rather than a spike as tall as the widest arc.
+_SEG_Y, _SEG_ARC_H, _SEG_ARC_FLOOR = 0.26, 0.64, 0.34
 
 
 def plot_adjacency_1d(
@@ -347,7 +370,7 @@ def plot_dot_graph(
     genome_size,
     out_file,
     ext_df=None,
-    scale="bp",
+    scale="rank",
     region_bed=None,
     collapse_gaps=True,
     excluded_chroms=None,
@@ -411,11 +434,12 @@ def plot_dot_graph(
         ext_df: Extremity table partitioning the axes. ``None`` derives the
             partition from ``adj_df``'s own extremities, which differs only when
             the two tables were filtered apart.
-        scale: "bp" places extremities at their genomic coordinate through a
-            ``cnplot.GenomeAxis``; "rank" gives every inter-extremity stretch one
-            cell of equal width. Amplicon breakpoints sit within a few Mb of a
-            3 Gb genome, so "bp" needs ``region_bed`` to be readable while "rank"
-            shows every junction at any scale.
+        scale: "rank", the default, gives every inter-extremity stretch one cell
+            of equal width; "bp" places extremities at their genomic coordinate
+            through a ``cnplot.GenomeAxis``. Amplicon breakpoints sit within a few
+            Mb of a 3 Gb genome, so "bp" needs ``region_bed`` to be readable while
+            "rank" shows every junction at any scale, which is why it is the
+            default.
         region_bed: Optional whitelist BED restricting the drawn regions. "bp"
             scale only; ``None`` draws full-length chromosomes.
         collapse_gaps: Remove the stretches ``region_bed`` does not cover, which
@@ -506,7 +530,7 @@ def plot_dot_graph(
             )
 
     _decorate_dot_axes(ax, model, scale)
-    _add_dot_legend(ax, color_by_orient, linewidth)
+    adjacency_schematic_legend(ax, color_by_orient, linewidth)
     if title:
         ax.set_title(title, fontweight="bold")
     fig.savefig(out_file, dpi=dpi, bbox_inches="tight")
@@ -964,12 +988,87 @@ def _draw_dot_grid(ax, model, grid_alpha, diag_alpha):
         )
 
 
-def _add_dot_legend(ax, color_by_orient, linewidth, box=0.10, gap=0.05, y_anchor=-0.12):
+def _segment_end(name, orient):
+    """x of the end an adjacency attaches to, in segment-row fractions.
+
+    Args:
+        name: "j" for the segment on the x axis, "k" for the one on the y axis.
+        orient: "-" for the tail of the segment, "+" for its head.
+
+    Returns:
+        The x coordinate of that end.
+    """
+    tail, head = _SEG_ENDS[name]
+    return head if orient == "+" else tail
+
+
+def _draw_segment_pair(sub, orient_pair, color, linewidth):
+    """Draw the adjacency as two segments joined by an arc, under one legend box.
+
+    Each segment is a right-pointing arrow, so its tail is the left end and its
+    head the right end. The arc leaves each segment at the end its own
+    orientation names, which is the adjacency ``orient_pair`` written out.
+    """
+    for name in ("j", "k"):
+        x0, x1 = _SEG_ENDS[name]
+        sub.annotate(
+            "",
+            xy=(x1, _SEG_Y),
+            xytext=(x0, _SEG_Y),
+            arrowprops=dict(
+                arrowstyle="-|>,head_width=0.16,head_length=0.34",
+                color="0.25",
+                linewidth=linewidth * 0.7,
+                shrinkA=0,
+                shrinkB=0,
+            ),
+        )
+    xa = _segment_end("j", orient_pair[1])
+    xb = _segment_end("k", orient_pair[3])
+    span = abs(xb - xa)
+    top = _SEG_Y + _SEG_ARC_H * (_SEG_ARC_FLOOR + (1.0 - _SEG_ARC_FLOOR) * span)
+    sub.add_patch(
+        PathPatch(
+            Path(
+                [(xa, _SEG_Y), (xa, top), (xb, top), (xb, _SEG_Y)],
+                [Path.MOVETO, Path.CURVE4, Path.CURVE4, Path.CURVE4],
+            ),
+            edgecolor=color,
+            facecolor="none",
+            linewidth=linewidth,
+            capstyle="round",
+        )
+    )
+
+
+def adjacency_schematic_legend(
+    ax,
+    color_by_orient=True,
+    linewidth=1.2,
+    dot_boxes=True,
+    box=0.10,
+    gap=0.05,
+    y_anchor=-0.12,
+):
     """Key the four orientation pairs as schematics rather than as text.
 
-    Each box is a miniature of the plot: the dashed reference diagonal and one
-    adjacency drawn from its junction, so a mark is matched to its key by shape
-    instead of by decoding a "(+,-)" string.
+    Panel-independent, so every figure drawing adjacencies keys them the same way
+    and in the same four ``ORIENT_COLORS``. ``dot_boxes`` selects how much of the
+    key applies: the dot plot keys a ray heading and wants both rows, while the
+    arc panels draw no ray and want the segment row alone.
+
+    The segment row is the adjacency as two segments, each a right-pointing arrow
+    whose tail is its left end and head its right end, with an arc leaving each at
+    the end its own orientation names.
+
+    The dot-box row above it is a miniature of the dot plot: the dashed reference
+    diagonal and both copies of one adjacency, so a mark is matched to its key by
+    shape instead of by decoding a "(+,-)" string. Both copies, because that plot
+    draws every adjacency twice, once per axis it is read from, at ``(x, y)`` and
+    ``(y, x)``; the second heading is the first with the two sides swapped, which
+    is ``RAY_HEADINGS`` of the reversed pair. For "(-,-)" and "(+,+)" that leaves
+    the heading unchanged and the two rays run parallel; for "(-,+)" and "(+,-)"
+    they oppose.
 
     The label is the adjacency as schema.py defines it -- an unordered pair of
     (extremity, orientation), written with j for the extremity on the x axis and k
@@ -982,17 +1081,28 @@ def _add_dot_legend(ax, color_by_orient, linewidth, box=0.10, gap=0.05, y_anchor
         ax: Axes the legend is anchored outside of.
         color_by_orient: False draws nothing, matching the single-color mode.
         linewidth: Ray width in the schematics, floored so a hairline stays legible.
-        box: Side of one schematic, in axes fractions.
-        gap: Room between two boxes, in axes fractions.
+        dot_boxes: Draw the dot-plot miniatures above the segment row. Off for a
+            panel that draws arcs rather than rays.
+        box: Side of one schematic, as a fraction of the axes WIDTH. Its height
+            is derived from the axes aspect so the schematic stays square on a
+            wide, short arc panel as well as on the square dot plot.
+        gap: Room between two boxes, as a fraction of the axes width.
         y_anchor: Top of the row, in axes fractions. Negative, since the row sits
-            below the axes and has to clear the chromosome ticks and the x label.
+            below the axes and has to clear the ticks and the x label.
     """
     if not color_by_orient:
         return
+    # NB: an inset rectangle is in axes fractions, so a square on screen needs the
+    # vertical extents scaled by the axes width-to-height ratio.
+    pos = ax.get_position()
+    fig_w, fig_h = ax.figure.get_size_inches()
+    box_h = box * (pos.width * fig_w) / (pos.height * fig_h)
+
     x0 = 0.5 - (4 * box + 3 * gap) / 2
+    label_y = y_anchor - (box_h if dot_boxes else box_h * _SEG_ROW_H) / 2
     ax.text(
         x0 - 0.03,
-        y_anchor - box / 2,
+        label_y,
         r"$\mathbf{\{j^{\sigma},k^{\sigma'}\}}$",
         transform=ax.transAxes,
         ha="right",
@@ -1000,33 +1110,55 @@ def _add_dot_legend(ax, color_by_orient, linewidth, box=0.10, gap=0.05, y_anchor
         fontsize=9,
     )
     width = max(linewidth, 1.6)
+    dot_h = box_h if dot_boxes else 0.0
     for i, (pair, col) in enumerate(ORIENT_COLORS.items()):
-        sub = ax.inset_axes([x0 + i * (box + gap), y_anchor - box, box, box])
-        sub.set_xlim(0.0, 1.0)
-        sub.set_ylim(0.0, 1.0)
-        sub.set_aspect("equal")
-        sub.set_xticks([])
-        sub.set_yticks([])
-        for spine in sub.spines.values():
-            spine.set_color("0.6")
-            spine.set_linewidth(0.8)
-        sub.plot([0, 1], [0, 1], linestyle="--", linewidth=0.8, color="0.45", alpha=0.5)
-        dx, dy = RAY_HEADINGS[pair]
-        sub.plot(
-            [0.5, 0.5 + 0.34 * dx],
-            [0.5, 0.5 + 0.34 * dy],
-            color=col,
-            linewidth=width,
-            marker="o",
-            markevery=[0],
-            markersize=width * 1.8,
-            solid_capstyle="round",
+        left = x0 + i * (box + gap)
+        if dot_boxes:
+            sub = ax.inset_axes([left, y_anchor - box_h, box, box_h])
+            sub.set_xlim(0.0, 1.0)
+            sub.set_ylim(0.0, 1.0)
+            sub.set_aspect("equal")
+            sub.set_xticks([])
+            sub.set_yticks([])
+            for spine in sub.spines.values():
+                spine.set_color("0.6")
+                spine.set_linewidth(0.8)
+            sub.plot(
+                [0, 1], [0, 1], linestyle="--", linewidth=0.8, color="0.45", alpha=0.5
+            )
+            mirrored = f"({pair[3]},{pair[1]})"
+            for (px, py), heading in (
+                ((_LEGEND_LO, _LEGEND_HI), RAY_HEADINGS[pair]),
+                ((_LEGEND_HI, _LEGEND_LO), RAY_HEADINGS[mirrored]),
+            ):
+                dx, dy = heading
+                sub.plot(
+                    [px, px + _LEGEND_RAY * dx],
+                    [py, py + _LEGEND_RAY * dy],
+                    color=col,
+                    linewidth=width,
+                    marker="o",
+                    markevery=[0],
+                    markersize=width * 1.8,
+                    solid_capstyle="round",
+                )
+        row_h = box_h * _SEG_ROW_H
+        seg = ax.inset_axes(
+            [left, y_anchor - dot_h - box_h * _SEG_ROW_GAP - row_h, box, row_h]
         )
-        sub.text(
+        seg.set_xlim(0.0, 1.0)
+        seg.set_ylim(0.0, 1.0)
+        seg.set_xticks([])
+        seg.set_yticks([])
+        seg.patch.set_alpha(0.0)
+        for spine in seg.spines.values():
+            spine.set_visible(False)
+        _draw_segment_pair(seg, pair, col, width)
+        seg.text(
             0.5,
-            -0.12,
+            -0.10,
             rf"$\{{j^{{{pair[1]}}},\,k^{{{pair[3]}}}\}}$",
-            transform=sub.transAxes,
+            transform=seg.transAxes,
             ha="center",
             va="top",
             fontsize=9,

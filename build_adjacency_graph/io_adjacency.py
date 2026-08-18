@@ -77,7 +77,7 @@ def read_adjacency(path, caller="gridss2", **reader_kwargs):
         path: What the reader takes -- a VCF for ``gridss2``, an AA sample
             directory of ``*_graph.txt`` for ``aa``.
         caller: Key of ``READERS`` selecting the reader.
-        **reader_kwargs: Passed to the reader, e.g. ``pass_only``, ``min_qual``.
+        **reader_kwargs: Passed to the reader, e.g. ``pass_only``.
 
     Returns:
         (adjacency, extremity). The adjacency frame is wide: universal columns

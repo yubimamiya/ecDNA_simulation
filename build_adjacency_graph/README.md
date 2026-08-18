@@ -28,7 +28,7 @@ extremity whose partner could not be placed.
 | `ID` | str | Record id; suffix `o` on the low-coordinate extremity, `h` on the high one, `b` when unmated. |
 | `REF` | str | Reference base at `POS`. |
 | `ALT` | str | VCF 4.2 bracket string; encodes both orientations and any untemplated insertion. |
-| `QUAL` | float | Adjacency quality after evidence reallocation. |
+| `QUAL` | float | Quality of the side-1 record after evidence reallocation; see `QUAL-1`/`QUAL-2` for both. |
 | `FILTER` | str | `PASS`, or a `;`-joined list of GRIDSS filter tags. |
 | `INFO/EVENT` | str | Id shared by the two records of one adjacency. |
 | `INFO/MATEID` | str | `ID` of the partner record; absent when unmated. |
@@ -190,9 +190,41 @@ estimated from.
 `(ORIENT-1, ORIENT-2)` is the edge type: `-` is a segment tail, `+` a head, so
 `(-,+)` reads "tail of extremity 1 joins head of extremity 2" and a reference
 adjacency is `{(chr, x, +), (chr, x+1, -)}`. Side 1 is the extremity that sorts
-first by (contig order, position). `#NOV` is a property of the adjacency, so a
-caller reporting it per extremity must give the same value on both; the reader
-raises if they disagree.
+first by (contig order, position). `#NOV` is the edge weight; for GRIDSS it is
+`min(VF-1, VF-2)`, and both sides stay on the wide frame as `#NOV-1` / `#NOV-2`.
+
+> [!WARNING]
+> `VF` is a per-record count, not a per-breakpoint one, and so is `QUAL`. Both are
+> computed from the evidence the allocator assigned to that one breakend:
+> `SequentialEvidenceAllocator` hands each read, read pair and assembly to the
+> calls it overlaps, and `StructuralVariationCallBuilder` sets `VF`
+> (`BREAKPOINT_VARIANT_FRAGMENTS`) to the number of distinct originating fragment
+> ids among *that* record's supporting evidence. Nothing constrains the two
+> records of one breakpoint to receive the same evidence set. On the 46,567 PASS
+> breakpoints of `SRR9157088`, 17 disagree on `VF` and 20 on `QUAL`. All 17 are
+> intra-chromosomal with `|SVLEN|` 30-55 bp, and in 16 of 17 the `VF` difference
+> equals the `SR` (split read) difference exactly: at short range a read can be
+> clipped consistently with one breakend while spanning the other intact, so it
+> counts toward `VF` at one end and toward `REF` at the other.
+>
+> GRIDSS's own scripts never collapse the pair to one number. `gridss_somatic_filter`
+> writes the tumour allele fraction of *both* sides into one field --
+> `bpgr$af_str = paste(bpgr$af, partner(bpgr)$af, sep=",")`, then
+> `info(full_vcf)$TAF = bpgr$af_str` -- and `libgridss.R:.gridss_af` computes
+> `VF / (VF + REF + REFPAIR)` from the record's own counts. Where GRIDSS does
+> reduce a group of `VF` values it uses `min` and `max` explicitly, never a mean
+> (`min_supporting_fragment_count >= gridss.min_rescue_portion * max_supporting_fragment_count`,
+> and that is across linked events, not across the two records of one breakpoint).
+> So `min` is a choice this schema makes, not one GRIDSS prescribes: it is the
+> conservative reading, and it matches how the quality filters already reduce the
+> pair, since a breakpoint survives them only if both records do. Switch it in
+> `_assemble` if you want `max` instead.
+>
+> Source: [`StructuralVariationCallBuilder.java`](https://github.com/PapenfussLab/gridss/blob/master/src/main/java/au/edu/wehi/idsv/StructuralVariationCallBuilder.java),
+> [`SequentialEvidenceAllocator.java`](https://github.com/PapenfussLab/gridss/blob/master/src/main/java/au/edu/wehi/idsv/SequentialEvidenceAllocator.java),
+> [`libgridss.R`](https://github.com/PapenfussLab/gridss/blob/master/scripts/libgridss.R),
+> [`gridss_somatic_filter`](https://github.com/PapenfussLab/gridss/blob/master/scripts/gridss_somatic_filter);
+> GRIDSS2: Cameron et al., Genome Biol 22:202 (2021), [doi:10.1186/s13059-021-02423-x](https://doi.org/10.1186/s13059-021-02423-x).
 
 ### Extremity table
 
@@ -228,7 +260,8 @@ The adjacency table repeats `#CHR`/`START`/`END` for both sides so the edge list
 can be read without a join; `EID-1`/`EID-2` remain the authoritative link.
 
 `VAF` is per extremity, not per adjacency, because `#REF` is local: the two
-extremities of one adjacency share `#NOV` but generally differ in `#REF` (median
+extremities of one adjacency almost always share `#NOV` but generally differ in
+`#REF` (median
 `|VAF-1 - VAF-2|` is 0.103 on COLO320, max 0.640). Where a single number per
 adjacency is wanted, the GRIDSS wiki advises taking the side with the lower
 `REF`/`REFPAIR`, since homology makes aligners split reads between the two
@@ -236,12 +269,110 @@ placements and inflate `#REF` on one side.
 
 > [!NOTE]
 > Quality filtering is adjacency-level and happens at read time, via `pass_only`
-> and `min_qual`; extremities then follow, since the node list is derived from the
-> surviving edges. `read_gridss` returns a wider frame carrying `QUAL`, `FILTER`,
-> `IS_PASS`, `IS_INTRA`, `SVLEN`, `HOMLEN`, `INSSEQ`, the per-class evidence
-> counts and mapping qualities, while `write_adjacency` writes only the two tables
-> above, so keep the frame if you want to re-filter or inspect the evidence
-> breakdown.
+> and `min_as` / `min_ras`; extremities then follow, since the node list is derived from the
+> surviving edges. `read_gridss` returns a wider frame carrying `QUAL`, `QUAL-1`,
+> `QUAL-2`, `FILTER`, `IS_PASS`, `IS_INTRA`, `SVLEN`, `HOMLEN`, `INSSEQ`, the
+> per-class evidence counts and mapping qualities, while `write_adjacency` writes
+> only the two tables above, so keep the frame if you want to re-filter or inspect
+> the evidence breakdown.
+
+**GRIDSS has already done the quality filtering, so `pass_only` is the only
+quality switch a reader needs.** `FILTER` is populated at call time from the
+packaged
+[`gridss.properties`](https://github.com/PapenfussLab/gridss/blob/master/src/main/resources/gridss.properties)
+thresholds -- `variantcalling.minScore = 50.0` sets `INSUFFICIENT_SUPPORT`,
+`variantcalling.minReads = 2` sets `SINGLE_SUPPORT`, and
+`variantcalling.breakpointLowQuality = 500.0` /
+`variantcalling.breakendLowQuality = 1500.0` set `LOW_QUAL`
+(`VariantCallingConfiguration.java:185-194`, applied inside
+`StructuralVariationCallBuilder.make()`). By default
+(`variantcalling.writeFiltered = false`) the failing records are then not written
+at all (`AllocateEvidence.java:123-125`). `prepare_adjacency_02/run_gridss2.sh`
+overrides that with `variantcalling.writeFiltered = true`, which is the only
+reason the rejects are in the file, and why `SRR9157088` is 2.6 GB for 95,611
+calls.
+
+So `pass_only=True` is not a second filter: it recovers GRIDSS's own default call
+set, the equivalent of the `bcftools view -f PASS` that `run_gridss2.sh` names in
+its own header. It is also the memory lever. `PASS` already implies a stricter
+QUAL cut than any threshold one would think to add: minimum QUAL among PASS
+breakpoints is 500.04 (`SRR28996238`) and 512.59 (`SRR14763257`), among PASS
+single breakends 1506.59 and 1714.89 -- exactly the 500 / 1500 gates above.
+
+There is deliberately **no `min_qual`**. A numeric quality threshold is neither
+interpretable nor portable:
+
+- GRIDSS's own manual says the scale is uncalibrated -- *"As GRIDSS does not yet
+  perform multiple test correction or score recalibration, QUAL scores are vastly
+  overestimated for all variants."* Values here run to 345,345.
+- No two callers in this framework mean the same thing by it. AA / CoRAL
+  `*_graph.txt` has no quality column at all
+  (`SequenceEdge: StartPosition, EndPosition, PredictedCopyCount, AverageCoverage, Size, NumberReadsMapped`).
+  Severus writes the median MAPQ of the two breakpoints
+  (`vcf_qual = np.median(qual_list)`, emitted as `MAPQ=`). Sniffles2 clamps to
+  `[0, 60]` (`call.qual = max(0, min(60, call.qual))`). A shared `min_qual` on
+  `read_adjacency` would mean four different things.
+- The only numeric thresholds GRIDSS publishes, `gridss.min_qual = 350` and
+  `gridss.single_breakend_multiplier = 1000/350` in
+  [`scripts/gridss.config.R`](https://github.com/PapenfussLab/gridss/blob/master/scripts/gridss.config.R),
+  configure `gridss_somatic_filter`, a tumour/normal step that `run_gridss2.sh`
+  (tumour-only) does not run -- and they are *looser* than the 500 / 1500 already
+  applied, so on a PASS set they are a no-op.
+
+`FILTER` is the one quality concept every caller can express, and it is the
+caller's own verdict rather than a number this repo picked. `QUAL`, `QUAL-1` and
+`QUAL-2` stay on the wide frame, so a stricter cut is one line downstream.
+
+#### `min_as` / `min_ras`
+
+The one numeric requirement the reader does apply is the assembly one from the
+[GRIDSS quality-score section](https://github.com/PapenfussLab/gridss#quality-score):
+*"variants that have QUAL >= 1000 and have assemblies from both sides of the
+breakpoint (AS > 0 & RAS > 0) are considered of high quality"*. `min_as=1`,
+`min_ras=1` require `INFO/AS >= 1` and `INFO/RAS >= 1` on **both** records, since
+GRIDSS's own per-record verdict plus its orphan-drop is what makes a rule
+adjacency-level.
+
+Two things about it are worth stating, because both are measured, not assumed.
+
+**It is already implied by `PASS`.** `VariantCallingConfiguration.applyConfidenceFilter`
+sets the filter from exactly these two counts:
+
+```java
+if (v.getBreakpointEvidenceCountLocalAssembly() == 0 && v.getBreakpointEvidenceCountRemoteAssembly() == 0) {
+    filters.add(VcfFilter.NO_ASSEMBLY.filter());
+} else if (v.getBreakpointEvidenceCountLocalAssembly() == 0 || v.getBreakpointEvidenceCountRemoteAssembly() == 0) {
+    filters.add(VcfFilter.SINGLE_ASSEMBLY.filter());
+}
+```
+
+so `AS == 0 || RAS == 0` always carries `NO_ASSEMBLY` or `SINGLE_ASSEMBLY` and is
+never `PASS`. Checked over both COLO320 VCFs: 0 records violate it, and every PASS
+breakpoint has `AS >= 1 & RAS >= 1` (4,658/4,658 and 93,195/93,195). With
+`pass_only=True` the parameters are a no-op; they bite only when reading the
+filtered records too, where they recover the assembly requirement without the rest
+of `PASS`.
+
+**Single breakends are exempt.** `AS`/`RAS` count *breakpoint* assemblies, so they
+are 0 on every single breakend -- all 2,416 PASS ones in `SRR9157088` -- which a
+naive test would delete. Their assembly evidence is `BA` / `BASRP` / `BASSR`
+instead, and GRIDSS gates them with its own `NO_ASSEMBLY` rule on
+`getBreakendEvidenceCountAssembly()`.
+
+> [!IMPORTANT]
+> `pass_only` is also the memory lever. A GRIDSS VCF of a deep WGS run is tens of
+> millions of records -- 32.7M for `SRR9157088`, of which 95,611 (0.29%) are
+> `PASS` and the rest are calls GRIDSS itself rejected -- so `read_gridss` applies
+> it to the raw record line before the parser sees it, and parses what survives in
+> batches of `chunksize` records (default 250,000). This is exact because an
+> adjacency needs both its records: dropping one leaves its mate with an
+> unresolved `MATEID`, which drops the adjacency too, exactly as
+> `gridss_somatic_filter` does with
+> `vcf[is.na(info(vcf)$MATEID) | info(vcf)$MATEID %in% names(vcf)]` after each of
+> its filtering steps. Peak memory is then set by the surviving adjacencies, not
+> by the file -- `pass_only=True` on that 2.6 GB VCF reads 46,567 adjacencies in
+> 50 s at 0.7 GB. Reading it unfiltered still needs tens of gigabytes, because
+> every record becomes a row.
 
 ### Path table
 

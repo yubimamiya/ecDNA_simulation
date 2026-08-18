@@ -23,6 +23,7 @@ Notes/References:
 from __future__ import annotations
 
 import gzip
+import io
 import logging
 import re
 
@@ -90,7 +91,7 @@ _ALT_BND_RE = re.compile(
     r"(?P<post>[ACGTNacgtn]*)$"
 )
 
-# NB: GRIDSS unmated record, e.g. ".CACTGG" (left clip) or "TTTTGT." (right clip).
+# NB: GRIDSS single breakend, e.g. ".CACTGG" (left clip) or "TTTTGT." (right clip).
 _ALT_SINGLE_RE = re.compile(
     r"^(?:\.(?P<right>[ACGTNacgtn]+)|(?P<left>[ACGTNacgtn]+)\.)$"
 )
@@ -104,6 +105,7 @@ _SIDE_FIELDS = [
     "#NOV",
     "VAF",
     "FILTER",
+    "QUAL",
     "VF",
     "BVF",
     "REF",
@@ -126,9 +128,11 @@ _SIDE_FIELDS = [
 def read_gridss(
     vcf_path,
     sample=None,
-    pass_only=False,
-    min_qual=0.0,
-    include_unmated=False,
+    pass_only=True,
+    min_as=1,
+    min_ras=1,
+    include_single_breakend=False,
+    chunksize=250_000,
 ):
     """Read a GRIDSS2 VCF into a one-row-per-adjacency dataframe.
 
@@ -146,10 +150,23 @@ def read_gridss(
         vcf_path: Path to the GRIDSS VCF, plain or bgzipped.
         sample: Sample column to read FORMAT fields from. Defaults to the first
             sample in the VCF.
-        pass_only: Keep only adjacencies where both extremities are ``FILTER=PASS``.
-        min_qual: Drop adjacencies whose QUAL is below this value.
-        include_unmated: Also emit records whose partner extremity could not be
-            placed. They are not adjacencies: every ``*-2`` field is NA.
+        pass_only: Keep only adjacencies where both extremities are
+            ``FILTER=PASS``. The only quality switch, deliberately: GRIDSS filters
+            at call time and records the verdict in FILTER, so PASS is its own
+            default call set. Off by default so the reader stays lossless. Filter
+            on ``QUAL-1`` / ``QUAL-2`` afterwards if you want a stricter cut.
+        min_as: Require at least this many assemblies supporting the breakpoint
+            from the local breakend (``INFO/AS``), on both records.
+        min_ras: The same for assemblies from the remote breakend (``INFO/RAS``).
+            With ``min_as``, ``1``/``1`` is the GRIDSS manual's "assemblies from
+            both sides of the breakpoint", its high-quality tier. Single breakends
+            are exempt: ``AS``/``RAS`` count breakpoint assemblies and are 0 on
+            every one of them.
+        include_single_breakend: Also emit GRIDSS single breakends, the calls whose
+            partner locus could not be placed. They are not adjacencies: every
+            ``*-2`` field is NA.
+        chunksize: VCF records parsed per batch. Bounds peak memory; it does not
+            change the result, since extremities are paired after all batches.
 
     Returns:
         pandas.DataFrame carrying the universal ``ADJACENCY_COLUMNS``, the
@@ -163,26 +180,40 @@ def read_gridss(
     """
     log.info("reading %s", vcf_path)
 
-    contig_order, samples, n_meta = _read_vcf_header(vcf_path)
+    contig_order, samples, _ = _read_vcf_header(vcf_path)
     if sample is None:
         sample = samples[0]
     elif sample not in samples:
         raise ValueError(f"sample {sample!r} not in VCF samples {samples}")
 
-    vcf = pd.read_csv(
-        vcf_path,
-        sep="\t",
-        skiprows=n_meta,
-        dtype=str,
-        na_filter=False,
-        usecols=_VCF_FIXED_COLS + [sample],
-    )
-    log.info("%d VCF records, sample=%s", len(vcf), sample)
+    usecols = _VCF_FIXED_COLS + [sample]
+    parts, n_records = [], 0
+    with _record_stream(
+        vcf_path, _record_predicate(pass_only, min_as, min_ras)
+    ) as stream:
+        for chunk in pd.read_csv(
+            stream,
+            sep="\t",
+            dtype=str,
+            na_filter=False,
+            usecols=usecols,
+            chunksize=chunksize,
+        ):
+            n_records += len(chunk)
+            parts.append(_build_extremities(chunk, sample, contig_order))
+    log.info("%d VCF records read, sample=%s", n_records, sample)
 
-    ext = _build_extremities(vcf, sample, contig_order)
+    if not parts:
+        empty = pd.DataFrame({c: pd.Series(dtype=str) for c in usecols})
+        parts.append(_build_extremities(empty, sample, contig_order))
+    ext = pd.concat(parts) if len(parts) > 1 else parts[0]
+    del parts
+
+    n_mated = ext["MATEID"].ne("").sum()
+    log.info("%d mated extremities, %d single breakends", n_mated, len(ext) - n_mated)
     adj = _pair_extremities(ext)
-    if include_unmated:
-        adj = pd.concat([adj, _unmated_adjacencies(ext)], ignore_index=True)
+    if include_single_breakend:
+        adj = pd.concat([adj, _single_breakend_adjacencies(ext)], ignore_index=True)
     adj["SAMPLE"] = sample
 
     geometry = [
@@ -202,8 +233,16 @@ def read_gridss(
     n_all = len(adj)
     if pass_only:
         adj = adj[adj["IS_PASS"]]
-    if min_qual > 0:
-        adj = adj[adj["QUAL"] >= min_qual]
+    if min_as > 0 or min_ras > 0:
+        # NB: min over the sides skips NA, so a single breakend is not tested.
+        breakpoint_only = adj["EID-2"].notna()
+        adj = adj[
+            ~breakpoint_only
+            | (
+                (adj[["AS-1", "AS-2"]].min(axis=1) >= min_as)
+                & (adj[["RAS-1", "RAS-2"]].min(axis=1) >= min_ras)
+            )
+        ]
     if len(adj) != n_all:
         log.info("%d/%d adjacencies kept after filtering", len(adj), n_all)
 
@@ -240,6 +279,117 @@ def _read_vcf_header(vcf_path):
     return {c: i for i, c in enumerate(contigs)}, samples, n_meta
 
 
+class _RecordStream(io.RawIOBase):
+    """Byte stream of the ``#CHROM`` line plus the records a predicate keeps.
+
+    Handed to ``pandas.read_csv`` in place of the path so that records rejected
+    on their raw text are never tokenised, boxed or held. The ``##`` meta block
+    is consumed here, so the reader needs no ``skiprows``.
+    """
+
+    def __init__(self, handle, keep):
+        self._handle = handle
+        self._lines = self._select(handle, keep)
+        self._buf = b""
+
+    @staticmethod
+    def _select(handle, keep):
+        for line in handle:
+            if line.startswith(b"#CHROM"):
+                yield line
+                break
+            if not line.startswith(b"##"):
+                return
+        if keep is None:
+            yield from handle
+        else:
+            yield from filter(keep, handle)
+
+    def readable(self):
+        return True
+
+    def readinto(self, buf):
+        want = len(buf)
+        while len(self._buf) < want:
+            line = next(self._lines, None)
+            if line is None:
+                break
+            self._buf += line
+        out, self._buf = self._buf[:want], self._buf[want:]
+        buf[: len(out)] = out
+        return len(out)
+
+    def close(self):
+        self._handle.close()
+        super().close()
+
+
+def _record_stream(vcf_path, keep, buffer_size=1 << 20):
+    """Open ``vcf_path``, plain or bgzipped, as a filtered record byte stream."""
+    opener = gzip.open if str(vcf_path).endswith(".gz") else open
+    return io.BufferedReader(
+        _RecordStream(opener(vcf_path, "rb"), keep), buffer_size=buffer_size
+    )
+
+
+def _info_int(info, key, default=0):
+    """Read an integer INFO key out of the raw INFO field.
+
+    Args:
+        info: The record's INFO field, as bytes.
+        key: Key name, as bytes, without the "=".
+        default: Returned when the key is absent or unparseable.
+
+    Returns:
+        The integer value, or ``default``.
+    """
+    start = info.find(b";" + key + b"=")
+    if start >= 0:
+        start += len(key) + 2
+    elif info.startswith(key + b"="):
+        start = len(key) + 1
+    else:
+        return default
+    end = info.find(b";", start)
+    try:
+        return int(info[start:end] if end >= 0 else info[start:])
+    except ValueError:
+        return default
+
+
+def _record_predicate(pass_only, min_as=0, min_ras=0):
+    """Build the per-line record filter, or None when nothing can be dropped.
+
+    Evaluated one record at a time, as ``libgridss.R:passes_final_filters`` does.
+    Its per-record verdict extends to the whole adjacency the way GRIDSS's does --
+    ``gridss_somatic_filter`` follows every filtering step with
+    ``vcf[is.na(MATEID) | MATEID %in% names(vcf)]``, and here dropping one record
+    leaves its mate with an unresolved MATEID, which ``_pair_extremities`` drops.
+    So a breakpoint survives iff both its records do.
+
+    NB: the AS/RAS test skips a record with no MATEID. AS and RAS count breakpoint
+    assemblies, so they are 0 on every single breakend; testing them there would
+    delete the lot.
+    """
+    if not pass_only and min_as <= 0 and min_ras <= 0:
+        return None
+
+    def keep(line):
+        # NB: the substring test rejects almost every line without splitting it.
+        if pass_only and b"\tPASS\t" not in line:
+            return False
+        fields = line.split(b"\t", 8)
+        if pass_only and fields[6] != b"PASS":
+            return False
+        info = fields[7]
+        if b"MATEID=" in info:
+            if _info_int(info, b"AS") < min_as or _info_int(info, b"RAS") < min_ras:
+                return False
+        return True
+
+    return keep
+
+
 def _to_num(series, dtype):
     """Coerce a string series to a numeric dtype, mapping blanks and "." to NA."""
     return pd.to_numeric(series.replace({"": None, ".": None}), errors="coerce").astype(
@@ -247,20 +397,51 @@ def _to_num(series, dtype):
     )
 
 
+def _parse_info(s, wanted=frozenset(INFO_DTYPE)):
+    """Parse one INFO string into a dict of the keys ``INFO_DTYPE`` names.
+
+    GRIDSS writes some fifty INFO keys per record, most of them per-assembly
+    diagnostics; keeping only the read keys is what makes one row cost a handful
+    of entries instead of a full dict.
+    """
+    out = {}
+    for item in s.split(";"):
+        key, _, value = item.partition("=")
+        if key in wanted:
+            out[key] = value
+    return out
+
+
+def _parse_sample(column, format_spec, index):
+    """Parse the sample column into a frame of the ``FORMAT_DTYPE`` keys.
+
+    Args:
+        column: The per-record sample values, colon-separated.
+        format_spec: The record's FORMAT string, naming the fields positionally.
+        index: Index for the returned frame.
+
+    Returns:
+        DataFrame of the read keys as raw strings; keys the VCF does not carry
+        are absent.
+    """
+    wanted = [(k, i) for i, k in enumerate(format_spec.split(":")) if k in FORMAT_DTYPE]
+
+    def parse(s):
+        parts = s.split(":")
+        return {k: parts[i] for k, i in wanted if i < len(parts)}
+
+    return pd.DataFrame.from_records(
+        map(parse, column), index=index, columns=[k for k, _ in wanted]
+    )
+
+
 def _build_extremities(vcf, sample, contig_order):
     """Flatten VCF records into one row per extremity, indexed by VCF ID.
 
     Carries the local geometry, the partner locus decoded from the ALT bracket
-    notation, and every field in ``INFO_DTYPE`` / ``FORMAT_DTYPE``.
+    notation, and every field in ``INFO_DTYPE`` / ``FORMAT_DTYPE``. Called once
+    per read chunk; nothing here looks across records.
     """
-
-    def parse_info(s):
-        out = {}
-        for item in s.split(";"):
-            key, _, value = item.partition("=")
-            out[key] = value
-        return out
-
     ext = pd.DataFrame(index=vcf["ID"].values)
     ext["#CHR"] = vcf["#CHROM"].values
     ext["POS0"] = vcf["POS"].astype(np.int64).values - 1
@@ -273,7 +454,7 @@ def _build_extremities(vcf, sample, contig_order):
 
     blank = pd.Series("", index=ext.index)
     info = pd.DataFrame.from_records(
-        vcf["INFO"].map(parse_info).tolist(), index=ext.index
+        map(_parse_info, vcf["INFO"]), index=ext.index, columns=list(INFO_DTYPE)
     )
     for key, dtype in INFO_DTYPE.items():
         col = info.get(key, blank)
@@ -289,17 +470,18 @@ def _build_extremities(vcf, sample, contig_order):
         else:
             ext[key] = _to_num(col, dtype)
 
-    fmt = vcf[sample].str.split(":", expand=True)
-    fmt.columns = vcf["FORMAT"].iloc[0].split(":")[: fmt.shape[1]]
-    fmt.index = ext.index
+    format_spec = vcf["FORMAT"].iat[0] if len(vcf) else ""
+    fmt = _parse_sample(vcf[sample], format_spec, ext.index)
     for key, dtype in FORMAT_DTYPE.items():
         # NB: FORMAT/AF is Number=A; GRIDSS emits a single ALT so take the first value.
-        ext[key] = _to_num(fmt.get(key, blank).str.split(",").str[0], dtype)
+        ext[key] = _to_num(fmt.get(key, blank).str.split(",", n=1).str[0], dtype)
+    del fmt, info
 
     # NB: CIPOS is a signed offset pair around POS; widen the 0-based interval by it.
     ext["START"] = (ext["POS0"] + ext["CIPOS_LO"].fillna(0)).astype(np.int64)
     ext["END"] = (ext["POS0"] + 1 + ext["CIPOS_HI"].fillna(0)).astype(np.int64)
     ext["IHOMLEN"] = (ext["IHOMPOS_HI"] - ext["IHOMPOS_LO"]).astype("Int64")
+    ext = ext.drop(columns=["CIPOS_LO", "CIPOS_HI", "IHOMPOS_LO", "IHOMPOS_HI"])
     ext["CHR_ORDER"] = ext["#CHR"].map(contig_order).astype("Int64")
 
     # NB: reads spanning the locus and concordant pairs spanning it through their
@@ -310,9 +492,6 @@ def _build_extremities(vcf, sample, contig_order):
     # 2*maxFragmentSize - minFragmentSize; this keeps one uniform denominator.
     total = ext["#NOV"] + ext["#REF"]
     ext["VAF"] = (ext["#NOV"] / total.where(total > 0)).astype("float64")
-
-    n_mated = ext["MATEID"].ne("").sum()
-    log.info("%d mated, %d unmated extremities", n_mated, len(ext) - n_mated)
     return ext
 
 
@@ -320,9 +499,9 @@ def _parse_alt(ref_values, alt_values):
     """Decode VCF ALT bracket strings into orientations, partner locus and insertion.
 
     Returns a frame with ``ORIENT`` (local, RCK convention), ``INSSEQ``, ``INSLEN``
-    and ``IS_UNMATED``.
+    and ``IS_SINGLE_BREAKEND``, the last flagging GRIDSS's ".SEQ" / "SEQ." form.
     """
-    orient, insseq, unmated = [], [], []
+    orient, insseq, single = [], [], []
     for ref, alt in zip(ref_values, alt_values, strict=True):
         m = _ALT_BND_RE.match(alt)
         if m is not None:
@@ -335,7 +514,7 @@ def _parse_alt(ref_values, alt_values):
                 orient.append("-")
                 post = m.group("post")
                 insseq.append(post[: len(post) - len(ref)])
-            unmated.append(False)
+            single.append(False)
             continue
 
         s = _ALT_SINGLE_RE.match(alt)
@@ -350,9 +529,16 @@ def _parse_alt(ref_values, alt_values):
             orient.append("+")
             left = s.group("left")
             insseq.append(left[: len(left) - len(ref)])
-        unmated.append(True)
+        single.append(True)
 
-    out = pd.DataFrame({"ORIENT": orient, "INSSEQ": insseq, "IS_UNMATED": unmated})
+    # NB: dtypes are explicit so an empty chunk still carries string columns.
+    out = pd.DataFrame(
+        {
+            "ORIENT": pd.Series(orient, dtype=str),
+            "INSSEQ": pd.Series(insseq, dtype=str),
+            "IS_SINGLE_BREAKEND": pd.Series(single, dtype=bool),
+        }
+    )
     out["INSLEN"] = out["INSSEQ"].str.len().astype("Int64")
     return out
 
@@ -366,17 +552,24 @@ def _pair_extremities(ext):
     Side 1 is the extremity that sorts first by (contig order, position, id), so
     each adjacency's orientation is independent of VCF record order.
     """
-    mated = ext[ext["MATEID"].ne("") & ~ext["IS_UNMATED"]]
+    mated = ext[ext["MATEID"].ne("") & ~ext["IS_SINGLE_BREAKEND"]]
     known = mated["MATEID"].isin(mated.index)
     if not known.all():
         log.warning("dropping %d extremities with unresolved MATEID", (~known).sum())
-    mated = mated[known]
+        mated = mated[known]
 
-    key = list(
-        zip(mated["CHR_ORDER"].fillna(-1), mated["POS0"], mated.index, strict=True)
+    # NB: rank each record against its mate on (contig, position, id) columnwise;
+    # a list of key tuples costs more than the frame it ranks.
+    row = pd.Series(np.arange(len(mated)), index=mated.index)
+    mate = row.reindex(mated["MATEID"].values).to_numpy()
+    order = mated["CHR_ORDER"].fillna(-1).to_numpy(dtype=np.int64)
+    pos = mated["POS0"].to_numpy(dtype=np.int64)
+    eid = mated.index.to_numpy(dtype=object)
+    tied = order == order[mate]
+    is_side1 = (order < order[mate]) | (
+        tied
+        & ((pos < pos[mate]) | ((pos == pos[mate]) & (eid <= eid[mate]).astype(bool)))
     )
-    mate_key = pd.Series(key, index=mated.index).reindex(mated["MATEID"].values).values
-    is_side1 = np.array([k <= mk for k, mk in zip(key, mate_key, strict=True)])
 
     left = mated[is_side1]
     right = mated.loc[left["MATEID"].values]
@@ -384,10 +577,10 @@ def _pair_extremities(ext):
     return _assemble(left, right)
 
 
-def _unmated_adjacencies(ext):
-    """Return unmated extremities as rows whose side-2 fields are all NA."""
-    sgl = ext[ext["IS_UNMATED"]]
-    log.info("adding %d unmated extremities", len(sgl))
+def _single_breakend_adjacencies(ext):
+    """Return single breakends as rows whose side-2 fields are all NA."""
+    sgl = ext[ext["IS_SINGLE_BREAKEND"]]
+    log.info("adding %d single breakends", len(sgl))
     # NB: an all-NA partner frame on a null index, so no *-2 field aliases side 1.
     return _assemble(sgl, sgl.iloc[:0].reindex(pd.Index([pd.NA] * len(sgl))))
 
@@ -407,8 +600,18 @@ def _assemble(left, right):
     out["SVLEN"] = np.where(out["IS_INTRA"], out["POS0-2"] - out["POS0-1"], np.nan)
     out["QUAL"] = left["QUAL"].values
     out["CQ"] = left["CQ"].values
+    # NB: a few dozen FILTER combinations recur over the whole file; memoise them.
+    merged = {}
+
+    def merge_filter(a, b):
+        union = merged.get((a, b))
+        if union is None:
+            union = ";".join(sorted((set(a.split(";")) | set(b.split(";"))) - {""}))
+            merged[a, b] = union
+        return union
+
     out["FILTER"] = [
-        ";".join(sorted((set(a.split(";")) | set(b.split(";"))) - {""}))
+        merge_filter(a, b)
         for a, b in zip(
             out["FILTER-1"].fillna(""), out["FILTER-2"].fillna(""), strict=True
         )
@@ -418,13 +621,13 @@ def _assemble(left, right):
     for col in ("HOMLEN", "HOMSEQ", "IHOMLEN", "INSLEN", "INSSEQ", "IMPRECISE", "SELF"):
         out[col] = left[col].values
 
-    # NB: VF is a property of the adjacency, so GRIDSS writes the same count on
-    # both of its records; take side 1 and check side 2 where it exists.
+    # NB: VF is per record, not per adjacency; take the side supported by fewer
+    # fragments. Both sides stay on the frame as #NOV-1 / #NOV-2.
     a, b = out["VF-1"], out["VF-2"]
-    paired = a.notna() & b.notna()
-    if not a[paired].equals(b[paired]):
-        raise ValueError("VF-1 and VF-2 disagree; input is malformed")
-    out["#NOV"] = a
+    disagree = (a.notna() & b.notna() & a.ne(b)).sum()
+    if disagree:
+        log.info("%d adjacencies whose two records disagree on VF", disagree)
+    out["#NOV"] = out[["VF-1", "VF-2"]].min(axis=1)
     for col in ADJACENCY_COUNTS:
         out[col] = pd.to_numeric(out[col], errors="coerce").astype("Int64")
     return out

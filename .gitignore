@@ -6,6 +6,11 @@ snps_*/
 data/**
 !data/**/
 !data/**/README.md
+# the assembled COLO320 result set; extensions listed narrowly so no cache under
+# processed/ is re-included by the directory negation above
+!data/COLO320/processed/**/*.tsv
+!data/COLO320/processed/**/*.pdf
+!data/COLO320/processed/**/*.md
 *.bam
 *.bam.bai
 *.bai
@@ -36,3 +41,6 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+
+# session exports
+notes/

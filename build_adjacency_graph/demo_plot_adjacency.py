@@ -53,7 +53,7 @@ UGP_DATA = (
 )
 
 GRIDSS_VCF = os.path.join(
-    REPO, "data/COLO320/my_run/gridss2_SRR28996238_raw/gridss.vcf.gz"
+    REPO, "data/COLO320/raw/gridss2_SRR28996238_raw/gridss.vcf.gz"
 )
 CNV_CALLS = os.path.join(REPO, "data/COLO320/aa_hg38/COLO320DM/COLO320DM_CNV_CALLS.bed")
 CHROM_SIZES = os.path.join(UGP_DATA, "hg38.chrom.sizes")
@@ -182,7 +182,5 @@ if __name__ == "__main__":
     logging.basicConfig(
         level=logging.INFO, format="%(levelname)s %(name)s: %(message)s"
     )
-    default_out = os.path.join(
-        REPO, "data/COLO320/my_run/gridss2_SRR28996238_processed"
-    )
+    default_out = os.path.join(REPO, "data/COLO320/raw/gridss2_SRR28996238_processed")
     main(sys.argv[1] if len(sys.argv) > 1 else default_out)

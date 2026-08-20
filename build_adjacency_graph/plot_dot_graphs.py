@@ -77,6 +77,10 @@ def find_tables(processed_dir, prefix="gridss2"):
 def plot_run(processed_dir, prefix="gridss2"):
     """Write both dot plots for one run.
 
+    The per-extremity grid is switched off: a deep run partitions the axes ~8000
+    times, denser than the page can resolve, so the grid washes the field grey.
+    Chromosome bounds and the reference diagonals carry their own opacity and stay.
+
     Args:
         processed_dir: Directory holding the two TSVs; also the output directory.
         prefix: Leading file-name token, normally the caller.
@@ -90,12 +94,9 @@ def plot_run(processed_dir, prefix="gridss2"):
     log.info("%s: %d adjacencies, %d extremities", sample, len(adj), len(ext))
 
     scales = {
-        "bp": dict(scale="bp", region_bed=REGION_BED),
-        "rank": dict(scale="rank"),
+        "bp": {"scale": "bp", "region_bed": REGION_BED},
+        "rank": {"scale": "rank"},
     }
-    # NB: a deep run partitions the axes ~8000 times, denser than the page can
-    # resolve, so the per-extremity grid washes the field grey. Chromosome bounds
-    # and the reference diagonals carry their own opacity and stay.
     written = []
     for name, kwargs in scales.items():
         out = os.path.join(processed_dir, f"{prefix}.dot_graph_{name}.{sample}.pdf")
@@ -104,6 +105,7 @@ def plot_run(processed_dir, prefix="gridss2"):
             CHROM_SIZES,
             out,
             ext_df=ext,
+            # NB: the per-extremity grid is denser than the page can resolve.
             grid_alpha=0.0,
             title=f"{sample} - {prefix} adjacency graph ({name} scale)",
             **kwargs,

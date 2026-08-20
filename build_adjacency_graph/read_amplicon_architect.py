@@ -198,8 +198,7 @@ def _read_graph(graph_path):
             # NB: CoRAL's breakpoint edges stop after #NOV, with no homology columns.
             fields = part[2:6]
             fields += [_NONE] * (len(_EDGE_COLS) - len(fields))
-            for col, value in zip(_EDGE_COLS, fields, strict=True):
-                row[col] = value
+            row.update(zip(_EDGE_COLS, fields, strict=True))
             rows.append(row)
 
     # NB: an amplicon of one segment has no breakpoint edge at all.

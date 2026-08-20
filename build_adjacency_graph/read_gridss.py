@@ -8,7 +8,7 @@ Dependencies:
 
 Usage:
     from read_gridss import read_gridss
-    adj = read_gridss("data/COLO320/my_run/gridss2_SRR28996238_raw/gridss.vcf.gz")
+    adj = read_gridss("data/COLO320/raw/gridss2_SRR28996238_raw/gridss.vcf.gz")
 
 Notes/References:
     This reader reports every adjacency that passes the caller's own quality

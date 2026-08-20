@@ -12,14 +12,19 @@ Usage:
         adjacency_schematic_legend,
         plot_adjacency_1d,
         plot_adjacency_2d,
+        plot_adjacency_genome_1d,
         plot_dot_graph,
+        plot_segment_lengths,
+        segment_lengths,
     )
 
     adj = pd.read_csv("gridss2.adjacency.SRR28996238.tsv", sep="\t")
     ext = pd.read_csv("gridss2.extremity.SRR28996238.tsv", sep="\t")
     plot_adjacency_1d(bbc, adj, "hg38.chrom.sizes", "adj_1d.pdf")
     plot_adjacency_2d(bbc, adj, "adj_2d.pdf")
+    plot_adjacency_genome_1d(adj, "hg38.chrom.sizes", "adj_1d.pdf", ext_df=ext)
     plot_dot_graph(adj, "hg38.chrom.sizes", "adj_dot.pdf", ext_df=ext, scale="rank")
+    plot_segment_lengths(ext, "hg38.chrom.sizes", "seg_hist.pdf", region_bed="arms.bed")
     adjacency_schematic_legend(ax, dot_boxes=False)   # the same key on any panel
 
 Notes/References:
@@ -253,6 +258,408 @@ def plot_adjacency_1d(
     fig.savefig(out_file, dpi=dpi, bbox_inches="tight")
     log.info("1d: wrote %s", out_file)
     return fig
+
+
+def plot_adjacency_genome_1d(
+    adj_df,
+    genome_size,
+    out_file,
+    ext_df=None,
+    region_bed=None,
+    count_col="#NOV",
+    color="black",
+    color_by_orient=True,
+    linewidth=1.0,
+    alpha_min=0.08,
+    log_weight=True,
+    weight_bounds=None,
+    arc_height_ratio=1.6,
+    ext_height_ratio=0.55,
+    ext_color="#3f3f46",
+    count_bounds=None,
+    schematic_legend=True,
+    legend_dot_boxes=False,
+    row_height=2.2,
+    row_width=20.0,
+    mb_ticks=False,
+    mb_tick_step=50_000_000,
+    title=None,
+    dpi=150,
+):
+    """Plot the adjacency graph alone across the genome, with no bin signal rows.
+
+    ``plot_adjacency_1d`` hangs its arcs under RD/BAF rows and therefore needs a
+    bin table. This draws the same arc panel against the whole reference and, when
+    an extremity table is given, a stem row above it marking every breakend. It is
+    the graph on its own: nothing here is derived from coverage.
+
+    Stem height carries ``count_col`` on a log scale, so a breakend supported by
+    hundreds of fragments is visibly taller than one supported by three, and arcs
+    keep the geometry ``plot_adjacency_1d`` uses -- opacity by support, apex height
+    by genomic distance, color by orientation.
+
+    Args:
+        adj_df: Universal adjacency table from any ``read_{sv_caller}``.
+        genome_size: Path to a two-column chromosome-sizes file.
+        out_file: Output image path; the extension picks the format.
+        ext_df: Universal extremity table. ``None`` draws the arc panel only.
+        region_bed: Optional whitelist BED restricting the drawn regions.
+        count_col: Column driving arc opacity and stem height.
+        color: Arc color used when ``color_by_orient`` is False.
+        color_by_orient: Color arcs by the ("ORIENT-1", "ORIENT-2") pair.
+        linewidth: Arc line width in points.
+        alpha_min: Opacity floor of the weight normalisation.
+        log_weight: Normalise ``log1p(count)`` rather than the raw count.
+        weight_bounds: (low, high) bounds to normalise opacity against.
+        arc_height_ratio: Arc panel height relative to one nominal row.
+        ext_height_ratio: Extremity panel height relative to one nominal row.
+        ext_color: Stem color.
+        count_bounds: (low, high) raw ``count_col`` bounds; the high end is the
+            count drawn at full height. Pass the same pair to every panel of a
+            figure set so a stem means the same height in each; ``None``
+            normalises against the extremities given here, which makes heights
+            relative to this file alone.
+        schematic_legend: Key the four orientation pairs under the arc panel with
+            ``adjacency_schematic_legend``, the same key the dot plots carry, and
+            drop the small colour key from the arc panel's right edge.
+        legend_dot_boxes: Include the dot-plot miniatures in that key. Off by
+            default: this figure draws arcs, not rays, so the ray row would key a
+            geometry it never draws.
+        row_height: Height in inches of one nominal row.
+        row_width: Figure width in inches.
+        mb_ticks: Tick intra-chromosome position in Mb instead of per chromosome.
+        mb_tick_step: Spacing in bp between Mb ticks.
+        title: Figure suptitle.
+        dpi: Output resolution.
+
+    Returns:
+        matplotlib.figure.Figure, already saved to ``out_file``.
+
+    Raises:
+        KeyError: ``adj_df`` or ``ext_df`` is missing a universal column.
+    """
+    _require(adj_df, [count_col])
+
+    # NB: () keeps every chromosome; GenomeAxis reads None as chrX/chrY/chrM.
+    axis = GenomeAxis(region_bed, genome_size, excluded_chroms=(), collapse_gaps=False)
+    x1, x2, keep = _extremity_coords(adj_df, axis)
+    log.info("genome 1d: %d/%d adjacencies on axis", keep.sum(), len(adj_df))
+
+    rows = (
+        [ext_height_ratio, arc_height_ratio]
+        if ext_df is not None
+        else [arc_height_ratio]
+    )
+    fig = plt.figure(figsize=(row_width, row_height * sum(rows)))
+    gs = GridSpec(len(rows), 1, figure=fig, height_ratios=rows, hspace=0.12)
+    axes = [fig.add_subplot(gs[i]) for i in range(len(rows))]
+    ax_arc = axes[-1]
+
+    if ext_df is not None:
+        missing = [
+            c for c in ("#CHR", "START", "END", count_col) if c not in ext_df.columns
+        ]
+        if missing:
+            raise KeyError(f"ext_df is missing {missing}")
+        _draw_extremity_stems(
+            axes[0],
+            axis,
+            ext_df,
+            count_col=count_col,
+            color=ext_color,
+            count_bounds=count_bounds,
+        )
+
+    _draw_arcs(
+        ax_arc,
+        axis,
+        adj_df[keep],
+        x1[keep],
+        x2[keep],
+        count_col=count_col,
+        color=color,
+        color_by_orient=color_by_orient,
+        linewidth=linewidth,
+        alpha_min=alpha_min,
+        log_weight=log_weight,
+        weight_bounds=weight_bounds,
+        mb_ticks=mb_ticks,
+        mb_tick_step=mb_tick_step,
+        orient_legend=not schematic_legend,
+    )
+    if schematic_legend:
+        adjacency_schematic_legend(
+            ax_arc, color_by_orient, linewidth, dot_boxes=legend_dot_boxes
+        )
+
+    if title:
+        fig.suptitle(title, fontweight="bold", y=0.995)
+    fig.savefig(out_file, dpi=dpi, bbox_inches="tight")
+    log.info("genome 1d: wrote %s", out_file)
+    return fig
+
+
+def _draw_extremity_stems(ax, axis, ext_df, count_col, color, count_bounds=None):
+    """Draw one stem per extremity, height carrying ``count_col`` on a log scale.
+
+    Height is ``log1p(count)`` divided by ``log1p(count_bounds[1])``, so a
+    full-height stem is the busiest breakend of the bound and a stem at half
+    height carries roughly the square root of its support, not half of it. Read
+    counts are heavy-tailed; a linear map would pin almost every stem at zero.
+    """
+    sites = pd.DataFrame(
+        {
+            "#CHR": ext_df["#CHR"].astype(str),
+            "START": ext_df["START"],
+            "END": ext_df["END"],
+        }
+    )
+    x = axis.build_coordinates(sites).positions
+    on = np.isfinite(x)
+    counts = np.clip(
+        np.nan_to_num(
+            pd.to_numeric(ext_df[count_col], errors="coerce").to_numpy(dtype="float64")
+        ),
+        0.0,
+        None,
+    )
+    hi = count_bounds[1] if count_bounds else (counts[on].max() if on.any() else 0.0)
+    top = np.log1p(max(hi, 1e-9))
+    h = np.clip(np.log1p(counts) / top, 0.0, 1.0)
+    log.info("genome 1d: %d/%d extremities on axis", int(on.sum()), len(ext_df))
+
+    ax.vlines(x[on], 0.0, h[on], color=color, linewidth=0.6, alpha=0.75)
+    ax.set_ylim(0.0, 1.05)
+    ax.set_yticks([])
+    for side in ("left", "right", "top"):
+        ax.spines[side].set_visible(False)
+    ax.set_ylabel(f"extremity\n(log {count_col})", fontsize=11, fontweight="bold")
+    draw_chr_boundaries(ax, axis, alpha=0.3)
+    ax.set_xlim(axis.ch_coords[0], axis.chr_end)
+    ax.set_xticks([])
+
+
+def segment_lengths(ext_df, genome_size, region_bed=None, include_edges=False):
+    """Distance between consecutive extremities, within the whitelisted regions.
+
+    The extremity table partitions the genome; the pieces between neighbouring
+    breakends are the segments the adjacency graph resolves. ``region_bed`` masks
+    the comparison: extremities outside it are dropped and no segment is allowed to
+    bridge a masked stretch, so a centromere never appears as one 3 Mb segment.
+
+    Args:
+        ext_df: Universal extremity table; needs "#CHR", "START", "END".
+        genome_size: Path to a two-column chromosome-sizes file, used when
+            ``region_bed`` is None and to order the output.
+        region_bed: Whitelist BED. ``None`` treats each whole chromosome as one
+            region.
+        include_edges: Keep the two run-outs of each region, from its start to the
+            first extremity and from the last to its end. Off by default: their
+            length is set by where the mask ends rather than by the graph, so they
+            would bias any summary of it.
+
+    Returns:
+        DataFrame with "#CHR", "START", "END", "LENGTH", "REGION" and "IS_EDGE",
+        one row per segment, in reference order.
+
+    Raises:
+        KeyError: ``ext_df`` is missing a required column.
+    """
+    missing = [c for c in ("#CHR", "START", "END") if c not in ext_df.columns]
+    if missing:
+        raise KeyError(f"ext_df is missing {missing}")
+
+    regions = _read_regions(genome_size, region_bed)
+    mids = pd.DataFrame(
+        {
+            "#CHR": ext_df["#CHR"].astype(str),
+            "MID": _midpoints(ext_df["START"], ext_df["END"]),
+        }
+    ).dropna(subset=["MID"])
+    by_chrom = {c: np.sort(g["MID"].to_numpy()) for c, g in mids.groupby("#CHR")}
+
+    rows = []
+    for chrom, start, end, name in regions:
+        pos = by_chrom.get(chrom, np.empty(0))
+        inside = np.unique(pos[(pos >= start) & (pos < end)])
+        bounds = np.concatenate([[start], inside, [end]]).astype("int64")
+        for k in range(len(bounds) - 1):
+            edge = k == 0 or k == len(bounds) - 2
+            if edge and not include_edges:
+                continue
+            rows.append(
+                (
+                    chrom,
+                    int(bounds[k]),
+                    int(bounds[k + 1]),
+                    int(bounds[k + 1] - bounds[k]),
+                    name,
+                    edge,
+                )
+            )
+
+    out = pd.DataFrame(
+        rows, columns=["#CHR", "START", "END", "LENGTH", "REGION", "IS_EDGE"]
+    )
+    log.info(
+        "segments: %d over %d regions from %d extremities",
+        len(out),
+        len(regions),
+        len(mids),
+    )
+    return out
+
+
+def plot_segment_lengths(
+    ext_df,
+    genome_size,
+    out_file,
+    region_bed=None,
+    include_edges=False,
+    bins=40,
+    orientation="horizontal",
+    color="#2a78d6",
+    median_color="#eb6834",
+    quartiles=True,
+    figsize=(6.4, 5.6),
+    title=None,
+    dpi=150,
+):
+    """Histogram the length of every inter-extremity segment.
+
+    Bins are log-spaced, because segment lengths run from tens of bases inside an
+    amplicon to tens of megabases between them and linear bins would put almost
+    every segment in the first one.
+
+    Drawn horizontally by default -- length on y, count on x -- so the length axis
+    reads the same way round as it does on the genome panels and the median is an
+    ``hlines`` across the bars. ``orientation="vertical"`` gives the conventional
+    layout with length on x and the median as a vertical line.
+
+    Args:
+        ext_df: Universal extremity table; needs "#CHR", "START", "END".
+        genome_size: Path to a two-column chromosome-sizes file.
+        out_file: Output image path; the extension picks the format.
+        region_bed: Whitelist BED masking the comparison. ``None`` uses whole
+            chromosomes.
+        include_edges: Keep each region's two run-outs; see ``segment_lengths``.
+        bins: Number of log-spaced bins.
+        orientation: "horizontal" (length on y) or "vertical" (length on x).
+        color: Bar color.
+        median_color: Color of the median and quartile lines.
+        quartiles: Also mark the 25th and 75th percentiles, dashed and fainter.
+        figsize: Figure size in inches.
+        title: Figure title.
+        dpi: Output resolution.
+
+    Returns:
+        matplotlib.figure.Figure, already saved to ``out_file``.
+
+    Raises:
+        KeyError: ``ext_df`` is missing a required column.
+        ValueError: No segment survived the mask, or ``orientation`` is neither
+            "horizontal" nor "vertical".
+    """
+    if orientation not in ("horizontal", "vertical"):
+        raise ValueError(
+            f"orientation must be horizontal or vertical, not {orientation!r}"
+        )
+    seg = segment_lengths(ext_df, genome_size, region_bed, include_edges)
+    if seg.empty:
+        raise ValueError("no segments to plot; check region_bed against ext_df")
+
+    lengths = np.clip(seg["LENGTH"].to_numpy(dtype="float64"), 1.0, None)
+    edges = np.logspace(np.log10(lengths.min()), np.log10(lengths.max()), int(bins) + 1)
+    counts, _ = np.histogram(lengths, bins=edges)
+    p25, med, p75 = (float(np.percentile(lengths, q)) for q in (25, 50, 75))
+
+    fig, ax = plt.subplots(figsize=figsize)
+    horizontal = orientation == "horizontal"
+    widths = np.diff(edges)
+    if horizontal:
+        ax.barh(
+            edges[:-1],
+            counts,
+            height=widths,
+            align="edge",
+            color=color,
+            edgecolor="white",
+            linewidth=0.3,
+        )
+        ax.set_yscale("log")
+        ax.set_ylabel("segment length (bp)", fontsize=11, fontweight="bold")
+        ax.set_xlabel("segments", fontsize=11, fontweight="bold")
+        mark = ax.axhline
+    else:
+        ax.bar(
+            edges[:-1],
+            counts,
+            width=widths,
+            align="edge",
+            color=color,
+            edgecolor="white",
+            linewidth=0.3,
+        )
+        ax.set_xscale("log")
+        ax.set_xlabel("segment length (bp)", fontsize=11, fontweight="bold")
+        ax.set_ylabel("segments", fontsize=11, fontweight="bold")
+        mark = ax.axvline
+    mark(
+        med,
+        color=median_color,
+        linewidth=1.8,
+        zorder=3,
+        label=f"median {med:,.0f} bp (n={len(lengths)})",
+    )
+    if quartiles:
+        for q, name in ((p25, "p25"), (p75, "p75")):
+            mark(
+                q,
+                color=median_color,
+                linewidth=1.0,
+                linestyle="--",
+                alpha=0.6,
+                zorder=3,
+                label=f"{name} {q:,.0f} bp",
+            )
+
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.legend(fontsize=8.5, frameon=False, loc="best")
+    if title:
+        ax.set_title(title, fontweight="bold", fontsize=11)
+    fig.tight_layout()
+    fig.savefig(out_file, dpi=dpi, bbox_inches="tight")
+    log.info(
+        "segment lengths: %d segments, median %.0f bp -> %s",
+        len(lengths),
+        med,
+        out_file,
+    )
+    return fig
+
+
+def _read_regions(genome_size, region_bed):
+    """Whitelisted intervals as (chrom, start, end, name), in reference order.
+
+    ``region_bed`` None yields one region per chromosome, so the same code path
+    serves the unmasked case.
+    """
+    sizes = read_chr_sizes(genome_size)
+    if region_bed is None:
+        return [(c, 0, int(sizes[c]), c) for c in sizes]
+
+    bed = pd.read_csv(region_bed, sep="\t", header=None, comment="#", dtype=str)
+    order = {c: i for i, c in enumerate(sizes)}
+    rows = []
+    for r in bed.itertuples(index=False):
+        chrom = str(r[0])
+        if chrom not in order:
+            continue
+        name = str(r[3]) if len(r) > 3 else chrom
+        rows.append((chrom, int(r[1]), int(r[2]), name))
+    rows.sort(key=lambda t: (order[t[0]], t[1]))
+    return rows
 
 
 def plot_adjacency_2d(
@@ -855,6 +1262,7 @@ def _draw_arcs(
     weight_bounds,
     mb_ticks=False,
     mb_tick_step=50_000_000,
+    orient_legend=True,
 ):
     """Draw one downward cubic-Bezier arc per adjacency on a bare genome axes.
 
@@ -867,7 +1275,7 @@ def _draw_arcs(
 
     span = np.abs(x2 - x1)
     total = max(axis.chr_end - axis.ch_coords[0], 1.0)
-    # NB: log span so intra-chromosomal joins stay flat and translocations arch full height.
+    # NB: log span so local joins stay flat and translocations arch full height.
     frac = np.log10(np.clip(span, 1.0, None)) / np.log10(total)
     heights = _H_MIN + (_H_MAX - _H_MIN) * np.clip(frac, 0.0, 1.0)
 
@@ -902,7 +1310,8 @@ def _draw_arcs(
     decorate_genome_axis(ax, axis, plot_chrname=not mb_ticks)
     if mb_ticks:
         _draw_mb_ticks(ax, axis, mb_tick_step)
-    _add_orient_legend(ax, color_by_orient, linewidth)
+    if orient_legend:
+        _add_orient_legend(ax, color_by_orient, linewidth)
 
 
 # ---- dot plot drawing ---- #
@@ -1015,13 +1424,13 @@ def _draw_segment_pair(sub, orient_pair, color, linewidth):
             "",
             xy=(x1, _SEG_Y),
             xytext=(x0, _SEG_Y),
-            arrowprops=dict(
-                arrowstyle="-|>,head_width=0.16,head_length=0.34",
-                color="0.25",
-                linewidth=linewidth * 0.7,
-                shrinkA=0,
-                shrinkB=0,
-            ),
+            arrowprops={
+                "arrowstyle": "-|>,head_width=0.16,head_length=0.34",
+                "color": "0.25",
+                "linewidth": linewidth * 0.7,
+                "shrinkA": 0,
+                "shrinkB": 0,
+            },
         )
     xa = _segment_end("j", orient_pair[1])
     xb = _segment_end("k", orient_pair[3])

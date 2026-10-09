@@ -17,7 +17,7 @@ Dependencies:
 Usage:
     python scripts/build_aa_evidence_tables.py [-r ROOT] [-n MIN_READS] [-s MIN_SPAN]
                                                [-c MIN_CN_SHIFT] [-v]
-            -r/--root          # validated-event root, default data/COLO320/validated_events
+            -r/--root          # validated-event root, default data/COLO320/evaluation
             -n/--min-reads     # flat read-pair floor replacing AA's adaptive one, default 3
             -s/--min-span      # extremity merge window in bp, default 50
             -c/--min-cn-shift  # copy-count change making a concordant boundary a
@@ -92,7 +92,7 @@ from schema import (  # noqa: E402
 
 log = logging.getLogger("build_aa_evidence_tables")
 
-DEFAULT_ROOT = REPO / "data" / "COLO320" / "validated_events"
+DEFAULT_ROOT = REPO / "data" / "COLO320" / "evaluation"
 
 # AA's own read-pair floor, and the support its coverage-shift rescue searches at.
 AA_PAIR_SUPPORT_MIN = 2

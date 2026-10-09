@@ -16,10 +16,10 @@ Dependencies:
 
 Usage:
     python scripts/compare_aa_coral.py [-r ROOT] [-w W [W ...]] [-o OUT] [-v]
-            -r/--root   # validated-event root, default data/COLO320/validated_events
+            -r/--root   # validated-event root, default data/COLO320/evaluation
             -w/--windows  # breakend match windows in bp, default 10 50 100 500 1000
             --primary-window  # window for the per-adjacency table, default 100
-            -o/--out    # output dir, default data/COLO320/my_run/eval_vs_validated
+            -o/--out    # output dir, default data/COLO320/raw/eval_vs_validated
             -v/--verbose
 
 Inputs
@@ -60,8 +60,8 @@ REPO = Path(__file__).resolve().parents[1]
 
 log = logging.getLogger("compare_aa_coral")
 
-DEFAULT_ROOT = REPO / "data" / "COLO320" / "validated_events"
-DEFAULT_OUT = REPO / "data" / "COLO320" / "my_run" / "eval_vs_validated"
+DEFAULT_ROOT = REPO / "data" / "COLO320" / "evaluation"
+DEFAULT_OUT = REPO / "data" / "COLO320" / "raw" / "eval_vs_validated"
 DEFAULT_WINDOWS = (10, 50, 100, 500, 1000)
 
 # Arm -> (AA illumina run, CoRAL ont run), from each run's provenance .md.

@@ -18,8 +18,8 @@ Dependencies:
 Usage:
     python scripts/eval_gridss2_vs_validated.py [-c CALLS] [-r ROOT] [-o OUT]
                                                 [-w W [W ...]] [--primary-window W] [-v]
-            -c/--calls-root      # dir of gridss2_<SRR>_processed/, default data/COLO320/my_run
-            -r/--root            # validated-event root, default data/COLO320/validated_events
+            -c/--calls-root      # dir of gridss2_<SRR>_processed/, default data/COLO320/raw
+            -r/--root            # validated-event root, default data/COLO320/evaluation
             -o/--out             # output dir, default <CALLS>/eval_vs_validated
             -b/--blacklist       # BED of regions excluded from the GRIDSS2 run
             -w/--windows         # breakend match windows in bp, default 10 50 100 500 1000
@@ -83,8 +83,8 @@ REPO = Path(__file__).resolve().parents[1]
 
 log = logging.getLogger("eval_gridss2")
 
-DEFAULT_CALLS = REPO / "data" / "COLO320" / "my_run"
-DEFAULT_ROOT = REPO / "data" / "COLO320" / "validated_events"
+DEFAULT_CALLS = REPO / "data" / "COLO320" / "raw"
+DEFAULT_ROOT = REPO / "data" / "COLO320" / "evaluation"
 DEFAULT_WINDOWS = (10, 50, 100, 500, 1000)
 
 # chr1 length per assembly, read from the caller VCF header.

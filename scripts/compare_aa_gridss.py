@@ -16,8 +16,8 @@ Dependencies:
 Usage:
     python scripts/compare_aa_gridss.py [-s SRR [SRR ...]] [-r ROOT] [-e EVAL] [-v]
             -s/--srr    # runs to compare, default SRR8236746 SRR9157088
-            -r/--root   # validated-event root, default data/COLO320/validated_events
-            -e/--eval   # dir of <SRR>.adjacency_eval.tsv, default data/COLO320/my_run/eval_vs_validated
+            -r/--root   # validated-event root, default data/COLO320/evaluation
+            -e/--eval   # dir of <SRR>.adjacency_eval.tsv, default data/COLO320/raw/eval_vs_validated
             -m/--merge-window  # bp tolerance joining a label back to its raw AA edge, default 50
             -v/--verbose
 
@@ -57,8 +57,8 @@ REPO = Path(__file__).resolve().parents[1]
 log = logging.getLogger("compare_aa_gridss")
 
 DEFAULT_SRRS = ("SRR8236746", "SRR9157088")
-DEFAULT_ROOT = REPO / "data" / "COLO320" / "validated_events"
-DEFAULT_EVAL = REPO / "data" / "COLO320" / "my_run" / "eval_vs_validated"
+DEFAULT_ROOT = REPO / "data" / "COLO320" / "evaluation"
+DEFAULT_EVAL = REPO / "data" / "COLO320" / "raw" / "eval_vs_validated"
 
 _VERTEX = re.compile(r"^(?P<chrom>[^:]+):(?P<pos>-?\d+)(?P<strand>[+-])$")
 _AMPLICON = re.compile(r"(amplicon\d+)_graph\.txt$")

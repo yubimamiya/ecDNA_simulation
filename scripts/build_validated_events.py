@@ -14,7 +14,7 @@ Dependencies:
 
 Usage:
     python scripts/build_validated_events.py [-o OUTDIR] [-v]
-            -o/--outdir   # output root, default data/COLO320/validated_events
+            -o/--outdir   # output root, default data/COLO320/evaluation
             -v/--verbose  # per-file progress
 
 Inputs
@@ -1704,7 +1704,7 @@ def root_readme(runs_by_form: dict) -> str:
         "## 1. Layout",
         "",
         "```",
-        "validated_events/",
+        "evaluation/",
         "  consensus/",
         "    COLO320-<DM|HSR>/     cell-line union of all arms, with support tiers",
         "      plots/              published figures for the ecDNA / FAN amplicons",
@@ -1893,7 +1893,7 @@ def root_readme(runs_by_form: dict) -> str:
 # --------------------------------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("-o", "--outdir", type=Path, default=DATA / "validated_events")
+    ap.add_argument("-o", "--outdir", type=Path, default=DATA / "evaluation")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
 

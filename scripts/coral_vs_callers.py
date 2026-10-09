@@ -16,8 +16,8 @@ Dependencies:
 Usage:
     python scripts/coral_vs_callers.py [-r ROOT] [-c CALLS] [-b BLACKLIST]
                                        [-w WINDOW] [-o OUT] [-v]
-            -r/--root       # validated-event root, default data/COLO320/validated_events
-            -c/--calls-root # dir of gridss2_<SRR>_{raw,processed}/, default data/COLO320/my_run
+            -r/--root       # validated-event root, default data/COLO320/evaluation
+            -c/--calls-root # dir of gridss2_<SRR>_{raw,processed}/, default data/COLO320/raw
             -b/--blacklist  # BED handed to GRIDSS as --blacklist; required for part 3
             -w/--window     # breakend match window in bp, default 100
             -o/--out        # output dir, default <CALLS>/eval_vs_validated
@@ -68,8 +68,8 @@ REPO = Path(__file__).resolve().parents[1]
 
 log = logging.getLogger("coral_vs_callers")
 
-DEFAULT_ROOT = REPO / "data" / "COLO320" / "validated_events"
-DEFAULT_CALLS = REPO / "data" / "COLO320" / "my_run"
+DEFAULT_ROOT = REPO / "data" / "COLO320" / "evaluation"
+DEFAULT_CALLS = REPO / "data" / "COLO320" / "raw"
 
 # Arm -> (CoRAL ont run, AA illumina run whose BAM GRIDSS2 also ran on).
 ARMS = {

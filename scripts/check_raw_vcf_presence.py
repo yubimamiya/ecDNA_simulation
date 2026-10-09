@@ -23,8 +23,8 @@ Usage:
     python scripts/check_raw_vcf_presence.py [-s SRR] [-c CALLS] [-r ROOT] [-o OUT]
                                              [-w W [W ...]] [--primary-window W] [-v]
             -s/--srr             # run accession, default SRR8236746
-            -c/--calls-root      # dir of gridss2_<SRR>_raw/, default data/COLO320/my_run
-            -r/--root            # validated-event root, default data/COLO320/validated_events
+            -c/--calls-root      # dir of gridss2_<SRR>_raw/, default data/COLO320/raw
+            -r/--root            # validated-event root, default data/COLO320/evaluation
             -o/--out             # output dir, default <CALLS>/eval_vs_validated
             -w/--windows         # presence windows in bp, default 10 50 100 500 1000
             --primary-window     # window used for the detail tables, default 100
@@ -75,8 +75,8 @@ sys.path.insert(0, str(REPO / "scripts"))
 log = logging.getLogger("check_raw_vcf_presence")
 
 DEFAULT_SRR = "SRR8236746"
-DEFAULT_CALLS = REPO / "data" / "COLO320" / "my_run"
-DEFAULT_ROOT = REPO / "data" / "COLO320" / "validated_events"
+DEFAULT_CALLS = REPO / "data" / "COLO320" / "raw"
+DEFAULT_ROOT = REPO / "data" / "COLO320" / "evaluation"
 DEFAULT_WINDOWS = (10, 50, 100, 500, 1000)
 
 BUCKET = 1000

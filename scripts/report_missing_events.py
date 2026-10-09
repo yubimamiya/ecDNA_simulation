@@ -14,8 +14,8 @@ Dependencies:
 Usage:
     python scripts/report_missing_events.py [-s SRR [SRR ...]] [-r ROOT] [-e EVAL] [-v]
             -s/--srr    # runs to report, default SRR8236746 SRR9157088
-            -r/--root   # validated-event root, default data/COLO320/validated_events
-            -e/--eval   # dir of the scored tables, default data/COLO320/my_run/eval_vs_validated
+            -r/--root   # validated-event root, default data/COLO320/evaluation
+            -e/--eval   # dir of the scored tables, default data/COLO320/raw/eval_vs_validated
             -v/--verbose
 
 Inputs
@@ -52,8 +52,8 @@ REPO = Path(__file__).resolve().parents[1]
 log = logging.getLogger("report_missing_events")
 
 DEFAULT_SRRS = ("SRR8236746", "SRR9157088")
-DEFAULT_ROOT = REPO / "data" / "COLO320" / "validated_events"
-DEFAULT_EVAL = REPO / "data" / "COLO320" / "my_run" / "eval_vs_validated"
+DEFAULT_ROOT = REPO / "data" / "COLO320" / "evaluation"
+DEFAULT_EVAL = REPO / "data" / "COLO320" / "raw" / "eval_vs_validated"
 
 # AA names an edge "<amplicon>_<index>" in the label table's AID.
 _AID_AMPLICON = re.compile(r"^(amplicon\d+)_")

@@ -13,7 +13,7 @@ Dependencies:
 
 Usage:
     python scripts/build_adjacency_tables.py [-r ROOT] [-s MIN_SPAN] [-v]
-            -r/--root      # validated-event root, default data/COLO320/validated_events
+            -r/--root      # validated-event root, default data/COLO320/evaluation
             -s/--min-span  # extremity merge window in bp, default 50
             -v/--verbose   # per-run reader and refinement logs
 
@@ -51,7 +51,7 @@ from schema import select_adjacency_columns, select_extremity_columns  # noqa: E
 
 log = logging.getLogger("build_adjacency_tables")
 
-DEFAULT_ROOT = REPO / "data" / "COLO320" / "validated_events"
+DEFAULT_ROOT = REPO / "data" / "COLO320" / "evaluation"
 
 # NB: source files are named "<arm>.<sample>_amplicon<N>_graph.txt".
 _ARM_RE = re.compile(r"^(?P<arm>[^.]+)\.")

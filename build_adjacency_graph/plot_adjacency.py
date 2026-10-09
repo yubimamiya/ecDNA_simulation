@@ -132,6 +132,7 @@ def plot_adjacency_1d(
     markersize=None,
     mb_ticks=False,
     mb_tick_step=50_000_000,
+    collapse_gaps=False,
     title=None,
     dpi=150,
 ):
@@ -190,6 +191,9 @@ def plot_adjacency_1d(
         mb_ticks: Tick intra-chromosome position in Mb instead of one tick per
             chromosome. Worth turning on for single-chromosome views.
         mb_tick_step: Spacing in bp between Mb ticks.
+        collapse_gaps: Drop the space between ``region_bed`` regions, so the axis spans
+            only the regions. Use when zooming onto a few intervals, such as a single
+            amplicon, which would otherwise occupy a sliver of a whole-chromosome axis.
         title: Figure suptitle.
         dpi: Output resolution.
 
@@ -205,7 +209,7 @@ def plot_adjacency_1d(
         raise KeyError(f"bbc_df is missing {missing}")
     _require(adj_df, [count_col])
 
-    axis = _build_axis(bbc_df, genome_size, region_bed)
+    axis = _build_axis(bbc_df, genome_size, region_bed, collapse_gaps=collapse_gaps)
     x1, x2, keep = _extremity_coords(adj_df, axis)
     log.info("1d: %d/%d adjacencies on axis", keep.sum(), len(adj_df))
 
@@ -948,12 +952,25 @@ def plot_dot_graph(
 # ---- axis and coordinate helpers ---- #
 
 
-def _build_axis(bbc_df, genome_size, region_bed):
-    """Build a GenomeAxis limited to the chromosomes present in ``bbc_df``."""
+def _build_axis(bbc_df, genome_size, region_bed, collapse_gaps=False):
+    """Build a GenomeAxis limited to the chromosomes present in ``bbc_df``.
+
+    Args:
+        bbc_df: Bin table whose chromosomes the axis is restricted to.
+        genome_size: Path to a two-column chromosome-sizes file.
+        region_bed: Optional whitelist BED restricting the drawn regions.
+        collapse_gaps: Drop the space between whitelisted regions, so the axis spans
+            only the regions themselves. Keep False for a genome-wide view, where true
+            genomic spacing is what makes distances comparable; set True to zoom onto a
+            few intervals, where the gaps would otherwise leave the data in slivers.
+
+    Returns:
+        The axis.
+    """
     keep = set(bbc_df["#CHR"].astype(str))
     excluded = [c for c in read_chr_sizes(genome_size) if c not in keep]
     return GenomeAxis(
-        region_bed, genome_size, excluded_chroms=excluded, collapse_gaps=False
+        region_bed, genome_size, excluded_chroms=excluded, collapse_gaps=collapse_gaps
     )
 
 
@@ -1220,7 +1237,24 @@ def _scale_alphas(counts, alpha_min, log_weight=True, bounds=None):
 
 
 def _arc_colors(adj_df, color, color_by_orient):
-    """Return a per-adjacency color list, keyed by the (ORIENT-1, ORIENT-2) pair."""
+    """Return a per-adjacency color list.
+
+    ``color`` may be a single matplotlib color or a mapping from ``AID`` to a color,
+    which lets a caller color arcs by any per-adjacency attribute. A mapping is looked
+    up row by row, so it survives the row filtering each panel does; rows it does not
+    name fall back to ``_UNKNOWN_ORIENT_COLOR``. A mapping takes precedence over
+    ``color_by_orient``.
+
+    Args:
+        adj_df: Adjacency rows to color, already filtered to the plotted axis.
+        color: A color, or a dict keyed by ``AID``.
+        color_by_orient: Color by the (ORIENT-1, ORIENT-2) pair instead.
+
+    Returns:
+        One color per row, in row order.
+    """
+    if isinstance(color, dict):
+        return [color.get(a, _UNKNOWN_ORIENT_COLOR) for a in adj_df["AID"]]
     if not color_by_orient or not {"ORIENT-1", "ORIENT-2"} <= set(adj_df.columns):
         return [color] * len(adj_df)
     pair = (
@@ -1599,12 +1633,15 @@ def _draw_mb_ticks(ax, axis, step):
     Implemented here rather than through ``decorate_genome_axis`` so the module
     works with cnplot 0.1.0, which has no ``mb_ticks`` mode.
     """
+    # NB: integer Mb collapses to repeated labels once the step drops below 1 Mb, which
+    # is the regime a zoomed amplicon view runs in, so the precision follows the step.
+    decimals = int(np.clip(np.ceil(-np.log10(step / 1e6)) + 1, 0, 3))
     ticks, labels = [], []
     for seg in axis.segments:
         first = int(np.ceil(seg.raw_start / step) * step)
         for raw in range(first, int(seg.raw_end), int(step)):
             ticks.append(raw + (seg.axis_start - seg.raw_start))
-            labels.append(f"{raw / 1e6:.0f}")
+            labels.append(f"{raw / 1e6:.{decimals}f}")
     ax.set_xticks(ticks)
     ax.set_xticklabels(labels, rotation=60, fontsize=7)
     for x, name in zip(axis.xtick_chrs, axis.xlab_chrs, strict=True):

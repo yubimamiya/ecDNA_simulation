@@ -42,5 +42,11 @@ __pycache__/
 build/
 dist/
 
+# local analysis; reusable logic belongs in scripts/*.py, which is tracked
+notebooks/
+
+# run outputs from any pipeline or the simulator; regenerate, never track
+runs/
+
 # session exports
 notes/

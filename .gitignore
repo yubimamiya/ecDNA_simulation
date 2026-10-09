@@ -2,6 +2,15 @@
 datasets/
 snps/
 snps_*/
+# downloaded third-party results; only the README of each dataset is tracked
+data/**
+!data/**/
+!data/**/README.md
+# the assembled COLO320 result set; extensions listed narrowly so no cache under
+# processed/ is re-included by the directory negation above
+!data/COLO320/processed/**/*.tsv
+!data/COLO320/processed/**/*.pdf
+!data/COLO320/processed/**/*.md
 *.bam
 *.bam.bai
 *.bai
@@ -21,4 +30,23 @@ snps_*/
 # python caches
 __pycache__/
 *.pyc
+*.pyo
 .ipynb_checkpoints/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# tool / build caches
+.snakemake/
+*.egg-info/
+build/
+dist/
+
+# local analysis; reusable logic belongs in scripts/*.py, which is tracked
+notebooks/
+
+# run outputs from any pipeline or the simulator; regenerate, never track
+runs/
+
+# session exports
+notes/

@@ -75,7 +75,7 @@ l0_grid:
 
 # ---- L1: clones (MASCoTE tree and event classes, RCK constraints) ---- #
 l1_clones:
-  num_clones: 4                # K, includes the normal clone at the root
+  num_clones: 2                # K, includes the normal clone at the root
   tree_model: "prufer"         # prufer draws a uniform labelled tree on K nodes, rooted at normal
   branch_length_dirichlet_alpha: 1.0   # branch lengths t_e from Dirichlet over the K-1 edges,
                                        # rescaled to mean 1 so a rate below is the expected
@@ -110,7 +110,7 @@ l1_clones:
 
 # ---- L2: ecDNA structures (ported ecSimulator, plus haplotype labels) ---- #
 l2_structures:
-  num_species: 2               # S, number of distinct ecDNA walks
+  num_species: 1               # S, number of distinct ecDNA walks
   target_size: 2000000         # bp; target amplicon size
   origin: "episome"            # episome | chromothripsis | two-foldback | bfb
   num_intervals: 2             # non-overlapping reference intervals per amplicon

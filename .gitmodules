@@ -1,0 +1,6 @@
+[submodule "third_party/cnplot"]
+	path = third_party/cnplot
+	url = https://github.com/raphael-group/cnplot
+[submodule "third_party/ecSimulator"]
+	path = third_party/ecSimulator
+	url = https://github.com/AmpliconSuite/ecSimulator

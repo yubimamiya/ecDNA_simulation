@@ -1,2 +1,14 @@
-# Simulator run outputs: regenerate with src/simulation.py, never tracked.
+# Keep generated runs ignored except for the demo3 RCK validation observations.
 runs/
+!runs/
+runs/*
+!runs/demo3_clone1_ecdna/
+runs/demo3_clone1_ecdna/*
+!runs/demo3_clone1_ecdna/obs/
+runs/demo3_clone1_ecdna/obs/*
+!runs/demo3_clone1_ecdna/obs/*.tsv
+!runs/demo3_clone1_ecdna/obs/windows/
+runs/demo3_clone1_ecdna/obs/windows/*
+!runs/demo3_clone1_ecdna/obs/windows/*.npz
+!runs/demo3_clone1_ecdna/obs/windows/*.tsv
+!runs/demo3_clone1_ecdna/obs/windows/*.gz

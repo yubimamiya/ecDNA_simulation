@@ -363,6 +363,9 @@ than one clone; `arc_color_by: orient` falls back to the four orientation signat
 
 ## Outputs
 
+The `runs/demo3_clone1_ecdna/obs/` observations are kept in version control as a
+small validation fixture for RCK; other generated run output remains ignored.
+
 ### Observations, UGP `.npz` layout
 
 Byte-compatible with `bulk_genotyping` output, so [scripts/read_ugp_outputs.py](../scripts/read_ugp_outputs.py)

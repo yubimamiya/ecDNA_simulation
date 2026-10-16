@@ -469,6 +469,7 @@ def _write_rck(
                 for index, hap in enumerate(haplotypes)
             )
             entries.append(f"'{cid}': {{{values}}}")
+        # YUBI: ADD CODE TO SHIFT START COORDINATE BY 1 FOR 1-BASED INDEXING FOR RCK FILES
         rows.append(
             {
                 "chr": grid.chroms[grid.bin_chrom[lo]],
@@ -500,14 +501,15 @@ def _write_rck(
                 for b in haplotypes
             )
             entries.append(f"'{cid}': {{{values}}}")
+        # YUBI: ADD CODE TO SHIFT COORDINATES BY 1 FOR 1-BASED INDEXING FOR RCK FILES
         rows.append(
             {
                 "aid": row.AID,
                 "chr1": getattr(row, "_2"),
-                "coord1": getattr(row, "_3"),
+                "coord1": int(getattr(row, "_3")) + 1,
                 "strand1": row[5],
                 "chr2": getattr(row, "_7"),
-                "coord2": getattr(row, "_8"),
+                "coord2": int(getattr(row, "_8")) + 1,
                 "strand2": row[10],
                 "extra": "at=N;cn={" + ", ".join(entries) + "}",
             }

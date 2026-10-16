@@ -436,6 +436,10 @@ closes from the last step back to the first.
 <OUTDIR>/truth/rck/rck.adjgroups.tsv  gid aids extra, extra carries agt=M (molecule group)
 ```
 
+RCK coordinates are written by adding 1 to both bounds/endpoints from the simulator's
+0-based coordinates: `[start, end)` becomes `[start + 1, end + 1)` in `rck.scnt.tsv`,
+and each `coord1`/`coord2` in `rck.acnt.tsv` is incremented by 1.
+
 Each path from S9 is one RCK molecule adjacency group: the set of novel adjacencies a single
 long read spans, which must be realised in one clone. That is the direct analogue of our
 `path.tsv` and the reason the two formats carry the same information.

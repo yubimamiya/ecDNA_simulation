@@ -48,5 +48,11 @@ notebooks/
 # run outputs from any pipeline or the simulator; regenerate, never track
 runs/
 
+# Allow this fixture's observation data; simulations/.gitignore whitelists its files.
+!simulations/
+!simulations/runs/
+!simulations/runs/demo3_clone1_ecdna/
+!simulations/runs/demo3_clone1_ecdna/obs/
+
 # session exports
 notes/

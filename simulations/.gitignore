@@ -1,14 +1,7 @@
-# Keep generated runs ignored except for the demo3 RCK validation observations.
+# Keep generated runs ignored except for the complete demo3 validation run.
 runs/
 !runs/
 runs/*
 !runs/demo3_clone1_ecdna/
-runs/demo3_clone1_ecdna/*
-!runs/demo3_clone1_ecdna/obs/
-runs/demo3_clone1_ecdna/obs/*
-!runs/demo3_clone1_ecdna/obs/*.tsv
-!runs/demo3_clone1_ecdna/obs/windows/
-runs/demo3_clone1_ecdna/obs/windows/*
-!runs/demo3_clone1_ecdna/obs/windows/*.npz
-!runs/demo3_clone1_ecdna/obs/windows/*.tsv
-!runs/demo3_clone1_ecdna/obs/windows/*.gz
+!runs/demo3_clone1_ecdna/**
+runs/demo3_clone1_ecdna/**/.DS_Store

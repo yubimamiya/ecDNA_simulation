@@ -1,0 +1,19 @@
+VERTEX_S	VERTEX_T	ORDER	EVENT	TYPE	#CHR	START	END	HAP	DELTA_A	DELTA_B	SIZE	BRANCH_CLASS	EID	SHARED_CLONES	IS_ECDNA	SPECIES
+normal	clone1	1	chr6:49.0-57.3Mb:b+1	foldback	chr6	49007000	57320000	B	0	1	8313000	trunk	ev00001	clone1	False	.
+normal	clone1	2	chr2:121.8-136.1Mb:a+1	focal_gain	chr2	121841000	136055000	A	1	0	14214000	trunk	ev00002	clone1	False	.
+normal	clone1	3	chr9:0.0-70.3Mb:b-1	arm_loss	chr9	10000	70262000	B	0	-1	68122000	trunk	ev00003	clone1	False	.
+normal	clone1	4	chr8:9.7-22.1Mb:b+1	focal_gain	chr8	9705000	22061000	B	0	1	12356000	trunk	ev00004	clone1	False	.
+normal	clone1	5	chr4:31.6-38.8Mb:b+1	focal_gain	chr4	31632000	38773000	B	0	1	7141000	trunk	ev00005	clone1	False	.
+normal	clone1	6	chr6:54.8-57.3Mb:b+1	focal_gain	chr6	54782000	57320000	B	0	1	6914000	trunk	ev00006	clone1	False	.
+normal	clone1	7	chr2:1.0-10.5Mb:inversion	inversion	chr2	968000	10521000	B	0	0	9553000	trunk	ev00007	clone1	False	.
+normal	clone1	8	chr7:131.9-135.4Mb:a+1	focal_gain	chr7	131865000	135418000	A	1	0	3553000	trunk	ev00008	clone1	False	.
+normal	clone1	9	chr14:28.2-38.5Mb:translocation	translocation	chr14	28159000	38494000	B	0	0	10335000	trunk	ev00009	clone1	False	.
+normal	clone1	10	chr1:45.6-56.5Mb:inversion	inversion	chr1	45575000	56479000	A	0	0	10904000	trunk	ev00010	clone1	False	.
+normal	clone1	11	chr10:98.3-109.8Mb:a+1	focal_gain	chr10	98253000	109808000	A	1	0	11555000	trunk	ev00011	clone1	False	.
+normal	clone1	12	chr15:74.0-94.5Mb:b+1	focal_gain	chr15	74014000	94494000	B	0	1	20480000	trunk	ev00012	clone1	False	.
+normal	clone1	13	chr2:129.2-242.2Mb:a-1	arm_loss	chr2	129155000	242183000	A	-1	0	127242000	trunk	ev00013	clone1	False	.
+normal	clone1	14	chr18:23.7-34.1Mb:b-1	focal_loss	chr18	23657000	34086000	B	0	-1	10429000	trunk	ev00014	clone1	False	.
+normal	clone1	15	chr11:88.8-93.8Mb:inversion	inversion	chr11	88822000	93752000	A	0	0	4930000	trunk	ev00015	clone1	False	.
+normal	clone1	16	chr11:100.5-101.5Mb:b+1	focal_gain	chr11	100550000	101550000	B	0	1	1000000	trunk	ev00016	clone1	False	.
+normal	clone1	17	chr7:61.6-71.8Mb:b+1	foldback	chr7	61631000	71762000	B	0	1	10131000	trunk	ev00017	clone1	False	.
+normal	clone1	18	+ecDNA ecdna1 (inv(5),trans+dup(2),trans(4),inv(5),inv(3))	ecdna_insertion	.	-1	-1	.	0	0	2343000	trunk	ec-ecdna1	clone1	True	ecdna1

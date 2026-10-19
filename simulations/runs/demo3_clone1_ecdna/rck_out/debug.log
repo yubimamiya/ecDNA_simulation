@@ -1,0 +1,163 @@
+2026-10-15 21:53:02,415 - RCK             - DEBUG   - Raw input directory is /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/raw_input
+2026-10-15 21:53:02,416 - RCK             - DEBUG   - Creating raw input directory if does not exist
+2026-10-15 21:53:02,416 - RCK             - DEBUG   - Allele-specific segment copy number tensor file path /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-15 21:53:02,416 - RCK             - DEBUG   - Copying SCNT file /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv to raw input direcotry /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/raw_input
+2026-10-15 21:53:02,416 - RCK             - INFO    - Reading allele-specific segment copy number tensor from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-15 21:53:02,419 - RCK             - INFO    - Trying to extract allele-specific SCNT from segment copy number tensor from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-15 21:53:02,419 - RCK             - INFO    - Clones are set as clone1
+2026-10-15 21:53:02,419 - RCK             - DEBUG   - Clone ids in allele-specific segment copy number tensor are ['clone1', 'normal'].
+2026-10-15 21:53:02,419 - RCK             - INFO    - Segment copy number tensor has information about clones ['clone1', 'normal'], while only clones ['clone1'] were specified for processing.
+2026-10-15 21:53:02,419 - RCK             - INFO    - Trying to extract segment copy number boundaries from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-15 21:53:02,419 - RCK             - INFO    - Successfully extracted (at least some) segment copy number boundaries from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-15 21:53:02,429 - RCK             - DEBUG   - Adjacencies file path /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.acnt.tsv
+2026-10-15 21:53:02,429 - RCK             - DEBUG   - Copying NAs file /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.acnt.tsv to raw input directory /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/raw_input
+2026-10-15 21:53:02,430 - RCK             - INFO    - Reading Adjacencies from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.acnt.tsv
+2026-10-15 21:53:02,432 - RCK             - DEBUG   - A total of 34 unlabeled novel adjacencies were obtained
+2026-10-15 21:53:02,432 - RCK             - DEBUG   - A total of 0 unlabeled reference adjacencies were obtained
+2026-10-15 21:53:02,432 - RCK             - INFO    - Preprocessing input adjacencies.
+2026-10-15 21:53:02,432 - RCK             - INFO    - Preprocessing input adjacencies w.r.t. reciprocality.
+2026-10-15 21:53:02,435 - RCK             - DEBUG   - Additional telomeres file path None
+2026-10-15 21:53:02,435 - RCK             - INFO    - No additional telomeres positions (via segments) were provided, only reference locations are allowed.
+2026-10-15 21:53:02,435 - RCK             - INFO    - No additional telomeres positions (via positions) were provided, only reference locations are allowed.
+2026-10-15 21:53:02,435 - RCK             - DEBUG   - Adjacency groups file path /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.adjgroups.tsv
+2026-10-15 21:53:02,435 - RCK             - INFO    - Reading adjacencies groups from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.adjgroups.tsv
+2026-10-15 21:53:02,435 - RCK             - INFO    - Inferring short NAs labeling adjacency groups (to disable use the --pre-no-adg flag)
+2026-10-15 21:53:02,436 - RCK             - INFO    - Inferred 9 short NAs labeling adjacency groups
+2026-10-15 21:53:02,436 - RCK             - INFO    - Extending (if any) input adjacency group with the inferred ones. If any duplications are present, they will be taken care of during the refinement process
+2026-10-15 21:53:02,436 - RCK             - DEBUG   - Fragments file path None
+2026-10-15 21:53:02,436 - RCK             - INFO    - Global False Positive value for novel adjacencies is set at 0.1
+2026-10-15 21:53:02,438 - RCK             - INFO    - Refining input adjacencies and segments/fragments, so that extremities are aligned.
+2026-10-16 10:23:24,801 - RCK             - DEBUG   - Raw input directory is /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/raw_input
+2026-10-16 10:23:24,802 - RCK             - DEBUG   - Creating raw input directory if does not exist
+2026-10-16 10:23:24,802 - RCK             - DEBUG   - Allele-specific segment copy number tensor file path /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-16 10:23:24,802 - RCK             - DEBUG   - Copying SCNT file /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv to raw input direcotry /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/raw_input
+2026-10-16 10:23:24,802 - RCK             - INFO    - Reading allele-specific segment copy number tensor from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-16 10:23:24,805 - RCK             - INFO    - Trying to extract allele-specific SCNT from segment copy number tensor from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-16 10:23:24,805 - RCK             - INFO    - Clones are set as clone1
+2026-10-16 10:23:24,805 - RCK             - DEBUG   - Clone ids in allele-specific segment copy number tensor are ['clone1', 'normal'].
+2026-10-16 10:23:24,805 - RCK             - INFO    - Segment copy number tensor has information about clones ['clone1', 'normal'], while only clones ['clone1'] were specified for processing.
+2026-10-16 10:23:24,805 - RCK             - INFO    - Trying to extract segment copy number boundaries from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-16 10:23:24,805 - RCK             - INFO    - Successfully extracted (at least some) segment copy number boundaries from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-16 10:23:24,815 - RCK             - DEBUG   - Adjacencies file path /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.acnt.tsv
+2026-10-16 10:23:24,815 - RCK             - DEBUG   - Copying NAs file /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.acnt.tsv to raw input directory /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/raw_input
+2026-10-16 10:23:24,816 - RCK             - INFO    - Reading Adjacencies from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.acnt.tsv
+2026-10-16 10:23:24,817 - RCK             - DEBUG   - A total of 34 unlabeled novel adjacencies were obtained
+2026-10-16 10:23:24,817 - RCK             - DEBUG   - A total of 0 unlabeled reference adjacencies were obtained
+2026-10-16 10:23:24,817 - RCK             - INFO    - Preprocessing input adjacencies.
+2026-10-16 10:23:24,818 - RCK             - INFO    - Preprocessing input adjacencies w.r.t. reciprocality.
+2026-10-16 10:23:24,820 - RCK             - DEBUG   - Additional telomeres file path None
+2026-10-16 10:23:24,820 - RCK             - INFO    - No additional telomeres positions (via segments) were provided, only reference locations are allowed.
+2026-10-16 10:23:24,820 - RCK             - INFO    - No additional telomeres positions (via positions) were provided, only reference locations are allowed.
+2026-10-16 10:23:24,820 - RCK             - DEBUG   - Adjacency groups file path /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.adjgroups.tsv
+2026-10-16 10:23:24,820 - RCK             - INFO    - Reading adjacencies groups from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.adjgroups.tsv
+2026-10-16 10:23:24,821 - RCK             - INFO    - Inferring short NAs labeling adjacency groups (to disable use the --pre-no-adg flag)
+2026-10-16 10:23:24,822 - RCK             - INFO    - Inferred 9 short NAs labeling adjacency groups
+2026-10-16 10:23:24,822 - RCK             - INFO    - Extending (if any) input adjacency group with the inferred ones. If any duplications are present, they will be taken care of during the refinement process
+2026-10-16 10:23:24,822 - RCK             - DEBUG   - Fragments file path None
+2026-10-16 10:23:24,822 - RCK             - INFO    - Global False Positive value for novel adjacencies is set at 0.1
+2026-10-16 10:23:24,823 - RCK             - INFO    - Refining input adjacencies and segments/fragments, so that extremities are aligned.
+2026-10-16 10:23:24,830 - RCK             - INFO    - Creating missing segment copy number boundaries will be automatically generated.
+2026-10-16 10:23:24,831 - RCK             - INFO    - Extracting additional permitted telomere locations
+2026-10-16 10:23:24,831 - RCK             - DEBUG   - Extracted 0 additional telomere locations
+2026-10-16 10:23:24,831 - RCK             - INFO    - A total of input telomere locations is 0
+2026-10-16 10:23:24,831 - RCK             - INFO    - Finished preprocessing. At this point every data part must be aligned with each other.
+2026-10-16 10:23:24,831 - RCK             - INFO    - Checking data alignment/concordance
+2026-10-16 10:23:24,831 - RCK             - DEBUG   - Checking novel adjacency positions concordance
+2026-10-16 10:23:24,831 - RCK             - DEBUG   - Checking telomere positions concordance
+2026-10-16 10:23:24,832 - RCK             - DEBUG   - Checking adjacency groups concordance
+2026-10-16 10:23:24,832 - RCK             - INFO    - Writing (preprocessed) allele-specific segment copy number data to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/input/rck.scnt.tsv
+2026-10-16 10:23:24,835 - RCK             - INFO    - Writing (preprocessed) segment copy number boundaries information to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/input/rck.scnb.tsv
+2026-10-16 10:23:24,838 - RCK             - INFO    - Writing (preprocessed) input adjacencies data to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/input/rck.adj.tsv
+2026-10-16 10:23:24,839 - RCK             - INFO    - Writing (preprocessed) fragments data to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/input/rck.frag.tsv
+2026-10-16 10:23:24,839 - RCK             - DEBUG   - Extracting reference adjacencies from input segments
+2026-10-16 10:23:24,839 - RCK             - DEBUG   - A total of 44 reference unlabeled adjacencies are considered (labeled will be x2, except for X and Y chromosomes)
+2026-10-16 10:23:24,839 - RCK             - DEBUG   - A total of 6 molecule adjacency groups were obtained
+2026-10-16 10:23:24,839 - RCK             - DEBUG   - A total of 9 labeling adjacency groups were obtained
+2026-10-16 10:23:24,839 - RCK             - DEBUG   - A total of 0 general adjacency groups were obtained
+2026-10-16 10:23:24,840 - RCK             - INFO    - Refining input labeling adjacency groups
+2026-10-16 10:23:24,840 - RCK             - DEBUG   - Building (D)IAG, as reciprocality matters
+2026-10-16 10:23:24,857 - RCK             - DEBUG   - A total of 9 labeling adjacency groups were obtained after refinement
+2026-10-16 10:23:24,857 - RCK             - DEBUG   - Populating adjacency groups
+2026-10-16 10:23:24,857 - RCK             - INFO    - Writing (preprocessed) adjacency groups to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/input/rck.ag.tsv
+2026-10-16 10:23:24,858 - RCK             - INFO    - Reciprocal telomere positions are specified via --telomere-positions-reciprocal. Extracting.
+2026-10-16 10:23:24,859 - RCK             - INFO    - Writing (preprocessed) telomeres (both input and reference) to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/input/rck.pos.tsv
+2026-10-16 10:23:24,859 - RCK             - DEBUG   - Output directory is /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/output
+2026-10-16 10:23:24,859 - RCK             - INFO    - Gurobi log will be stored in /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/output/gurobi.log
+2026-10-16 10:23:24,859 - RCK             - DEBUG   - Gurobi ILP extra is {'DEFAULT_GROUP_M_FP': 0.1, 'DEFAULT_GROUP_N_FP': 0.1, 'SEGMENT_LENGTH_ATTRIBUTE': 'length_10'}
+2026-10-16 10:23:24,859 - RCK             - INFO    - Setting up Gurobi ILP model (includes construction of the IAG)
+2026-10-16 10:23:24,884 - RCK             - DEBUG   - Building variables and constraints
+2026-10-16 10:23:24,929 - RCK             - DEBUG   - Setting gurobi parameters
+2026-10-16 10:23:24,929 - RCK             - INFO    - Starting Gurobi to solve the optimization problem
+2026-10-16 10:23:24,936 - RCK             - INFO    - Gurobi model solving has ended
+2026-10-16 10:23:24,937 - RCK             - ERROR   - Constructed model was infeasible to solve. This usually happens because of the tight segment copy number boundaries.
+2026-10-16 10:23:24,937 - RCK             - ERROR   - 	 Try more flexible segment copy number boundaries or try increasing allowed Novel adjacencies False Positive value.
+2026-10-16 10:23:24,937 - RCK             - INFO    - Gurobi computes the IIS
+2026-10-16 10:23:26,669 - RCK             - INFO    - Writing down Gurobi IIS to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/output/model.ilp
+2026-10-16 10:23:26,672 - RCK             - ERROR   - Inference was unsuccessful.
+2026-10-16 10:27:14,964 - RCK             - DEBUG   - Raw input directory is /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/raw_input
+2026-10-16 10:27:14,964 - RCK             - DEBUG   - Creating raw input directory if does not exist
+2026-10-16 10:27:14,964 - RCK             - DEBUG   - Allele-specific segment copy number tensor file path /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-16 10:27:14,964 - RCK             - DEBUG   - Copying SCNT file /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv to raw input direcotry /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/raw_input
+2026-10-16 10:27:14,965 - RCK             - INFO    - Reading allele-specific segment copy number tensor from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-16 10:27:14,968 - RCK             - INFO    - Trying to extract allele-specific SCNT from segment copy number tensor from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-16 10:27:14,968 - RCK             - INFO    - Clones are set as clone1
+2026-10-16 10:27:14,969 - RCK             - DEBUG   - Clone ids in allele-specific segment copy number tensor are ['clone1', 'normal'].
+2026-10-16 10:27:14,969 - RCK             - INFO    - Segment copy number tensor has information about clones ['clone1', 'normal'], while only clones ['clone1'] were specified for processing.
+2026-10-16 10:27:14,969 - RCK             - INFO    - Trying to extract segment copy number boundaries from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-16 10:27:14,969 - RCK             - INFO    - Successfully extracted (at least some) segment copy number boundaries from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.scnt.tsv
+2026-10-16 10:27:14,980 - RCK             - DEBUG   - Adjacencies file path /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.acnt.tsv
+2026-10-16 10:27:14,980 - RCK             - DEBUG   - Copying NAs file /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.acnt.tsv to raw input directory /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/raw_input
+2026-10-16 10:27:14,981 - RCK             - INFO    - Reading Adjacencies from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.acnt.tsv
+2026-10-16 10:27:14,985 - RCK             - DEBUG   - A total of 34 unlabeled novel adjacencies were obtained
+2026-10-16 10:27:14,985 - RCK             - DEBUG   - A total of 0 unlabeled reference adjacencies were obtained
+2026-10-16 10:27:14,985 - RCK             - INFO    - Preprocessing input adjacencies.
+2026-10-16 10:27:14,985 - RCK             - INFO    - Preprocessing input adjacencies w.r.t. reciprocality.
+2026-10-16 10:27:14,989 - RCK             - DEBUG   - Additional telomeres file path None
+2026-10-16 10:27:14,989 - RCK             - INFO    - No additional telomeres positions (via segments) were provided, only reference locations are allowed.
+2026-10-16 10:27:14,989 - RCK             - INFO    - No additional telomeres positions (via positions) were provided, only reference locations are allowed.
+2026-10-16 10:27:14,989 - RCK             - DEBUG   - Adjacency groups file path /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.adjgroups.tsv
+2026-10-16 10:27:14,989 - RCK             - INFO    - Reading adjacencies groups from /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/truth/rck/rck.adjgroups.tsv
+2026-10-16 10:27:14,989 - RCK             - INFO    - Inferring short NAs labeling adjacency groups (to disable use the --pre-no-adg flag)
+2026-10-16 10:27:14,990 - RCK             - INFO    - Inferred 9 short NAs labeling adjacency groups
+2026-10-16 10:27:14,990 - RCK             - INFO    - Extending (if any) input adjacency group with the inferred ones. If any duplications are present, they will be taken care of during the refinement process
+2026-10-16 10:27:14,990 - RCK             - DEBUG   - Fragments file path None
+2026-10-16 10:27:14,990 - RCK             - INFO    - Global False Positive value for novel adjacencies is set at 0.1
+2026-10-16 10:27:14,991 - RCK             - INFO    - Refining input adjacencies and segments/fragments, so that extremities are aligned.
+2026-10-16 10:27:14,998 - RCK             - INFO    - Creating missing segment copy number boundaries will be automatically generated.
+2026-10-16 10:27:14,999 - RCK             - INFO    - Extracting additional permitted telomere locations
+2026-10-16 10:27:14,999 - RCK             - DEBUG   - Extracted 0 additional telomere locations
+2026-10-16 10:27:14,999 - RCK             - INFO    - A total of input telomere locations is 0
+2026-10-16 10:27:14,999 - RCK             - INFO    - Finished preprocessing. At this point every data part must be aligned with each other.
+2026-10-16 10:27:14,999 - RCK             - INFO    - Checking data alignment/concordance
+2026-10-16 10:27:15,000 - RCK             - DEBUG   - Checking novel adjacency positions concordance
+2026-10-16 10:27:15,000 - RCK             - DEBUG   - Checking telomere positions concordance
+2026-10-16 10:27:15,000 - RCK             - DEBUG   - Checking adjacency groups concordance
+2026-10-16 10:27:15,000 - RCK             - INFO    - Writing (preprocessed) allele-specific segment copy number data to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/input/rck.scnt.tsv
+2026-10-16 10:27:15,003 - RCK             - INFO    - Writing (preprocessed) segment copy number boundaries information to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/input/rck.scnb.tsv
+2026-10-16 10:27:15,006 - RCK             - INFO    - Writing (preprocessed) input adjacencies data to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/input/rck.adj.tsv
+2026-10-16 10:27:15,007 - RCK             - INFO    - Writing (preprocessed) fragments data to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/input/rck.frag.tsv
+2026-10-16 10:27:15,008 - RCK             - DEBUG   - Extracting reference adjacencies from input segments
+2026-10-16 10:27:15,008 - RCK             - DEBUG   - A total of 44 reference unlabeled adjacencies are considered (labeled will be x2, except for X and Y chromosomes)
+2026-10-16 10:27:15,008 - RCK             - DEBUG   - A total of 6 molecule adjacency groups were obtained
+2026-10-16 10:27:15,008 - RCK             - DEBUG   - A total of 9 labeling adjacency groups were obtained
+2026-10-16 10:27:15,008 - RCK             - DEBUG   - A total of 0 general adjacency groups were obtained
+2026-10-16 10:27:15,009 - RCK             - INFO    - Refining input labeling adjacency groups
+2026-10-16 10:27:15,009 - RCK             - DEBUG   - Building (D)IAG, as reciprocality matters
+2026-10-16 10:27:15,026 - RCK             - DEBUG   - A total of 9 labeling adjacency groups were obtained after refinement
+2026-10-16 10:27:15,026 - RCK             - DEBUG   - Populating adjacency groups
+2026-10-16 10:27:15,026 - RCK             - INFO    - Writing (preprocessed) adjacency groups to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/input/rck.ag.tsv
+2026-10-16 10:27:15,026 - RCK             - INFO    - Reciprocal telomere positions are specified via --telomere-positions-reciprocal. Extracting.
+2026-10-16 10:27:15,037 - RCK             - INFO    - Writing (preprocessed) telomeres (both input and reference) to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/input/rck.pos.tsv
+2026-10-16 10:27:15,037 - RCK             - DEBUG   - Output directory is /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/output
+2026-10-16 10:27:15,037 - RCK             - INFO    - Gurobi log will be stored in /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/output/gurobi.log
+2026-10-16 10:27:15,037 - RCK             - DEBUG   - Gurobi ILP extra is {'DEFAULT_GROUP_M_FP': 0.1, 'DEFAULT_GROUP_N_FP': 0.1, 'SEGMENT_LENGTH_ATTRIBUTE': 'length_10'}
+2026-10-16 10:27:15,037 - RCK             - INFO    - Setting up Gurobi ILP model (includes construction of the IAG)
+2026-10-16 10:27:15,063 - RCK             - DEBUG   - Building variables and constraints
+2026-10-16 10:27:15,134 - RCK             - DEBUG   - Setting gurobi parameters
+2026-10-16 10:27:15,135 - RCK             - INFO    - Starting Gurobi to solve the optimization problem
+2026-10-16 10:27:15,164 - RCK             - INFO    - Gurobi model solving has ended
+2026-10-16 10:27:15,174 - RCK             - INFO    - Gurobi finished execution with status 2
+2026-10-16 10:27:15,174 - RCK             - INFO    - Extracting inferred diploid segment copy number data
+2026-10-16 10:27:15,174 - RCK             - INFO    - Extracting inferred diploid adjacency copy number data
+2026-10-16 10:27:15,176 - RCK             - INFO    - Writing inferred diploid segment copy number data to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/output/rck.scnt.tsv
+2026-10-16 10:27:15,177 - RCK             - INFO    - Writing inferred diploid adjacency copy number data to /Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/output/rck.acnt.tsv

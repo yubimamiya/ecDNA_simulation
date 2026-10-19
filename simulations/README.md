@@ -363,8 +363,9 @@ than one clone; `arc_color_by: orient` falls back to the four orientation signat
 
 ## Outputs
 
-The `runs/demo3_clone1_ecdna/obs/` observations are kept in version control as a
-small validation fixture for RCK; other generated run output remains ignored.
+The complete `runs/demo3_clone1_ecdna/` run, including observations, truth, RCK
+inputs and outputs, and plots, is kept in version control as a validation fixture.
+Other generated runs and `.DS_Store` files remain ignored.
 
 ### Observations, UGP `.npz` layout
 

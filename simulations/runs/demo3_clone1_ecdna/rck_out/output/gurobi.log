@@ -1,0 +1,118 @@
+
+Gurobi 13.0.3 (mac64[arm]) logging started Fri Oct 16 10:23:24 2026
+
+Set parameter LogFile to value "/Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/output/gurobi.log"
+Set parameter TimeLimit to value 28800
+Set parameter Threads to value 4
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (mac64[arm] - Darwin 24.6.0 24G231)
+
+CPU model: Apple M1 Pro
+Thread count: 8 physical cores, 8 logical processors, using up to 4 threads
+
+Non-default parameters:
+TimeLimit  28800
+MIPGap  0.015
+MIPGapAbs  0.015
+Threads  4
+
+Optimize a model with 2234 rows, 1486 columns and 4704 nonzeros (Min)
+Model fingerprint: 0xcc0075e8
+Model has 132 linear objective coefficients
+Model has 154 simple general constraints
+  154 OR
+Variable types: 0 continuous, 1486 integer (700 binary)
+Coefficient statistics:
+  Matrix range     [3e-02, 4e+01]
+  Objective range  [1e+02, 2e+07]
+  Bounds range     [1e+00, 1e+01]
+  RHS range        [9e-01, 4e+01]
+
+Presolve removed 1504 rows and 1043 columns
+Presolve time: 0.00s
+
+Explored 0 nodes (0 simplex iterations) in 0.01 seconds (0.00 work units)
+Thread count was 1 (of 8 available processors)
+
+Solution count 0
+
+Model is infeasible
+Best objective -, best bound -, gap -
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (mac64[arm] - Darwin 24.6.0 24G231)
+
+CPU model: Apple M1 Pro
+Thread count: 8 physical cores, 8 logical processors, using up to 4 threads
+
+Non-default parameters:
+TimeLimit  28800
+MIPGap  0.015
+MIPGapAbs  0.015
+Threads  4
+
+
+Computing Irreducible Inconsistent Subsystem (IIS)...
+
+           Constraints          |            Bounds           |  Runtime
+      Min       Max     Guess   |   Min       Max     Guess   |
+--------------------------------------------------------------------------
+        0      2388         -         0       918         -           0s
+       97        97        97        33        33        33           2s
+
+IIS computed: 97 constraints, 33 bounds
+IIS runtime: 1.73 seconds (1.07 work units)
+Warning: variable name "c_{clone1,chr1:56479001-248946000,A}" has a colon
+Warning: constraint name "pp-nov-uniq-dip_{[chr1:+45575000]-[chr1:+56479000]N}" has a colon
+Warning: general constraint name "pp_{[chr1:-45575001]-[chr1:-56479001]N,AA}" has a colon
+Warning: to let Gurobi read it back, use rlp format
+
+Gurobi 13.0.3 (mac64[arm]) logging started Fri Oct 16 10:27:15 2026
+
+Set parameter LogFile to value "/Users/yubimamiya/Desktop/IW/amplicon-allele-analysis/simulations/runs/demo3_clone1_ecdna/rck_out/output/gurobi.log"
+Set parameter TimeLimit to value 28800
+Set parameter Threads to value 4
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (mac64[arm] - Darwin 24.6.0 24G231)
+
+CPU model: Apple M1 Pro
+Thread count: 8 physical cores, 8 logical processors, using up to 4 threads
+
+Non-default parameters:
+TimeLimit  28800
+MIPGap  0.015
+MIPGapAbs  0.015
+Threads  4
+
+Optimize a model with 2234 rows, 1486 columns and 4704 nonzeros (Min)
+Model fingerprint: 0x319ca8ae
+Model has 132 linear objective coefficients
+Model has 154 simple general constraints
+  154 OR
+Variable types: 0 continuous, 1486 integer (700 binary)
+Coefficient statistics:
+  Matrix range     [3e-02, 4e+01]
+  Objective range  [1e+02, 2e+07]
+  Bounds range     [1e+00, 1e+01]
+  RHS range        [9e-01, 4e+01]
+
+Presolve removed 1525 rows and 1001 columns
+Presolve time: 0.01s
+Presolved: 709 rows, 485 columns, 2088 nonzeros
+Variable types: 0 continuous, 485 integer (127 binary)
+
+Root relaxation: objective 2.100190e+07, 312 iterations, 0.00 seconds (0.00 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0 2.1002e+07    0    2          - 2.1002e+07      -     -    0s
+H    0     0                    2.101420e+07 2.1002e+07  0.06%     -    0s
+
+Explored 1 nodes (436 simplex iterations) in 0.03 seconds (0.01 work units)
+Thread count was 4 (of 8 available processors)
+
+Solution count 1: 2.10142e+07 
+
+Optimal solution found (tolerance 1.50e-02)
+Best objective 2.101420000000e+07, best bound 2.100190000000e+07, gap 0.0585%
+Warning: variable name "b_{<chr10:10001-98253000>-<chr10:10001-98253000>}" has a colon
+Warning: constraint name "scnb-A-upper-{clone1,chr1:10001-45575000}" has a colon
+Warning: general constraint name "pp_{[chr1:+45575000]-[chr1:+56479000]N,AA}" has a colon
+Warning: to let Gurobi read it back, use rlp format

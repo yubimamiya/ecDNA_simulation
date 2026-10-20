@@ -75,7 +75,7 @@ l0_grid:
 
 # ---- L1: clones (MASCoTE tree and event classes, RCK constraints) ---- #
 l1_clones:
-  num_clones: 2                # K, includes the normal clone at the root
+  num_clones: 4                # K, includes the normal clone at the root
   tree_model: "prufer"         # prufer draws a uniform labelled tree on K nodes, rooted at normal
   branch_length_dirichlet_alpha: 1.0   # branch lengths t_e from Dirichlet over the K-1 edges,
                                        # rescaled to mean 1 so a rate below is the expected
@@ -88,7 +88,7 @@ l1_clones:
   # uniformly random order.
   branch_classes: ["trunk", "internal", "leaf"]
   event_rate_matrix:
-    wgd: [0.0, 0.0, 0.0]               # whole-genome duplication
+    wgd: [1.0, 0.0, 0.0]               # whole-genome duplication
     whole_chrom_loss: [1.0, 0.5, 0.5]  # loss of one haplotype copy of one chromosome
     arm_gain: [1.0, 0.5, 0.5]          # tandem duplication of one chromosome arm
     arm_loss: [1.0, 0.5, 0.5]          # deletion of one chromosome arm
@@ -102,7 +102,7 @@ l1_clones:
   focal_size_sd: 5000000       # bp; sd of focal event length, truncated at focal_size_min
   focal_size_min: 1000000      # bp; shortest focal event
   cna_max_copy: 6              # cap on per-haplotype background copy number
-  p_cross: 0.1                 # probability a translocation lands on the other haplotype
+  p_cross: 0.4                 # probability a translocation lands on the other haplotype
   loh_irreversible: true       # a haplotype at copy number 0 can never be regained
   enforce_generalized_is: true # reject an event reusing an extremity locus or its neighbour
   is_neighbour_bins: 1         # bins on each side of an extremity that the IS rule also blocks
@@ -110,10 +110,10 @@ l1_clones:
 
 # ---- L2: ecDNA structures (ported ecSimulator, plus haplotype labels) ---- #
 l2_structures:
-  num_species: 1               # S, number of distinct ecDNA walks
+  num_species: 2               # S, number of distinct ecDNA walks
   target_size: 2000000         # bp; target amplicon size
   origin: "episome"            # episome | chromothripsis | two-foldback | bfb
-  num_intervals: 2             # non-overlapping reference intervals per amplicon
+  num_intervals: 4             # non-overlapping reference intervals per amplicon
   same_chromosome: false       # require all intervals of one amplicon on one chromosome
   allow_interval_reuse: true   # let different amplicons reuse the same reference intervals
   mean_segment_size: 150000    # bp; mean distance between breakpoints
@@ -127,9 +127,9 @@ l2_structures:
   sv_probs:
     del: 0.6
     dup: 0.5
-    inv: 0.4
-    trans: 0.4
-    fback: 0.05                # inverted duplication
+    inv: 0.3
+    trans: 0.3
+    fback: 0.2                # inverted duplication
   del_max_run_mass: 0.2        # reject a deletion whose run exceeds this fraction of the original length
   del_min_unique_retention: 0.4  # reject a deletion retaining fewer than this fraction of unique segments
   del_max_run_fraction: 0.4    # reject a deletion whose run exceeds this fraction of the current walk
@@ -141,7 +141,7 @@ l2b_segments:
 
 # ---- L3: mixture ---- #
 l3_mixture:
-  num_tumor_samples: 1         # tumor samples emitted; one matched normal is always emitted
+  num_tumor_samples: 2         # tumor samples emitted; one matched normal is always emitted
   normal_fraction: 0.2         # u entry reserved for the normal clone in each tumor sample
   clone_proportions: null      # u over K clones per tumor sample, each row sums to 1;
                                # null draws the K-1 tumor entries from the Dirichlet below
@@ -161,7 +161,7 @@ l3_mixture:
   abundance_mode: "per_positive_cell"   # per_positive_cell | per_sample
   num_ecdna_units: 20          # I, expected copies per ecDNA-positive cell; per_positive_cell only
   ecdna_burden: null           # phi summed over species, copies per cell of the sample; per_sample only
-  ecdna_clone_weights: null    # relative psi per ecDNA-positive clone, in clone order;
+  ecdna_clone_weights: [1.0, 0.3, 0.0]    # relative psi per ecDNA-positive clone, in clone order;
                                # null is equal, which makes ecDNA burden clone-independent
 
   num_cells: 1000              # N; used only when per_cell_sampling is true

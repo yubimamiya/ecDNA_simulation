@@ -54,6 +54,9 @@ runs/
 !simulations/runs/demo3_clone1_ecdna/
 !simulations/runs/demo3_clone1_ecdna/**
 simulations/runs/demo3_clone1_ecdna/**/.DS_Store
+!simulations/runs/demo4_clone3_ecdna/
+!simulations/runs/demo4_clone3_ecdna/**
+simulations/runs/demo4_clone3_ecdna/**/.DS_Store
 
 # session exports
 notes/

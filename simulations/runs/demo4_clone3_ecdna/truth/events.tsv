@@ -1,0 +1,32 @@
+VERTEX_S	VERTEX_T	ORDER	EVENT	TYPE	#CHR	START	END	HAP	DELTA_A	DELTA_B	SIZE	BRANCH_CLASS	EID	SHARED_CLONES	IS_ECDNA	SPECIES
+clone2	clone1	1	chr1:31.6-51.2Mb:b+1	focal_gain	chr1	31631000	51197000	B	0	1	19566000	leaf	ev00002	clone1	False	.
+clone2	clone1	2	chr2:134.8-135.8Mb:a+1	focal_gain	chr2	134807000	135807000	A	1	0	1000000	leaf	ev00003	clone1	False	.
+clone2	clone1	3	chr8:0.0-145.1Mb:a-1	whole_chrom_loss	chr8	10000	145128000	A	-1	0	143273000	leaf	ev00004	clone1	False	.
+clone2	clone1	4	chr4:47.0-61.2Mb:b+1	focal_gain	chr4	47000000	61237000	B	0	1	12205000	leaf	ev00005	clone1	False	.
+clone2	clone1	5	chr1:84.7-98.9Mb:b+1	focal_gain	chr1	84656000	98870000	B	0	1	14214000	leaf	ev00006	clone1	False	.
+normal	clone2	1	chr6:68.6-78.7Mb:inversion	inversion	chr6	68609000	78742000	B	0	0	10133000	trunk	ev00001	clone1,clone2,clone3	False	.
+normal	clone2	2	+ecDNA ecdna1 (inv(2),del(3),inv(5),inv(4))	ecdna_insertion	.	-1	-1	.	0	0	1774000	trunk	ec-ecdna1	clone1,clone2,clone3	True	ecdna1
+normal	clone2	3	+ecDNA ecdna2 (trans(2))	ecdna_insertion	.	-1	-1	.	0	0	1998000	trunk	ec-ecdna2	clone1,clone2,clone3	True	ecdna2
+clone2	clone3	1	chr10:0.0-67.9Mb:a+1	arm_gain	chr10	10000	67852000	A	1	0	65934000	leaf	ev00007	clone3	False	.
+clone2	clone3	2	chr6:102.7-124.6Mb:a+1	focal_gain	chr6	102747000	124577000	A	1	0	21830000	leaf	ev00008	clone3	False	.
+clone2	clone3	3	chr17:68.1-79.9Mb:a-1	focal_loss	chr17	68065000	79854000	A	-1	0	11789000	leaf	ev00009	clone3	False	.
+clone2	clone3	4	chr8:112.5-121.7Mb:a-1	focal_loss	chr8	112454000	121743000	A	-1	0	9289000	leaf	ev00010	clone3	False	.
+clone2	clone3	5	chr11:67.2-72.2Mb:b-1	focal_loss	chr11	67207000	72157000	B	0	-1	4950000	leaf	ev00011	clone3	False	.
+clone2	clone3	6	chr18:12.6-35.7Mb:b+1	focal_gain	chr18	12564000	35716000	B	0	1	17750000	leaf	ev00012	clone3	False	.
+clone2	clone3	7	chr4:52.8-53.8Mb:b+1	focal_gain	chr4	52794000	53794000	B	0	1	1000000	leaf	ev00013	clone3	False	.
+clone2	clone3	8	chr4:124.7-131.9Mb:b+1	focal_gain	chr4	124698000	131887000	B	0	1	7189000	leaf	ev00014	clone3	False	.
+clone2	clone3	9	chr13:52.5-53.5Mb:a-1	focal_loss	chr13	52479000	53479000	A	-1	0	1000000	leaf	ev00015	clone3	False	.
+clone2	clone3	10	chr20:52.3-60.9Mb:b-1	focal_loss	chr20	52271000	60948000	B	0	-1	8677000	leaf	ev00016	clone3	False	.
+clone2	clone3	11	chr12:87.2-102.4Mb:b+1	focal_gain	chr12	87182000	102442000	B	0	1	15260000	leaf	ev00017	clone3	False	.
+clone2	clone3	12	chr13:66.2-114.4Mb:b-1	arm_loss	chr13	66203000	114354000	B	0	-1	48151000	leaf	ev00018	clone3	False	.
+clone2	clone3	13	chr7:32.5-39.7Mb:b-1	focal_loss	chr7	32492000	39742000	B	0	-1	7250000	leaf	ev00019	clone3	False	.
+clone2	clone3	14	chr4:40.9-60.9Mb:translocation	translocation	chr4	40893000	60930000	B	0	0	19005000	leaf	ev00020	clone3	False	.
+clone2	clone3	15	chr17:47.2-56.8Mb:a-1	focal_loss	chr17	47227000	56794000	A	-1	0	9567000	leaf	ev00021	clone3	False	.
+clone2	clone3	16	chr6:86.0-170.8Mb:b-1	arm_loss	chr6	86041000	170795000	B	0	-1	84754000	leaf	ev00022	clone3	False	.
+clone2	clone3	17	chr10:8.2-10.3Mb:a-1	focal_loss	chr10	8201000	10287000	A	-1	0	2086000	leaf	ev00023	clone3	False	.
+clone2	clone3	18	chr13:82.1-84.5Mb:a-1	focal_loss	chr13	82129000	84479000	A	-1	0	2350000	leaf	ev00024	clone3	False	.
+clone2	clone3	19	chr7:45.5-51.1Mb:b-1	focal_loss	chr7	45489000	51098000	B	0	-1	5609000	leaf	ev00025	clone3	False	.
+clone2	clone3	20	chr8:67.2-81.8Mb:translocation	translocation	chr8	67243000	81775000	B	0	0	14532000	leaf	ev00026	clone3	False	.
+clone2	clone3	21	chr6:34.9-46.7Mb:b+1	foldback	chr6	34879000	46745000	B	0	1	11866000	leaf	ev00027	clone3	False	.
+clone2	clone3	22	chr4:16.6-27.1Mb:inversion	inversion	chr4	16608000	27124000	B	0	0	10516000	leaf	ev00028	clone3	False	.
+clone2	clone3	23	chr16:86.1-88.9Mb:a+1	foldback	chr16	86052000	88948000	A	1	0	2896000	leaf	ev00029	clone3	False	.

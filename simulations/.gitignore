@@ -1,7 +1,10 @@
-# Keep generated runs ignored except for the complete demo3 validation run.
+# Keep generated runs ignored except for the complete demo runs.
 runs/
 !runs/
 runs/*
 !runs/demo3_clone1_ecdna/
 !runs/demo3_clone1_ecdna/**
 runs/demo3_clone1_ecdna/**/.DS_Store
+!runs/demo4_clone3_ecdna/
+!runs/demo4_clone3_ecdna/**
+runs/demo4_clone3_ecdna/**/.DS_Store

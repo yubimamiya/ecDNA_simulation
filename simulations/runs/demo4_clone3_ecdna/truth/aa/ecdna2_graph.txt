@@ -1,0 +1,11 @@
+# ecSimulator 0.7.1 2026-10-20 15:57:27
+SequenceEdge: StartPosition, EndPosition, PredictedCopyCount, AverageCoverage, Size, NumberReadsMapped
+sequence	chr4:144711001-	chr4:145249000+	2.0	1	538000	0
+sequence	chr5:9354001-	chr5:10578000+	2.0	1	1224000	0
+sequence	chr6:50744001-	chr6:50797000+	2.0	1	53000	0
+sequence	chr16:25455001-	chr16:25638000+	2.0	1	183000	0
+BreakpointEdge: StartPosition->EndPosition, PredictedCopyCount, NumberOfReadPairs, HomologySizeIfAvailable(<0ForInsertions), Homology/InsertionSequence
+discordant	chr16:25638000+->chr4:144711001-	1.0	1	None	None
+discordant	chr4:145249000+->chr5:9354001-	1.0	1	None	None
+discordant	chr5:10578000+->chr6:50744001-	1.0	1	None	None
+discordant	chr16:25455001-->chr6:50797000+	1.0	1	None	None

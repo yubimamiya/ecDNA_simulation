@@ -1,0 +1,29 @@
+{
+  "n_decompositions": 10,
+  "n_truth_species": 1,
+  "first_rank_with_all_orders_matched": 1,
+  "best_mean_jaccard_hap": 0.9999991463935126,
+  "best_mean_jaccard_rank": 1,
+  "top_decomposition": [
+    {
+      "truth": "ecdna1",
+      "inferred": "ec1",
+      "jaccard_hap": 0.9999991463935126,
+      "jaccard_total": 0.9999991463935126,
+      "junction_recall": 1.0,
+      "junction_precision": 1.0,
+      "phased_junction_recall": 1.0,
+      "phased_junction_precision": 1.0,
+      "order_match": true,
+      "order_match_ordering": 1,
+      "truth_weight": 16.0,
+      "inferred_weight": 14.0,
+      "cn_rel_err": 0.125,
+      "decomposition_rank": 1,
+      "n_species_inferred": 1,
+      "n_low_weight": 2,
+      "n_species_truth": 1
+    }
+  ],
+  "tol_bp": 10000
+}

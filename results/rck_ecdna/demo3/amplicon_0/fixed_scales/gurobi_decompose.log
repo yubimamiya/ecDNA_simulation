@@ -1,0 +1,107 @@
+
+Gurobi 13.0.3 (linux64) logging started Mon Oct 19 21:18:28 2026
+
+Set parameter LogFile to value "/u/ym3292/amplicon-allele-analysis/results/rck_ecdna/demo3/amplicon_0/fixed_scales/gurobi_decompose.log"
+Set parameter Threads to value 4
+Set parameter MIPGap to value 0.0001
+Set parameter LazyConstraints to value 1
+Set parameter PoolSearchMode to value 2
+Set parameter PoolSolutions to value 40
+Set parameter PoolGap to value 0.1
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (linux64 - "Red Hat Enterprise Linux 9.8 (Plow)")
+
+CPU model: Intel(R) Xeon(R) Silver 4214 CPU @ 2.20GHz, instruction set [SSE2|AVX|AVX2|AVX512]
+Thread count: 24 physical cores, 48 logical processors, using up to 4 threads
+
+Non-default parameters:
+LogToConsole  0
+Threads  4
+LazyConstraints  1
+PoolSolutions  40
+PoolSearchMode  2
+PoolGap  0.1
+
+Academic license 2876160 - for non-commercial use only - registered to ym___@princeton.edu
+Optimize a model with 2102 rows, 974 columns and 6196 nonzeros (Min)
+Model fingerprint: 0xc93c690c
+Model has 418 linear objective coefficients
+Variable types: 414 continuous, 560 integer (556 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 3e+01]
+  Objective range  [1e-04, 1e+00]
+  Bounds range     [1e+00, 3e+01]
+  RHS range        [1e+00, 3e+01]
+
+Found heuristic solution: objective 544.3493600
+Presolve removed 556 rows and 280 columns
+Presolve time: 0.04s
+Presolved: 1546 rows, 694 columns, 5083 nonzeros
+Variable types: 414 continuous, 280 integer (276 binary)
+
+Root relaxation: objective 1.002247e+00, 367 iterations, 0.00 seconds (0.00 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0    1.00225    0   44  544.34936    1.00225   100%     -    0s
+H    0     0                     417.7505600    1.00225   100%     -    0s
+     0     0    1.38630    0  220  417.75056    1.38630   100%     -    0s
+H    0     0                     263.9160000    1.38630  99.5%     -    0s
+     0     0    1.38630    0  207  263.91600    1.38630  99.5%     -    0s
+     0     0    1.40324    0  234  263.91600    1.40324  99.5%     -    0s
+H    0     0                     201.6667800    1.40442  99.3%     -    0s
+     0     0    1.41761    0  230  201.66678    1.41761  99.3%     -    0s
+     0     0    1.42219    0  232  201.66678    1.42219  99.3%     -    0s
+     0     0    1.42219    0  236  201.66678    1.42219  99.3%     -    0s
+     0     0    1.53379    0  227  201.66678    1.53379  99.2%     -    0s
+H    0     0                     167.9968400    1.58160  99.1%     -    0s
+     0     0    1.58160    0  229  167.99684    1.58160  99.1%     -    0s
+     0     0    1.58160    0  237  167.99684    1.58160  99.1%     -    0s
+     0     0    1.58160    0  237  167.99684    1.58160  99.1%     -    0s
+     0     0    1.58160    0  237  167.99684    1.58160  99.1%     -    0s
+     0     0    1.58160    0  215  167.99684    1.58160  99.1%     -    0s
+H    0     0                     139.4574400    1.58160  98.9%     -    0s
+H    0     0                     123.4574400    1.58213  98.7%     -    0s
+H    0     0                      71.4776000    1.58213  97.8%     -    0s
+     0     2    1.58213    0  215   71.47760    1.58213  97.8%     -    0s
+H    9    12                      67.8714000    2.00827  97.0%   452    1s
+H   31    42                      40.8200000    2.00827  95.1%   253    1s
+*   41    53              11      26.8543600    2.00827  92.5%   228    1s
+H   76    73                      19.4282000    2.00846  89.7%   208    1s
+H  105    99                       6.1102000    2.00864  67.1%   206    1s
+H  139   123                       3.0146000    2.00901  33.4%   211    1s
+*  311   146               8       3.0106000    2.25417  25.1%   150    1s
+*  373   145               9       3.0082000    2.37077  21.2%   141    2s
+
+Optimal solution found at node 466 - now completing solution pool...
+
+    Nodes    |    Current Node    |      Pool Obj. Bounds     |     Work
+             |                    |   Worst                   |
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+   466   133     cutoff   27               -    3.00900      -   122    2s
+
+Cutting planes:
+  Learned: 3
+  Gomory: 2
+  Cover: 374
+  Implied bound: 614
+  Clique: 11
+  MIR: 151
+  Flow cover: 203
+  Inf proof: 1
+  Zero half: 12
+  RLT: 104
+  Relax-and-lift: 49
+  BQP: 3
+
+Explored 665 nodes (64206 simplex iterations) in 2.25 seconds (1.93 work units)
+Thread count was 4 (of 48 available processors)
+
+Solution count 40: 3.0082 3.0094 3.0106 ... 3.0146
+No other solutions better than 3.0146
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 3.008200000000e+00, best bound 3.008200000000e+00, gap 0.0000%
+
+User-callback calls 2236, time in user-callback 0.04 sec

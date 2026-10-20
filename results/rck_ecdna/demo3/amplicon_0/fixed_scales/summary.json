@@ -1,0 +1,718 @@
+{
+  "graph": {
+    "name": "amplicon_0",
+    "nodes": 40,
+    "segments": 18,
+    "adjacencies": {
+      "reference": 20,
+      "novel": 14,
+      "imputed": 12
+    },
+    "terminals": 4,
+    "regions": [
+      "chr4:6019001-6690000",
+      "chr6:69527001-70856999"
+    ],
+    "normalization": [
+      "contracted 10 phantom segment(s) of <= 2 bp",
+      "moved imputed imputed_adj_anchor_chr4_6 from phantom extremity to imputed_ext_chr4_1_---chr4:6344999+_+",
+      "moved imputed imputed_adj_anchor_chr4_9 from phantom extremity to imputed_ext_chr4_2_---chr4:6344999+_+",
+      "merged imputed imputed_adj_anchor_chr4_3 into reference ref0001",
+      "merged imputed imputed_adj_inter_chr4_2 into reference ref0009",
+      "merged imputed imputed_adj_inter_chr4_5 into reference ref0010",
+      "merged imputed imputed_adj_inter_chr4_8 into reference ref0011",
+      "merged imputed imputed_adj_anchor_chr6_25 into reference ref0013",
+      "merged imputed imputed_adj_inter_chr6_24 into reference ref0029",
+      "merged imputed imputed_adj_inter_chr6_27 into reference ref0030"
+    ]
+  },
+  "scale": {
+    "depth_per_copy": 15.0,
+    "junction_reads_per_copy": 6.0,
+    "baseline_cn": 2.0,
+    "depth_method": "override",
+    "junction_method": "override",
+    "depth_mode": "tumor",
+    "ratio_baseline": null,
+    "details": {
+      "background_flank_cn": {
+        "chr4": 2.0,
+        "chr6": 2.0
+      }
+    }
+  },
+  "flow": {
+    "status": "optimal",
+    "objective": 9.932467297252806,
+    "mip_gap": 0.0,
+    "imputed_used": [],
+    "ecdna_copies_total": 674
+  },
+  "decompositions": [
+    {
+      "rank": 1,
+      "objective": 3.014599999999991,
+      "residual": 0.0,
+      "species": [
+        {
+          "weight": 13,
+          "status": "species",
+          "length_bp": 2342998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 5411995,
+          "n_orderings": 20,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 467000,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00007"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "objective": 3.014599999999998,
+      "residual": 0.0,
+      "species": [
+        {
+          "weight": 13,
+          "status": "species",
+          "length_bp": 2342998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 2855996,
+          "n_orderings": 6,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 3022999,
+          "n_orderings": 3,
+          "imputed": [],
+          "junctions": [
+            "sim00007",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 3,
+      "objective": 3.014599999999998,
+      "residual": 0.0,
+      "species": [
+        {
+          "weight": 13,
+          "status": "species",
+          "length_bp": 2342998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 3542998,
+          "n_orderings": 5,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 2335997,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00019",
+            "sim00020",
+            "sim00021"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 4,
+      "objective": 3.0145999999999997,
+      "residual": 0.0,
+      "species": [
+        {
+          "weight": 13,
+          "status": "species",
+          "length_bp": 2342998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 2862997,
+          "n_orderings": 8,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 3015998,
+          "n_orderings": 4,
+          "imputed": [],
+          "junctions": [
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00020",
+            "sim00021"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 5,
+      "objective": 3.014599999999998,
+      "residual": 0.0,
+      "species": [
+        {
+          "weight": 13,
+          "status": "species",
+          "length_bp": 2342998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 3524998,
+          "n_orderings": 3,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 2353997,
+          "n_orderings": 3,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 6,
+      "objective": 3.014599999999998,
+      "residual": 0.0,
+      "species": [
+        {
+          "weight": 13,
+          "status": "species",
+          "length_bp": 2342998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 3308999,
+          "n_orderings": 11,
+          "imputed": [],
+          "junctions": [
+            "sim00007",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 2569996,
+          "n_orderings": 3,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 7,
+      "objective": 3.0145999999999997,
+      "residual": 0.0,
+      "species": [
+        {
+          "weight": 13,
+          "status": "species",
+          "length_bp": 2342998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 3984997,
+          "n_orderings": 20,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 1893998,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00018",
+            "sim00019",
+            "sim00022"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 8,
+      "objective": 3.0145999999999997,
+      "residual": 0.0,
+      "species": [
+        {
+          "weight": 13,
+          "status": "species",
+          "length_bp": 2342998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 3810998,
+          "n_orderings": 16,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 2067997,
+          "n_orderings": 3,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00021"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 9,
+      "objective": 3.0145999999999997,
+      "residual": 0.0,
+      "species": [
+        {
+          "weight": 13,
+          "status": "species",
+          "length_bp": 2342998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 3482998,
+          "n_orderings": 8,
+          "imputed": [],
+          "junctions": [
+            "sim00007",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00020",
+            "sim00021"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 2395997,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00022"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 10,
+      "objective": 3.014599999999999,
+      "residual": 0.0,
+      "species": [
+        {
+          "weight": 13,
+          "status": "species",
+          "length_bp": 2342998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 5184997,
+          "n_orderings": 20,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00010",
+            "sim00011",
+            "sim00012",
+            "sim00017",
+            "sim00018",
+            "sim00019",
+            "sim00020",
+            "sim00021",
+            "sim00022"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 693998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00005",
+            "sim00006",
+            "sim00012",
+            "sim00019"
+          ]
+        }
+      ]
+    }
+  ],
+  "inputs": {
+    "windows": null,
+    "extremities": null,
+    "paths": null
+  },
+  "runtime_s": 2.48,
+  "paths_loaded": 0
+}

@@ -1,0 +1,64 @@
+
+Gurobi 13.0.3 (linux64) logging started Wed Oct 21 10:48:03 2026
+
+Set parameter LogFile to value "/u/ym3292/amplicon-allele-analysis/results/rck_ecdna/demo4/tumor2/amplicon_0/gurobi_flow.log"
+Set parameter Threads to value 4
+Set parameter MIPGap to value 0.0001
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (linux64 - "Red Hat Enterprise Linux 9.8 (Plow)")
+
+CPU model: Intel(R) Xeon(R) Gold 5320 CPU @ 2.20GHz, instruction set [SSE2|AVX|AVX2|AVX512]
+Thread count: 52 physical cores, 104 logical processors, using up to 4 threads
+
+Non-default parameters:
+LogToConsole  0
+Threads  4
+
+Academic license 2876160 - for non-commercial use only - registered to ym___@princeton.edu
+Optimize a model with 597 rows, 479 columns and 1584 nonzeros (Min)
+Model fingerprint: 0x36e58f04
+Model has 153 linear objective coefficients
+Variable types: 91 continuous, 388 integer (62 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 3e+01]
+  Objective range  [4e-03, 2e+00]
+  Bounds range     [1e+00, 3e+01]
+  RHS range        [9e-01, 2e+01]
+
+Found heuristic solution: objective 60.5044784
+Found heuristic solution: objective 60.5044784
+Presolve removed 311 rows and 276 columns
+Presolve time: 0.01s
+Presolved: 286 rows, 203 columns, 869 nonzeros
+Found heuristic solution: objective 57.6292621
+Variable types: 76 continuous, 127 integer (45 binary)
+
+Root relaxation: objective 8.983461e+00, 250 iterations, 0.00 seconds (0.00 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0    8.98346    0   59   57.62926    8.98346  84.4%     -    0s
+H    0     0                      12.1043569    8.98346  25.8%     -    0s
+H    0     0                      12.0917516    8.98346  25.7%     -    0s
+H    0     0                      11.7191378   10.01556  14.5%     -    0s
+H    0     0                      11.5239860   10.01556  13.1%     -    0s
+H    0     0                      10.4804797   10.01556  4.44%     -    0s
+H    0     0                      10.3609987   10.01556  3.33%     -    0s
+     0     0   10.01556    0   40   10.36100   10.01556  3.33%     -    0s
+     0     0   10.02366    0   36   10.36100   10.02366  3.26%     -    0s
+     0     0   10.05330    0   35   10.36100   10.05330  2.97%     -    0s
+H    0     0                      10.3373239   10.07561  2.53%     -    0s
+H    0     0                      10.1729727   10.07561  0.96%     -    0s
+     0     0          -    0        10.17297   10.17255  0.00%     -    0s
+
+Cutting planes:
+  Gomory: 9
+  MIR: 84
+
+Explored 1 nodes (360 simplex iterations) in 0.05 seconds (0.01 work units)
+Thread count was 4 (of 104 available processors)
+
+Solution count 8: 10.173 10.4805 11.524 ... 60.5045
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 1.017297272202e+01, best bound 1.017255407419e+01, gap 0.0041%

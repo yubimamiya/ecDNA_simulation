@@ -1,0 +1,49 @@
+{
+  "n_decompositions": 1,
+  "n_truth_species": 1,
+  "n_truth_species_total": 2,
+  "truth_species": [
+    {
+      "species": "ecdna1",
+      "weight": 6.282100061658486,
+      "length_bp": 1774000,
+      "n_steps": 8,
+      "fraction_in_subgraph": 1.0,
+      "in_scope": true
+    },
+    {
+      "species": "ecdna2",
+      "weight": 6.282100061658486,
+      "length_bp": 1998000,
+      "n_steps": 4,
+      "fraction_in_subgraph": 0.0726,
+      "in_scope": false
+    }
+  ],
+  "first_rank_with_all_orders_matched": 1,
+  "best_mean_jaccard_hap": 0.9999977452085682,
+  "best_mean_jaccard_rank": 1,
+  "top_decomposition": [
+    {
+      "truth": "ecdna1",
+      "inferred": "ec1",
+      "jaccard_hap": 0.9999977452085682,
+      "jaccard_total": 0.9999977452085682,
+      "junction_recall": 1.0,
+      "junction_precision": 1.0,
+      "phased_junction_recall": 1.0,
+      "phased_junction_precision": 1.0,
+      "order_match": true,
+      "order_match_ordering": 1,
+      "truth_weight": 6.282100061658486,
+      "inferred_weight": 7.0,
+      "cn_rel_err": 0.11427706201674014,
+      "decomposition_rank": 1,
+      "n_species_inferred": 1,
+      "n_low_weight": 0,
+      "n_species_truth": 1
+    }
+  ],
+  "tol_bp": 10000,
+  "min_truth_fraction": 0.5
+}

@@ -1,0 +1,155 @@
+{
+  "graph": {
+    "name": "amplicon_0",
+    "nodes": 64,
+    "segments": 26,
+    "adjacencies": {
+      "reference": 32,
+      "novel": 8,
+      "imputed": 27
+    },
+    "terminals": 12,
+    "regions": [
+      "chr11:81496001-82318000",
+      "chr16:25450001-25590000",
+      "chr16:46675001-46905000",
+      "chr20:48341001-48423000",
+      "chr6:88298001-88966999"
+    ],
+    "normalization": [
+      "contracted 3 phantom segment(s) of <= 2 bp",
+      "merged imputed imputed_adj_inter_chr11_2 into reference ref0008",
+      "merged imputed imputed_adj_inter_chr11_5 into reference ref0009",
+      "merged imputed imputed_adj_inter_chr11_8 into reference ref0010",
+      "merged imputed imputed_adj_inter_chr16_12 into reference ref0016",
+      "merged imputed imputed_adj_inter_chr16_15 into reference ref0017",
+      "merged imputed imputed_adj_inter_chr16_21 into reference ref0019",
+      "merged imputed imputed_adj_inter_chr16_24 into reference ref0020",
+      "merged imputed imputed_adj_inter_chr20_29 into reference ref0027",
+      "merged imputed imputed_adj_inter_chr20_32 into reference ref0028",
+      "merged imputed imputed_adj_anchor_chr6_38 into reference ref0031",
+      "merged imputed imputed_adj_inter_chr6_37 into reference ref0033",
+      "merged imputed imputed_adj_inter_chr6_40 into reference ref0034",
+      "merged imputed imputed_adj_inter_chr6_42 into reference ref0035"
+    ]
+  },
+  "scale": {
+    "depth_per_copy": 13.483672856045626,
+    "junction_reads_per_copy": 4.4929232187102865,
+    "baseline_cn": 2.0,
+    "depth_method": "tumor_mode",
+    "junction_method": "extremities",
+    "depth_mode": "tumor",
+    "ratio_baseline": null,
+    "details": {
+      "blocks_total": 2776,
+      "blocks_background": 2723,
+      "blocks_balanced": 2713,
+      "blocks_used": 2713,
+      "block_bp": 1000000,
+      "tumor_depth_mode": 26.96734571209125,
+      "extremities_used": 68,
+      "background_flank_cn": {
+        "chr11:81496001-82318000": 2.083768392476603,
+        "chr16:25450001-25590000": 2.189945880732521,
+        "chr16:46675001-46905000": 2.1764612585922216,
+        "chr20:48341001-48423000": 1.9994931621847907,
+        "chr6:88298001-88966999": 1.8893756835951536
+      }
+    }
+  },
+  "flow": {
+    "status": "optimal",
+    "objective": 10.172972722023312,
+    "mip_gap": 4.115294987888188e-05,
+    "imputed_used": [],
+    "ecdna_copies_total": 288
+  },
+  "decompositions": [
+    {
+      "rank": 1,
+      "objective": 2.0107999999999997,
+      "residual": 0.0,
+      "species": [
+        {
+          "weight": 6,
+          "status": "species",
+          "length_bp": 1773996,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00020",
+            "sim00021",
+            "sim00030",
+            "sim00031",
+            "sim00032",
+            "sim00033",
+            "sim00037"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 3547992,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00020",
+            "sim00021",
+            "sim00030",
+            "sim00031",
+            "sim00032",
+            "sim00033",
+            "sim00037"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "objective": 2.0143999999999997,
+      "residual": 0.0,
+      "species": [
+        {
+          "weight": 5,
+          "status": "species",
+          "length_bp": 1773996,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00020",
+            "sim00021",
+            "sim00030",
+            "sim00031",
+            "sim00032",
+            "sim00033",
+            "sim00037"
+          ]
+        },
+        {
+          "weight": 1,
+          "status": "low_weight",
+          "length_bp": 5321988,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00020",
+            "sim00021",
+            "sim00030",
+            "sim00031",
+            "sim00032",
+            "sim00033",
+            "sim00037"
+          ]
+        }
+      ]
+    }
+  ],
+  "inputs": {
+    "windows": "/u/ym3292/amplicon-allele-analysis/simulations/runs/demo4_clone3_ecdna/obs/windows",
+    "extremities": "/u/ym3292/amplicon-allele-analysis/simulations/runs/demo4_clone3_ecdna/obs/extremity.tsv",
+    "paths": "/u/ym3292/amplicon-allele-analysis/simulations/runs/demo4_clone3_ecdna/obs/path.tsv"
+  },
+  "runtime_s": 5.34,
+  "paths_loaded": 12
+}

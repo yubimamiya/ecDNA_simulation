@@ -1,0 +1,71 @@
+
+Gurobi 13.0.3 (linux64) logging started Wed Oct 21 10:47:57 2026
+
+Set parameter LogFile to value "/u/ym3292/amplicon-allele-analysis/results/rck_ecdna/demo4/tumor1/amplicon_1/gurobi_decompose.log"
+Set parameter Threads to value 4
+Set parameter MIPGap to value 0.0001
+Set parameter LazyConstraints to value 1
+Set parameter PoolSearchMode to value 2
+Set parameter PoolSolutions to value 40
+Set parameter PoolGap to value 0.1
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (linux64 - "Red Hat Enterprise Linux 9.8 (Plow)")
+
+CPU model: Intel(R) Xeon(R) Gold 5320 CPU @ 2.20GHz, instruction set [SSE2|AVX|AVX2|AVX512]
+Thread count: 52 physical cores, 104 logical processors, using up to 4 threads
+
+Non-default parameters:
+LogToConsole  0
+Threads  4
+LazyConstraints  1
+PoolSolutions  40
+PoolSearchMode  2
+PoolGap  0.1
+
+Academic license 2876160 - for non-commercial use only - registered to ym___@princeton.edu
+Optimize a model with 1122 rows, 512 columns and 3248 nonzeros (Min)
+Model fingerprint: 0x3c87b311
+Model has 220 linear objective coefficients
+Variable types: 216 continuous, 296 integer (292 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 6e+00]
+  Objective range  [1e-04, 1e+00]
+  Bounds range     [1e+00, 6e+00]
+  RHS range        [3e+00, 6e+00]
+
+Found heuristic solution: objective 132.7197600
+Presolve removed 473 rows and 280 columns
+Presolve time: 0.01s
+Presolved: 649 rows, 232 columns, 2047 nonzeros
+Variable types: 216 continuous, 16 integer (12 binary)
+
+Root relaxation: objective 1.002400e+00, 182 iterations, 0.00 seconds (0.00 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+*    0     0               0       1.0024000    1.00240  0.00%     -    0s
+
+Optimal solution found at node 0 - now completing solution pool...
+
+    Nodes    |    Current Node    |      Pool Obj. Bounds     |     Work
+             |                    |   Worst                   |
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0          -    0               -    1.00240      -     -    0s
+     0     0          -    0               -    1.00240      -     -    0s
+     0     0          -    0               -    1.00240      -     -    0s
+     0     0          -    0               -    1.00240      -     -    0s
+     0     0          -    0               -    1.00240      -     -    0s
+     0     0          -    0               -    1.00240      -     -    0s
+     0     2          -    0               -    1.00240      -     -    0s
+
+Explored 9 nodes (212 simplex iterations) in 0.03 seconds (0.02 work units)
+Thread count was 4 (of 104 available processors)
+
+Solution count 3: 1.0024 1.0048 1.0072 
+No other solutions better than 1.0072
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 1.002400000000e+00, best bound 1.002400000000e+00, gap 0.0000%
+
+User-callback calls 349, time in user-callback 0.00 sec

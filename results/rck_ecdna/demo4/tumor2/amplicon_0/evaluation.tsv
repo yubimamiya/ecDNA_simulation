@@ -1,0 +1,3 @@
+truth	inferred	jaccard_hap	jaccard_total	junction_recall	junction_precision	phased_junction_recall	phased_junction_precision	order_match	order_match_ordering	truth_weight	inferred_weight	cn_rel_err	decomposition_rank	objective	n_species_inferred	n_low_weight	n_species_truth
+ecdna1	ec1	0.9999977452085682	0.9999977452085682	1.0	1.0	1.0	1.0	True	1	7.437605251340802	6.0	0.19328872705117553	1	2.0108	1	1	1
+ecdna1	ec1	0.9999977452085682	0.9999977452085682	1.0	1.0	1.0	1.0	True	1	7.437605251340802	5.0	0.3277406058759796	2	2.0144	1	1	1

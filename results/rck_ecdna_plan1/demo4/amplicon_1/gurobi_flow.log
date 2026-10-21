@@ -1,0 +1,61 @@
+
+Gurobi 13.0.3 (linux64) logging started Wed Oct 21 11:47:53 2026
+
+Set parameter LogFile to value "/u/ym3292/amplicon-allele-analysis/results/rck_ecdna_plan1/demo4/amplicon_1/gurobi_flow.log"
+Set parameter Threads to value 4
+Set parameter MIPGap to value 0.0001
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (linux64 - "Red Hat Enterprise Linux 9.8 (Plow)")
+
+CPU model: Intel(R) Xeon(R) Gold 5320 CPU @ 2.20GHz, instruction set [SSE2|AVX|AVX2|AVX512]
+Thread count: 52 physical cores, 104 logical processors, using up to 4 threads
+
+Non-default parameters:
+LogToConsole  0
+Threads  4
+
+Academic license 2876160 - for non-commercial use only - registered to ym___@princeton.edu
+Optimize a model with 401 rows, 336 columns and 1086 nonzeros (Min)
+Model fingerprint: 0xcd04dd56
+Model has 126 linear objective coefficients
+Variable types: 68 continuous, 268 integer (38 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 2e+01]
+  Objective range  [4e-03, 2e+00]
+  Bounds range     [1e+00, 2e+01]
+  RHS range        [8e-01, 1e+01]
+
+Found heuristic solution: objective 40.5959764
+Found heuristic solution: objective 40.5959764
+Presolve removed 160 rows and 160 columns
+Presolve time: 0.00s
+Presolved: 241 rows, 176 columns, 738 nonzeros
+Variable types: 28 continuous, 148 integer (38 binary)
+
+Root relaxation: objective 4.149883e+00, 138 iterations, 0.00 seconds (0.00 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0    4.14988    0   73   40.59598    4.14988  89.8%     -    0s
+H    0     0                       5.8974363    4.14988  29.6%     -    0s
+H    0     0                       5.7817673    4.14988  28.2%     -    0s
+     0     0    5.05781    0   47    5.78177    5.05781  12.5%     -    0s
+     0     0    5.06437    0   50    5.78177    5.06437  12.4%     -    0s
+     0     0    5.06462    0   43    5.78177    5.06462  12.4%     -    0s
+     0     0    5.73047    0    9    5.78177    5.73047  0.89%     -    0s
+     0     0 infeasible    0         5.78177    5.78177  0.00%     -    0s
+
+Cutting planes:
+  Gomory: 9
+  Implied bound: 1
+  MIR: 41
+  RLT: 5
+  Relax-and-lift: 1
+
+Explored 1 nodes (276 simplex iterations) in 0.03 seconds (0.01 work units)
+Thread count was 4 (of 104 available processors)
+
+Solution count 3: 5.78177 5.89744 40.596 
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 5.781767328083e+00, best bound 5.781767328083e+00, gap 0.0000%

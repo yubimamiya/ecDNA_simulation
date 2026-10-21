@@ -1,0 +1,232 @@
+test_single_circle_end_to_end (tests.ecdna.test_decompose.TestCommandLine.test_single_circle_end_to_end) ... 2026-10-21 11:39:26,978 rck.ecdna INFO graph amp: 3 segments, 5 adjacencies; Gurobi threads 4
+2026-10-21 11:39:26,978 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+Set parameter WLSAccessID
+Set parameter WLSSecret
+Set parameter LicenseID to value 2876160
+Academic license 2876160 - for non-commercial use only - registered to ym___@princeton.edu
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:28,700 rck.ecdna INFO flow: optimal, objective 0.0500, 60 ecDNA edge copies, 0 linear-end copies, imputed used: none
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:28,761 rck.ecdna INFO decomposition 1: ecDNA, objective 1.0006, 1 species (circular w=10 len=300000)
+ok
+test_alternatives_are_distinct (tests.ecdna.test_decompose.TestDecompose.test_alternatives_are_distinct) ... ok
+test_disconnected_circles_are_separate_species (tests.ecdna.test_decompose.TestDecompose.test_disconnected_circles_are_separate_species) ... ok
+test_low_weight_species_are_flagged (tests.ecdna.test_decompose.TestDecompose.test_low_weight_species_are_flagged) ... ok
+test_orderings_are_reported (tests.ecdna.test_decompose.TestDecompose.test_orderings_are_reported) ... ok
+test_repeated_circle_is_one_circle_at_double_weight (tests.ecdna.test_decompose.TestDecompose.test_repeated_circle_is_one_circle_at_double_weight)
+Regression: going round one circle twice at weight w is that circle at weight 2w. ... ok
+test_single_species_with_repeated_segment (tests.ecdna.test_decompose.TestDecompose.test_single_species_with_repeated_segment) ... ok
+test_two_species_sharing_a_segment (tests.ecdna.test_decompose.TestDecompose.test_two_species_sharing_a_segment)
+(x a) at 10 copies plus (x b) at 7. With weights 10 and 7 no single species fits ... ok
+test_bad_truth_dir_is_reported_not_raised (tests.ecdna.test_decompose.TestEvaluationNeverFailsTheRun.test_bad_truth_dir_is_reported_not_raised) ... 2026-10-21 11:39:29,416 rck.ecdna INFO graph amp: 3 segments, 5 adjacencies; Gurobi threads 4
+2026-10-21 11:39:29,416 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:29,422 rck.ecdna INFO flow: optimal, objective 0.0500, 60 ecDNA edge copies, 0 linear-end copies, imputed used: none
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:29,449 rck.ecdna ERROR evaluation failed: /u/ym3292/.cache/rck-ecdna-tests/tmps5cq05_f/does_not_exist has no truth/ directory
+2026-10-21 11:39:29,452 rck.ecdna INFO decomposition 1: ecDNA, objective 1.0006, 1 species (circular w=10 len=300000)
+ok
+test_amplicon_without_closing_junction_is_called_linear (tests.ecdna.test_decompose.TestLinearCommandLine.test_amplicon_without_closing_junction_is_called_linear) ... 2026-10-21 11:39:29,484 rck.ecdna INFO graph lin: 3 segments, 4 adjacencies; Gurobi threads 4
+2026-10-21 11:39:29,484 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:29,489 rck.ecdna INFO flow: optimal, objective 5.0000, 70 ecDNA edge copies, 20 linear-end copies, imputed used: none
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:29,515 rck.ecdna INFO decomposition 1: linear, objective 1.0007, 1 species (linear w=10 len=300000)
+2026-10-21 11:39:29,521 rck.ecdna INFO graph lin: 3 segments, 4 adjacencies; Gurobi threads 4
+2026-10-21 11:39:29,522 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:29,525 rck.ecdna INFO flow: optimal, objective 9.1232, 0 ecDNA edge copies, 0 linear-end copies, imputed used: none
+2026-10-21 11:39:29,541 rck.ecdna INFO decomposition 1: none, objective 0.0000, 0 species ()
+ok
+test_circle_plus_linear_piece (tests.ecdna.test_decompose.TestLinearSpecies.test_circle_plus_linear_piece)
+(x a) circle at 10 copies and a linear walk over b at 2: two species, called ecDNA. ... ok
+test_linear_walk_is_one_linear_species (tests.ecdna.test_decompose.TestLinearSpecies.test_linear_walk_is_one_linear_species) ... ok
+test_fixed_scales_from_subgraph (tests.ecdna.test_demo3.TestDemo3.test_fixed_scales_from_subgraph) ... 2026-10-21 11:39:29,634 rck.ecdna INFO graph amplicon_0: 18 segments, 46 adjacencies; Gurobi threads 4
+2026-10-21 11:39:29,634 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:29,715 rck.ecdna INFO flow: optimal, objective 9.9625, 674 ecDNA edge copies, 0 linear-end copies, imputed used: none
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:31,587 rck.ecdna.evaluate INFO truth ecdna1: 2343000 bp, weight 16.00, 100% inside the subgraph -> scored
+2026-10-21 11:39:31,587 rck.ecdna.evaluate INFO evaluation: first rank with every truth species in order: 1; best mean haplotype Jaccard 1.000 (rank 1)
+2026-10-21 11:39:31,588 rck.ecdna INFO decomposition 1: ecDNA, objective 3.0146, 3 species (circular w=13 len=2342998, circular w=1 len=5411995 low_weight, circular w=1 len=467000 low_weight)
+2026-10-21 11:39:31,588 rck.ecdna INFO decomposition 2: ecDNA, objective 3.0146, 3 species (circular w=13 len=2342998, circular w=1 len=3524998 low_weight, circular w=1 len=2353997 low_weight)
+2026-10-21 11:39:31,588 rck.ecdna INFO decomposition 3: ecDNA, objective 3.0146, 3 species (circular w=13 len=2342998, circular w=1 len=3984997 low_weight, circular w=1 len=1893998 low_weight)
+ok
+test_scales_from_observations (tests.ecdna.test_demo3.TestDemo3.test_scales_from_observations) ... skipped 'set RCK_ECDNA_DEMO3_OBS to the demo3 obs directory'
+test_estimated_scales_both_samples (tests.ecdna.test_demo4.TestDemo4.test_estimated_scales_both_samples) ... skipped 'set RCK_ECDNA_DEMO4_OBS to the demo4 obs directory'
+test_fixed_depth_scale (tests.ecdna.test_demo4.TestDemo4.test_fixed_depth_scale) ... 2026-10-21 11:39:31,652 rck.ecdna INFO graph amplicon_0: 26 segments, 67 adjacencies; Gurobi threads 4
+2026-10-21 11:39:31,680 rck.ecdna.scale WARNING junction reads per copy estimated from the subgraph's own reference adjacencies (7.00); pass --extremities or --junction-reads-per-copy for a better estimate
+2026-10-21 11:39:31,680 rck.ecdna.scale INFO depth per copy 13.500 (override), junction reads per copy 7.000 (subgraph_reference_median)
+
+demo3 (fixed scales): {
+ "n_decompositions": 5,
+ "n_truth_species": 1,
+ "n_truth_species_total": 1,
+ "truth_species": [
+  {
+   "species": "ecdna1",
+   "weight": 16.0,
+   "length_bp": 2343000,
+   "n_steps": 16,
+   "fraction_in_subgraph": 1.0,
+   "in_scope": true
+  }
+ ],
+ "first_rank_with_all_orders_matched": 1,
+ "best_mean_jaccard_hap": 0.9999991463935126,
+ "best_mean_jaccard_rank": 1,
+ "top_decomposition": [
+  {
+   "truth": "ecdna1",
+   "inferred": "ec1",
+   "jaccard_hap": 0.9999991463935126,
+   "jaccard_total": 0.9999991463935126,
+   "junction_recall": 1.0,
+   "junction_precision": 1.0,
+   "phased_junction_recall": 1.0,
+   "phased_junction_precision": 1.0,
+   "order_match": true,
+   "order_match_ordering": 1,
+   "truth_weight": 16.0,
+   "inferred_weight": 13.0,
+   "cn_rel_err": 0.1875,
+   "inferred_topology": "circular",
+   "topology_match": true,
+   "decomposition_rank": 1,
+   "n_species_inferred": 1,
+   "n_low_weight": 2,
+   "n_species_truth": 1
+  }
+ ],
+ "tol_bp": 10000,
+ "min_truth_fraction": 0.5
+}
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:31,729 rck.ecdna INFO flow: optimal, objective 7.9749, 253 ecDNA edge copies, 2 linear-end copies, imputed used: none
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:32,188 rck.ecdna.evaluate INFO truth ecdna1: 1774000 bp, weight 6.28, 100% inside the subgraph -> scored
+2026-10-21 11:39:32,188 rck.ecdna.evaluate INFO truth ecdna2: 1998000 bp, weight 6.28, 7% inside the subgraph -> out of scope
+2026-10-21 11:39:32,188 rck.ecdna.evaluate INFO evaluation: first rank with every truth species in order: 1; best mean haplotype Jaccard 1.000 (rank 1)
+2026-10-21 11:39:32,188 rck.ecdna INFO decomposition 1: ecDNA, objective 2.0073, 2 species (circular w=6 len=1773996, linear w=1 len=2302998 low_weight)
+2026-10-21 11:39:32,188 rck.ecdna INFO decomposition 2: ecDNA, objective 2.0109, 2 species (circular w=5 len=1773996, linear w=1 len=4076994 low_weight)
+2026-10-21 11:39:32,235 rck.ecdna INFO graph amplicon_1: 17 segments, 42 adjacencies; Gurobi threads 4
+2026-10-21 11:39:32,236 rck.ecdna.scale WARNING junction reads per copy estimated from the subgraph's own reference adjacencies (5.50); pass --extremities or --junction-reads-per-copy for a better estimate
+2026-10-21 11:39:32,236 rck.ecdna.scale INFO depth per copy 13.500 (override), junction reads per copy 5.500 (subgraph_reference_median)
+
+demo4 amplicon_0 (tumor1): order match at rank 1; jaccard_hap 0.9999977452085682; junction recall 1.0; weight 6.0 vs 6.28
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:32,273 rck.ecdna INFO flow: optimal, objective 5.7818, 144 ecDNA edge copies, 0 linear-end copies, imputed used: none
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+2026-10-21 11:39:32,338 rck.ecdna.evaluate INFO truth ecdna1: 1774000 bp, weight 6.28, 0% inside the subgraph -> out of scope
+2026-10-21 11:39:32,338 rck.ecdna.evaluate INFO truth ecdna2: 1998000 bp, weight 6.28, 100% inside the subgraph -> scored
+2026-10-21 11:39:32,338 rck.ecdna.evaluate INFO evaluation: first rank with every truth species in order: 1; best mean haplotype Jaccard 1.000 (rank 1)
+2026-10-21 11:39:32,338 rck.ecdna INFO decomposition 1: ecDNA, objective 1.0024, 1 species (circular w=6 len=1997996)
+ok
+test_linear_walk_never_matches_a_circle (tests.ecdna.test_evaluate.TestLinearInference.test_linear_walk_never_matches_a_circle) ... ok
+test_topology_column_is_read (tests.ecdna.test_evaluate.TestLinearInference.test_topology_column_is_read) ... ok
+test_low_weight_species_are_not_scored_by_default (tests.ecdna.test_evaluate.TestLowWeight.test_low_weight_species_are_not_scored_by_default) ... ok
+test_finer_segmentation_is_equivalent (tests.ecdna.test_evaluate.TestMetrics.test_finer_segmentation_is_equivalent) ... ok
+test_haplotype_errors (tests.ecdna.test_evaluate.TestMetrics.test_haplotype_errors) ... ok
+test_identical (tests.ecdna.test_evaluate.TestMetrics.test_identical) ... ok
+test_multiplicity_counts_in_jaccard (tests.ecdna.test_evaluate.TestMetrics.test_multiplicity_counts_in_jaccard) ... ok
+test_rotation_and_reversal (tests.ecdna.test_evaluate.TestMetrics.test_rotation_and_reversal) ... ok
+test_tolerance (tests.ecdna.test_evaluate.TestMetrics.test_tolerance) ... ok
+test_fractions (tests.ecdna.test_evaluate.TestScope.test_fractions) ... ok
+test_no_species_in_scope (tests.ecdna.test_evaluate.TestScope.test_no_species_in_scope) ... ok
+test_out_of_scope_species_are_not_counted_as_missed (tests.ecdna.test_evaluate.TestScope.test_out_of_scope_species_are_not_counted_as_missed) ... ok
+test_haplotypes (tests.ecdna.test_evaluate.TestSimulatorTruth.test_haplotypes) ... ok
+test_species (tests.ecdna.test_evaluate.TestSimulatorTruth.test_species) ... ok
+test_truth_matches_itself (tests.ecdna.test_evaluate.TestSimulatorTruth.test_truth_matches_itself) ... ok
+test_missing_truth_dir_is_a_clear_error (tests.ecdna.test_evaluate.TestSimulatorTruthAA.test_missing_truth_dir_is_a_clear_error) ... ok
+test_read_aa_cycles (tests.ecdna.test_evaluate.TestSimulatorTruthAA.test_read_aa_cycles) ... ok
+test_two_species_with_per_sample_weights (tests.ecdna.test_evaluate.TestSimulatorTruthAA.test_two_species_with_per_sample_weights) ... ok
+test_evaluate_decompositions_table (tests.ecdna.test_evaluate.TestTables.test_evaluate_decompositions_table) ... ok
+test_truth_table_round_trip (tests.ecdna.test_evaluate.TestTables.test_truth_table_round_trip) ... ok
+test_close_model_tolerates_none (tests.ecdna.test_gurobi_env.TestGurobiEnv.test_close_model_tolerates_none) ... ok
+test_explicit_request_wins (tests.ecdna.test_gurobi_env.TestGurobiEnv.test_explicit_request_wins) ... ok
+test_quiet_logger (tests.ecdna.test_gurobi_env.TestGurobiEnv.test_quiet_logger) ... ok
+test_slurm_allocation (tests.ecdna.test_gurobi_env.TestGurobiEnv.test_slurm_allocation) ... ok
+test_without_slurm (tests.ecdna.test_gurobi_env.TestGurobiEnv.test_without_slurm) ... ok
+test_crossing_labelings (tests.ecdna.test_ilp_circular.TestHaplotypeCrossing.test_crossing_labelings) ... 2026-10-21 11:39:32,481 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+ok
+test_cheap_imputation_is_used (tests.ecdna.test_ilp_circular.TestImputedGap.test_cheap_imputation_is_used) ... 2026-10-21 11:39:32,499 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+ok
+test_expensive_imputation_is_not_used (tests.ecdna.test_ilp_circular.TestImputedGap.test_expensive_imputation_is_not_used)
+Without an affordable closing edge, the amplified copies are explained as linear. ... 2026-10-21 11:39:32,517 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+ok
+test_strictly_circular_mode (tests.ecdna.test_ilp_circular.TestImputedGap.test_strictly_circular_mode) ... 2026-10-21 11:39:32,534 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+ok
+test_ends_at_boundaries_and_flanks_only (tests.ecdna.test_ilp_circular.TestLinearEnds.test_ends_at_boundaries_and_flanks_only) ... 2026-10-21 11:39:32,552 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+ok
+test_linear_amplicon_has_linear_flow (tests.ecdna.test_ilp_circular.TestLinearEnds.test_linear_amplicon_has_linear_flow) ... 2026-10-21 11:39:32,565 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+ok
+test_background_ends_only_at_terminals (tests.ecdna.test_ilp_circular.TestSingleCircle.test_background_ends_only_at_terminals) ... 2026-10-21 11:39:32,582 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+ok
+test_enforce_is_keeps_solution (tests.ecdna.test_ilp_circular.TestSingleCircle.test_enforce_is_keeps_solution) ... 2026-10-21 11:39:32,599 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+ok
+test_model_is_disposed_after_solve (tests.ecdna.test_ilp_circular.TestSingleCircle.test_model_is_disposed_after_solve)
+Regression: an open Gurobi log file blocked temp-dir cleanup on NFS. ... 2026-10-21 11:39:32,616 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+
+demo4 amplicon_1 (tumor1): order match at rank 1; jaccard_hap 0.999997997997998; junction recall 1.0; weight 6.0 vs 6.28
+Set parameter OutputFlag to value 1
+Set parameter LogToConsole to value 0
+ok
+test_recovers_ten_copies_on_A (tests.ecdna.test_ilp_circular.TestSingleCircle.test_recovers_ten_copies_on_A) ... 2026-10-21 11:39:32,638 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+ok
+test_gamma_from_balanced_blocks (tests.ecdna.test_scale.TestDepthScale.test_gamma_from_balanced_blocks) ... 2026-10-21 11:39:32,920 rck.ecdna.scale INFO depth per copy 15.000 (tumor_mode), junction reads per copy 6.000 (override)
+ok
+test_junction_scale_fallback (tests.ecdna.test_scale.TestDepthScale.test_junction_scale_fallback) ... 2026-10-21 11:39:32,946 rck.ecdna.scale WARNING junction reads per copy estimated from the subgraph's own reference adjacencies (21.00); pass --extremities or --junction-reads-per-copy for a better estimate
+2026-10-21 11:39:32,946 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 21.000 (subgraph_reference_median)
+ok
+test_junction_scale_from_extremities (tests.ecdna.test_scale.TestDepthScale.test_junction_scale_from_extremities) ... 2026-10-21 11:39:33,087 rck.ecdna.scale INFO depth per copy 15.000 (tumor_mode), junction reads per copy 6.000 (extremities)
+ok
+test_log_mode (tests.ecdna.test_scale.TestDepthScale.test_log_mode) ... ok
+test_log_mode_identical_values (tests.ecdna.test_scale.TestDepthScale.test_log_mode_identical_values) ... ok
+test_log_mode_narrow_spread (tests.ecdna.test_scale.TestDepthScale.test_log_mode_narrow_spread) ... ok
+test_override_and_subgraph_weight_fallback (tests.ecdna.test_scale.TestDepthScale.test_override_and_subgraph_weight_fallback) ... 2026-10-21 11:39:33,130 rck.ecdna.scale INFO depth per copy 15.000 (override), junction reads per copy 6.000 (override)
+ok
+test_ratio_mode_removes_shared_bias (tests.ecdna.test_scale.TestDepthScale.test_ratio_mode_removes_shared_bias) ... 2026-10-21 11:39:33,270 rck.ecdna.scale INFO depth per copy 15.000 (tumor_mode), junction reads per copy 6.000 (override)
+2026-10-21 11:39:33,289 rck.ecdna.scale INFO depth per copy 15.000 (ratio_mode), junction reads per copy 6.000 (override)
+ok
+test_sample_selection (tests.ecdna.test_scale.TestDepthScale.test_sample_selection) ... ok
+test_anchor_on_phantom_moved_to_true_head (tests.ecdna.test_subgraph_io.TestAmplicon0Fixture.test_anchor_on_phantom_moved_to_true_head) ... ok
+test_counts (tests.ecdna.test_subgraph_io.TestAmplicon0Fixture.test_counts) ... ok
+test_haplotype_crossings (tests.ecdna.test_subgraph_io.TestAmplicon0Fixture.test_haplotype_crossings) ... ok
+test_parallel_imputed_edges_merged (tests.ecdna.test_subgraph_io.TestAmplicon0Fixture.test_parallel_imputed_edges_merged) ... ok
+test_terminals_are_region_flanks (tests.ecdna.test_subgraph_io.TestAmplicon0Fixture.test_terminals_are_region_flanks) ... ok
+test_segment_coordinates_and_baf (tests.ecdna.test_subgraph_io.TestChain.test_segment_coordinates_and_baf) ... ok
+test_single_circle_structure (tests.ecdna.test_subgraph_io.TestChain.test_single_circle_structure) ... ok
+test_junction_labels (tests.ecdna.test_subgraph_io.TestParallelAndPhasing.test_junction_labels) ... ok
+test_parallel_imputed_merged_into_reference (tests.ecdna.test_subgraph_io.TestParallelAndPhasing.test_parallel_imputed_merged_into_reference) ... ok
+test_contraction (tests.ecdna.test_subgraph_io.TestPhantomContraction.test_contraction) ... ok
+test_contraction_disabled (tests.ecdna.test_subgraph_io.TestPhantomContraction.test_contraction_disabled) ... ok
+test_demo3_regions (tests.ecdna.test_subgraph_io.TestRegions.test_demo3_regions) ... ok
+test_distant_segments_on_one_chromosome_are_separate_regions (tests.ecdna.test_subgraph_io.TestRegions.test_distant_segments_on_one_chromosome_are_separate_regions) ... ok
+test_balance_checks (tests.ecdna.test_walk.TestAlternatingCircuit.test_balance_checks) ... ok
+test_canonical_is_rotation_and_reversal_invariant (tests.ecdna.test_walk.TestAlternatingCircuit.test_canonical_is_rotation_and_reversal_invariant) ... ok
+test_single_circle (tests.ecdna.test_walk.TestAlternatingCircuit.test_single_circle) ... ok
+test_tandem_duplicated_segment (tests.ecdna.test_walk.TestAlternatingCircuit.test_tandem_duplicated_segment) ... ok
+test_three_loops_have_two_orderings (tests.ecdna.test_walk.TestAlternatingCircuit.test_three_loops_have_two_orderings) ... ok
+test_linear_canonical_and_enumeration (tests.ecdna.test_walk.TestLinearWalks.test_linear_canonical_and_enumeration) ... ok
+test_one_end_is_not_a_walk (tests.ecdna.test_walk.TestLinearWalks.test_one_end_is_not_a_walk) ... ok
+test_open_walk_from_end_to_end (tests.ecdna.test_walk.TestLinearWalks.test_open_walk_from_end_to_end) ... ok
+test_paths_rank_orderings (tests.ecdna.test_walk.TestPathSupport.test_paths_rank_orderings) ... ok
+test_single_junction_paths_do_not_score (tests.ecdna.test_walk.TestPathSupport.test_single_junction_paths_do_not_score) ... ok
+
+----------------------------------------------------------------------
+Ran 83 tests in 6.971s
+
+OK (skipped=2)

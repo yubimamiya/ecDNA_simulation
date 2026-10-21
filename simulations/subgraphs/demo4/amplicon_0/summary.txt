@@ -1,0 +1,50 @@
+target_chromosomes: chr11, chr16, chr20, chr6
+Final Trimmed Nodes: 70 / 116
+Final Trimmed Edges: 112 / 172
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 70
+Chromosomes Present (4): chr11, chr16, chr20, chr6
+
+Nodes per Chromosome:
+#CHR
+chr11    22
+chr16    20
+chr20    16
+chr6     12
+
+Total Edges: 112
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    40
+extremity          35
+reference          29
+variant             8
+
+Inter-chromosomal SVs: 7
+
+Total Genomic Length (Reference Edges): 1.94 Megabases
+
+Candidate regions:
+  chr16:25430001-25615000
+  chr16:46656001-46921999
+  chr20:48316001-48444999
+  chr6:50771999-50821999
+  chr6:88273001-88991999
+  chr11:81471001-82330999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr11:81: 5/0 -> as observed
+    chr11:82: 0/1 -> FLIPPED
+    chr16:25: 1/0 -> as observed
+    chr16:46: 2/0 -> as observed
+    chr20:48: 4/0 -> as observed
+    chr6:50: 0/1 -> FLIPPED
+    chr6:88: 2/0 -> as observed
+  segment haplotype calls (reference edges): B=14, unknown=6, AB=4, A=2
+  junction read labels: B=7, A=1
+  expected from flanking BAF: B=7, A=1
+  consistent: 8 (0 not used to orient blocks), inconsistent: 0

@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+"""
+verify_subgraph.py
+
+Score subgraph_construct.py output against a simulation's truth/ folder.
+
+    python verify_subgraph.py --run-dir simulations/runs/demo4_clone3_ecdna --out-dir subgraphs/demo4
+
+Truth used
+    truth/aa/<species>_graph.txt   ecDNA segments (sequence edges with PredictedCopyCount > 0)
+    truth/adjacency_clone.tsv      which junctions are ecDNA (IS_ECDNA), their SPECIES and PHASING
+    truth/phasing.tsv              true phase orientation XI per SNP (+1 = observed matches truth)
+    obs/adjacency.tsv              junction coordinates and #NOV (for reporting)
+
+Checked, for every output folder (<out-dir>/amplicon_k, union, custom):
+    1. Segment recall      truth segments covered by reference/extremity edges (>= --coverage-threshold %)
+    2. Junction recall     truth ecDNA junctions present as variant edges (matched by AID)
+    3. Precision           bp and junctions in the subgraph that belong to another species or to no ecDNA
+    4. Allele calls        seg_hap on reference edges and junction_hap on variant edges vs truth haplotype
+    5. Phase blocks        phase_blocks.tsv orientation vs the majority XI of truth/phasing.tsv
+
+Writes <out-dir>/verify_segments.tsv (per truth segment x output folder) and prints a report.
+Exit code 0 if every species is fully recovered by some output folder with no allele or phase
+errors, 1 otherwise.
+"""
+import argparse
+import glob
+import json
+import os
+import re
+import sys
+from collections import defaultdict
+
+import numpy as np
+import pandas as pd
+
+
+def std_chr(s):
+    s = pd.Series(s).astype(str)
+    return s.where(s.str.startswith('chr'), 'chr' + s)
+
+
+# ---------------------------------------------------------------------------
+# truth
+# ---------------------------------------------------------------------------
+
+def load_truth_segments(run_dir, min_cn):
+    rows = []
+    for f in sorted(glob.glob(os.path.join(run_dir, 'truth', 'aa', '*_graph.txt'))):
+        species = os.path.basename(f).replace('_graph.txt', '')
+        for line in open(f):
+            if not line.startswith('sequence'):
+                continue
+            parts = line.rstrip('\n').split('\t')
+            m1 = re.match(r'(\S+):(\d+)[+-]', parts[1])
+            m2 = re.match(r'(\S+):(\d+)[+-]', parts[2])
+            cn = float(parts[3])
+            if not (m1 and m2) or cn <= min_cn:
+                continue
+            # AA is 1-based inclusive -> 0-based half-open
+            rows.append({'species': species, 'chrom': m1.group(1),
+                         'start': int(m1.group(2)) - 1, 'end': int(m2.group(2)), 'aa_cn': cn})
+    if not rows:
+        sys.exit(f"No truth segments found in {run_dir}/truth/aa/*_graph.txt")
+    df = pd.DataFrame(rows)
+    df['chrom'] = std_chr(df['chrom']).values
+    return df
+
+
+def load_truth_junctions(run_dir):
+    ac = pd.read_csv(os.path.join(run_dir, 'truth', 'adjacency_clone.tsv'), sep='\t')
+    ac['AID'] = ac['AID'].astype(str)
+    ac['IS_ECDNA'] = ac['IS_ECDNA'].astype(str).str.lower() == 'true'
+    adj_f = os.path.join(run_dir, 'obs', 'adjacency.tsv')
+    if os.path.exists(adj_f):
+        adj = pd.read_csv(adj_f, sep='\t')
+        adj['AID'] = adj['AID'].astype(str)
+        ac = ac.merge(adj[['AID', 'EID-1', 'EID-2', '#NOV']], on='AID', how='left')
+    return ac
+
+
+def species_haplotype(junctions):
+    """Single haplotype per species if all its junctions are AA or all BB, else 'mixed'."""
+    out = {}
+    for sp, g in junctions[junctions['IS_ECDNA']].groupby('SPECIES'):
+        letters = set(''.join(g['PHASING'].astype(str)))
+        out[sp] = letters.pop() if len(letters) == 1 else 'mixed'
+    return out
+
+
+def truth_block_orientation(run_dir, block_size):
+    f = os.path.join(run_dir, 'truth', 'phasing.tsv')
+    if not os.path.exists(f):
+        return None
+    ph = pd.read_csv(f, sep='\t', usecols=['#CHR', 'POS', 'XI'])
+    ph['#CHR'] = std_chr(ph['#CHR']).values
+    blk = (ph['POS'] - 1) // block_size if block_size > 0 else 0
+    ph['block'] = ph['#CHR'] + ':' + blk.astype(str) if block_size > 0 else ph['#CHR']
+    g = ph.groupby('block')['XI'].agg(['mean', 'size'])
+    g['truth_orientation'] = np.where(g['mean'] > 0, 1, -1)
+    g['truth_purity'] = (1 + g['mean'].abs()) / 2
+    return g
+
+
+# ---------------------------------------------------------------------------
+# helpers
+# ---------------------------------------------------------------------------
+
+def merge(iv):
+    iv = sorted(iv)
+    out = []
+    for s, e in iv:
+        if out and s <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], e)
+        else:
+            out.append([s, e])
+    return out
+
+
+def overlap(intervals, s, e):
+    return sum(max(0, min(e, b) - max(s, a)) for a, b in intervals)
+
+
+HAP_OF_PHASING = {'AA': 'A', 'BB': 'B', 'AB': 'mixed', 'BA': 'mixed'}
+
+
+# ---------------------------------------------------------------------------
+# scoring one output folder
+# ---------------------------------------------------------------------------
+
+def score_folder(name, folder, segs, junc, sp_hap, blocks_truth, args):
+    e = pd.read_csv(os.path.join(folder, 'edges.tsv'), sep='\t', low_memory=False)
+    R = {'folder': name}
+    span = e[e['EDGE_TYPE'].isin(['reference', 'extremity']) & (e['CHROM_1'] == e['CHROM_2'])]
+    spans = defaultdict(list)
+    for c, a, b in zip(span['CHROM_1'], span['POS_1'], span['POS_2']):
+        spans[c].append((int(min(a, b)), int(max(a, b))))
+    spans = {c: merge(v) for c, v in spans.items()}
+    total_bp = sum(b - a for v in spans.values() for a, b in v)
+
+    # 1. segment recall
+    seg = segs.copy()
+    seg['length'] = seg['end'] - seg['start']
+    seg['covered_bp'] = [overlap(spans.get(c, []), s, t) for c, s, t in
+                         zip(seg['chrom'], seg['start'], seg['end'])]
+    seg['coverage_percent'] = 100 * seg['covered_bp'] / seg['length'].clip(lower=1)
+    seg['folder'] = name
+
+    # 3a. bp precision: which species does each covered bp belong to?
+    truth_iv = defaultdict(lambda: defaultdict(list))
+    for sp, c, s, t in zip(segs['species'], segs['chrom'], segs['start'], segs['end']):
+        truth_iv[sp][c].append((s, t))
+    truth_iv = {sp: {c: merge(v) for c, v in d.items()} for sp, d in truth_iv.items()}
+    all_iv = defaultdict(list)
+    for d in truth_iv.values():
+        for c, v in d.items():
+            all_iv[c] += v
+    all_iv = {c: merge(v) for c, v in all_iv.items()}
+    bp_by_species = {sp: sum(overlap(d.get(c, []), a, b) for c, v in spans.items() for a, b in v)
+                     for sp, d in truth_iv.items()}
+    in_any = sum(overlap(all_iv.get(c, []), a, b) for c, v in spans.items() for a, b in v)
+    main_sp = max(bp_by_species, key=bp_by_species.get) if any(bp_by_species.values()) else None
+    R.update(main_species=main_sp, total_bp=total_bp, non_ecdna_bp=total_bp - in_any,
+             bp_by_species=bp_by_species)
+
+    # 2/3b. junctions
+    var = e[e['EDGE_TYPE'] == 'variant']
+    have_aid = 'AID' in var.columns
+    present = set(var['AID'].astype(str)) if have_aid else set()
+    jt = junc.copy()
+    jt['in_subgraph'] = jt['AID'].isin(present)
+    R['junctions'] = jt
+    R['background_junctions'] = jt[(~jt['IS_ECDNA']) & jt['in_subgraph']]
+
+    # 4. allele calls
+    allele = {'seg_ok': 0, 'seg_wrong': [], 'seg_unknown': 0, 'j_ok': 0, 'j_wrong': [], 'j_other': 0}
+    if 'seg_hap' in e.columns:
+        ref = e[(e['EDGE_TYPE'] == 'reference') & (e['seg_hap'].astype(str) != 'no_span')]
+        for r in ref.itertuples(index=False):
+            a, b = int(min(r.POS_1, r.POS_2)), int(max(r.POS_1, r.POS_2))
+            if b - a <= 1:
+                continue
+            # species this edge belongs to (>= 50% inside its truth segments)
+            owner = None
+            for sp, d in truth_iv.items():
+                if overlap(d.get(r.CHROM_1, []), a, b) >= 0.5 * (b - a):
+                    owner = sp
+            if owner is None or sp_hap.get(owner) not in ('A', 'B'):
+                continue
+            call = str(r.seg_hap)
+            if call in ('unknown', 'nan', ''):
+                allele['seg_unknown'] += 1
+            elif call == sp_hap[owner]:
+                allele['seg_ok'] += 1
+            else:
+                allele['seg_wrong'].append(f"{r.CHROM_1}:{a}-{b} ({owner}) called {call}, "
+                                           f"truth {sp_hap[owner]}, BAF {r.BAF:.2f}, n_snps {r.n_snps:.0f}")
+        if have_aid and 'junction_hap' in var.columns:
+            lab = dict(zip(var['AID'].astype(str), var['junction_hap'].astype(str)))
+            for r in jt[jt['IS_ECDNA'] & jt['in_subgraph']].itertuples(index=False):
+                want, got = HAP_OF_PHASING.get(str(r.PHASING), '?'), lab.get(r.AID, '')
+                if got in ('unphased', 'no_data', ''):
+                    allele['j_other'] += 1
+                elif got == want:
+                    allele['j_ok'] += 1
+                else:
+                    allele['j_wrong'].append(f"{r.AID} ({r.SPECIES}) labelled {got}, truth {r.PHASING}")
+    R['allele'] = allele
+    R['has_alleles'] = 'seg_hap' in e.columns
+
+    # 5. phase blocks
+    pb = os.path.join(folder, 'phase_blocks.tsv')
+    R['blocks'] = None
+    if blocks_truth is not None and os.path.exists(pb) and os.path.getsize(pb) > 1:
+        b = pd.read_csv(pb, sep='\t')
+        if len(b):
+            b = b.merge(blocks_truth[['truth_orientation', 'truth_purity']], left_on='phase_block',
+                        right_index=True, how='left')
+            R['blocks'] = b
+    return R, seg
+
+
+# ---------------------------------------------------------------------------
+# report
+# ---------------------------------------------------------------------------
+
+def report(results, segs_scored, segs, junc, sp_hap, args):
+    ok_all = True
+    thr = args.coverage_threshold
+    species = sorted(segs['species'].unique())
+    L = []
+    L.append("=" * 72)
+    L.append("TRUTH")
+    for sp in species:
+        s = segs[segs['species'] == sp]
+        j = junc[junc['IS_ECDNA'] & (junc['SPECIES'] == sp)]
+        L.append(f"  {sp}: {len(s)} segments, {(s['end'] - s['start']).sum() / 1e6:.2f} Mb on "
+                 f"{', '.join(sorted(s['chrom'].unique()))}; {len(j)} junctions "
+                 f"(#NOV {j['#NOV'].min():.0f}-{j['#NOV'].max():.0f}); haplotype {sp_hap.get(sp, '?')}")
+    bg = junc[~junc['IS_ECDNA']]
+    if '#NOV' in bg.columns and len(bg):
+        L.append(f"  background junctions: {len(bg)} (#NOV max {bg['#NOV'].max():.0f})")
+
+    best = {}
+    for R in results:
+        name = R['folder']
+        L.append("=" * 72)
+        L.append(f"{name}: main species = {R['main_species']}")
+        L.append(f"  subgraph span {R['total_bp'] / 1e6:.2f} Mb: " +
+                 ", ".join(f"{sp} {bp / 1e6:.2f} Mb" for sp, bp in R['bp_by_species'].items()) +
+                 f", not in any ecDNA {R['non_ecdna_bp'] / 1e6:.2f} Mb")
+        for sp in species:
+            s = segs_scored[(segs_scored['folder'] == name) & (segs_scored['species'] == sp)]
+            full = (s['coverage_percent'] >= thr).sum()
+            j = R['junctions']
+            jj = j[j['IS_ECDNA'] & (j['SPECIES'] == sp)]
+            L.append(f"  {sp}: segments >= {thr:.0f}% covered {full}/{len(s)}, "
+                     f"junctions {jj['in_subgraph'].sum()}/{len(jj)}")
+            score = (full, jj['in_subgraph'].sum())
+            if sp not in best or score > best[sp][0]:
+                best[sp] = (score, name, len(s), len(jj))
+            if sp == R['main_species']:
+                for r in s[s['coverage_percent'] < thr].itertuples(index=False):
+                    L.append(f"    missing/partial {r.chrom}:{r.start}-{r.end} "
+                             f"({r.coverage_percent:.0f}%)")
+                for _, r in jj[~jj['in_subgraph']].iterrows():
+                    L.append(f"    missing junction {r['AID']} {r.get('EID-1', '')} -> "
+                             f"{r.get('EID-2', '')} (#NOV {r.get('#NOV', float('nan')):.0f})")
+        others = [sp for sp in species if sp != R['main_species'] and R['bp_by_species'][sp] > 0]
+        if others:
+            L.append(f"  NOTE: also contains parts of {', '.join(others)} (shared chromosomes)")
+        bgj = R['background_junctions']
+        if len(bgj):
+            L.append(f"  background junctions included: {len(bgj)} "
+                     f"({', '.join(bgj['AID'].head(8))}{'...' if len(bgj) > 8 else ''})")
+        if R['has_alleles']:
+            a = R['allele']
+            L.append(f"  allele: segment calls correct {a['seg_ok']}, wrong {len(a['seg_wrong'])}, "
+                     f"unknown {a['seg_unknown']}; junction labels correct {a['j_ok']}, "
+                     f"wrong {len(a['j_wrong'])}, unphased {a['j_other']}")
+            for w in a['seg_wrong'] + a['j_wrong']:
+                L.append(f"    ! {w}")
+            if a['seg_wrong'] or a['j_wrong']:
+                ok_all = False
+        else:
+            L.append("  allele: no allele columns (run without --no-alleles to check)")
+        b = R['blocks']
+        if b is not None:
+            called = b[b['orientation'] != 0]
+            agree = (called['orientation'] == called['truth_orientation']).sum()
+            L.append(f"  phase blocks: {agree}/{len(called)} oriented correctly, "
+                     f"{(b['orientation'] == 0).sum()} undetermined")
+            for r in called[called['orientation'] != called['truth_orientation']].itertuples(index=False):
+                L.append(f"    ! block {r.phase_block}: called {r.orientation:+d}, truth "
+                         f"{r.truth_orientation:+.0f} (truth purity {r.truth_purity:.2f})")
+                ok_all = False
+
+    L.append("=" * 72)
+    L.append("VERDICT (best folder per species)")
+    for sp in species:
+        if sp not in best:
+            L.append(f"  {sp}: not found in any folder")
+            ok_all = False
+            continue
+        (full, jfound), name, nseg, nj = best[sp]
+        good = full == nseg and jfound == nj
+        ok_all &= good
+        L.append(f"  {sp}: {'OK  ' if good else 'FAIL'} best folder {name}: "
+                 f"segments {full}/{nseg}, junctions {jfound}/{nj}")
+    L.append(f"  overall: {'PASS' if ok_all else 'CHECK ABOVE'}")
+    return "\n".join(L), ok_all
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--run-dir', required=True, help="Simulation run folder (contains truth/ and obs/)")
+    ap.add_argument('--out-dir', required=True, help="subgraph_construct.py --out-dir")
+    ap.add_argument('--coverage-threshold', type=float, default=80.0)
+    ap.add_argument('--phase-block-size', type=int, default=1000000,
+                    help="Must match the value given to subgraph_construct.py (default 1000000)")
+    ap.add_argument('--min-cn', type=float, default=0.0,
+                    help="Ignore truth AA segments with PredictedCopyCount <= this (default 0: "
+                         "drops segments deleted from the ecDNA)")
+    args = ap.parse_args()
+
+    segs = load_truth_segments(args.run_dir, args.min_cn)
+    junc = load_truth_junctions(args.run_dir)
+    sp_hap = species_haplotype(junc)
+    blocks_truth = truth_block_orientation(args.run_dir, args.phase_block_size)
+
+    folders = sorted(d for d in glob.glob(os.path.join(args.out_dir, '*'))
+                     if os.path.exists(os.path.join(d, 'edges.tsv')))
+    if not folders:
+        sys.exit(f"No */edges.tsv under {args.out_dir}")
+    amp_f = os.path.join(args.out_dir, 'discovered_amplicons.json')
+    if os.path.exists(amp_f):
+        amps = json.load(open(amp_f))
+        print(f"discovered_amplicons.json: {len(amps)} amplicon(s)")
+        for k, a in enumerate(amps):
+            print(f"  rank {k}: {a['node_count']} nodes, max #NOV {a.get('max_support', float('nan')):.0f}, "
+                  f"{', '.join(a['target_chromosomes'])}")
+
+    results, scored = [], []
+    for f in folders:
+        R, s = score_folder(os.path.basename(f), f, segs, junc, sp_hap, blocks_truth, args)
+        results.append(R)
+        scored.append(s)
+    scored = pd.concat(scored, ignore_index=True)
+    scored.to_csv(os.path.join(args.out_dir, 'verify_segments.tsv'), sep='\t', index=False)
+    text, ok = report(results, scored, segs, junc, sp_hap, args)
+    print(text)
+    with open(os.path.join(args.out_dir, 'verify_report.txt'), 'w') as fh:
+        fh.write(text + "\n")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,5 @@
+NODE_1	NODE_2	EDGE_TYPE	WEIGHT	CHROM_1	POS_1	CHROM_2	POS_2	AID	ORIENT_1	ORIENT_2	n_snps	A_count	B_count	BAF	BAF_lo	BAF_hi	depth_A	depth_B	BAF_observed	n_blocks	NOV_A	NOV_B	NOV_U	phased_frac	frac_B	BAF_end1	n_snps_end1	BAF_end2	n_snps_end2	hap_end1	hap_end2	expected_hap	seg_hap	phase_status	junction_hap	allele_consistent	used_for_phase_orient
+chr13:66203000-_+	chr13:66203000-_-	extremity	16.0	chr13	66203000	chr13	66203001																														
+chr13:114353999+_+	chr13:114353999+_-	extremity	0.0	chr13	114353999	chr13	114354000																														
+chr13:114353999+_-	chr13_END_None	reference	0.0	chr13	114354000	chr13	114354000																										no_span				
+chr13:66203000-_-	chr13:114353999+_+	variant	6.0	chr13	66203001	chr13	114353999	sim00044	-	+											0.0	6.0	0.0	1.0	1.0	0.6303630363036303	33.0	0.5589519650655022	34.0	AB	AB	ambiguous			B		False

@@ -1,0 +1,76 @@
+========================================================================
+TRUTH
+  ecdna1: 17 segments, 1.45 Mb on chr3, chr6, chr7; 11 junctions (#NOV 103-148); haplotype mixed
+  background junctions: 54 (#NOV max 24)
+========================================================================
+amplicon_0: main species = ecdna1
+  subgraph span 326.62 Mb: ecdna1 1.45 Mb, not in any ecDNA 325.16 Mb
+  ecdna1: segments >= 80% covered 17/17, junctions 11/11
+  background junctions included: 4 (sim00005, sim00006, sim00033, sim00034)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 11, wrong 0, unphased 0
+  phase blocks: 10/10 oriented correctly, 0 undetermined
+========================================================================
+amplicon_1: main species = None
+  subgraph span 100.63 Mb: ecdna1 0.00 Mb, not in any ecDNA 100.63 Mb
+  ecdna1: segments >= 80% covered 0/17, junctions 0/11
+  background junctions included: 8 (sim00017, sim00018, sim00019, sim00022, sim00023, sim00024, sim00025, sim00026)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 0, wrong 0, unphased 0
+  phase blocks: 1/1 oriented correctly, 0 undetermined
+========================================================================
+amplicon_2: main species = None
+  subgraph span 123.94 Mb: ecdna1 0.00 Mb, not in any ecDNA 123.94 Mb
+  ecdna1: segments >= 80% covered 0/17, junctions 0/11
+  background junctions included: 7 (sim00013, sim00014, sim00015, sim00016, sim00059, sim00060, sim00061)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 0, wrong 0, unphased 0
+  phase blocks: 6/6 oriented correctly, 0 undetermined
+========================================================================
+amplicon_3: main species = None
+  subgraph span 91.74 Mb: ecdna1 0.00 Mb, not in any ecDNA 91.74 Mb
+  ecdna1: segments >= 80% covered 0/17, junctions 0/11
+  background junctions included: 7 (sim00039, sim00040, sim00041, sim00042, sim00044, sim00045, sim00046)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 0, wrong 0, unphased 0
+========================================================================
+amplicon_4: main species = None
+  subgraph span 78.15 Mb: ecdna1 0.00 Mb, not in any ecDNA 78.15 Mb
+  ecdna1: segments >= 80% covered 0/17, junctions 0/11
+  background junctions included: 3 (sim00036, sim00037, sim00038)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 0, wrong 0, unphased 0
+========================================================================
+amplicon_5: main species = None
+  subgraph span 82.03 Mb: ecdna1 0.00 Mb, not in any ecDNA 82.03 Mb
+  ecdna1: segments >= 80% covered 0/17, junctions 0/11
+  background junctions included: 2 (sim00048, sim00064)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 0, wrong 0, unphased 0
+========================================================================
+amplicon_6: main species = ecdna1
+  subgraph span 149.51 Mb: ecdna1 0.30 Mb, not in any ecDNA 149.21 Mb
+  ecdna1: segments >= 80% covered 4/17, junctions 2/11
+    missing/partial chr6:3131000-3162000 (0%)
+    missing/partial chr6:3162000-3250000 (0%)
+    missing/partial chr6:3250000-3319000 (0%)
+    missing/partial chr6:3319000-3388000 (0%)
+    missing/partial chr6:3388000-3429000 (0%)
+    missing/partial chr6:3429000-3454000 (0%)
+    missing/partial chr6:3454000-3792000 (0%)
+    missing/partial chr6:74338000-74340000 (0%)
+    missing/partial chr6:74340000-74362000 (0%)
+    missing/partial chr6:74362000-74605000 (0%)
+    missing/partial chr6:88983000-88986000 (0%)
+    missing/partial chr6:88986000-89197000 (0%)
+    missing/partial chr7:99904000-99915000 (0%)
+    missing junction sim00007 chr3:161747000- -> chr6:3318999+ (#NOV 129)
+    missing junction sim00008 chr3:161747000- -> chr7:99914999+ (#NOV 106)
+    missing junction sim00011 chr3:161997999+ -> chr6:3162000- (#NOV 111)
+    missing junction sim00012 chr3:162047999+ -> chr6:3131000- (#NOV 104)
+    missing junction sim00028 chr6:3428999+ -> chr6:74361999+ (#NOV 103)
+    missing junction sim00029 chr6:3429000- -> chr6:74362000- (#NOV 114)
+    missing junction sim00030 chr6:3791999+ -> chr6:74338000- (#NOV 143)
+    missing junction sim00031 chr6:74604999+ -> chr6:88983000- (#NOV 133)
+    missing junction sim00032 chr6:89196999+ -> chr7:99904000- (#NOV 133)
+  background junctions included: 2 (sim00005, sim00006)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 2, wrong 0, unphased 0
+  phase blocks: 5/5 oriented correctly, 0 undetermined
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder amplicon_0: segments 17/17, junctions 11/11
+  overall: PASS

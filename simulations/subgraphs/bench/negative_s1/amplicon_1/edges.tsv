@@ -1,0 +1,11 @@
+NODE_1	NODE_2	EDGE_TYPE	WEIGHT	CHROM_1	POS_1	CHROM_2	POS_2	AID	ORIENT_1	ORIENT_2	n_snps	A_count	B_count	BAF	BAF_lo	BAF_hi	depth_A	depth_B	BAF_observed	n_blocks	NOV_A	NOV_B	NOV_U	phased_frac	frac_B	BAF_end1	n_snps_end1	BAF_end2	n_snps_end2	hap_end1	hap_end2	expected_hap	seg_hap	phase_status	junction_hap	allele_consistent	used_for_phase_orient
+chr19:5937999+_+	chr19:5937999+_-	extremity	26.0	chr19	5937999	chr19	5938000																														
+chr19:11441000-_+	chr19:11441000-_-	extremity	31.0	chr19	11441000	chr19	11441001																														
+imputed_ext_chr19_1_+	imputed_ext_chr19_1_-	extremity	0.0	chr19	10000	chr19	10001																														
+imputed_ext_chr19_2_+	imputed_ext_chr19_2_-	extremity	0.0	chr19	360000	chr19	360001																														
+imputed_ext_chr19_1_-	imputed_ext_chr19_2_+	reference	35.44072723933629	chr19	10001	chr19	360000				207.0	3662.0	3663.0	0.5000682593856656	0.48861989237054254	0.5115165724704233	17.71794445739925	17.722782781937042	0.5000682593856656	1.0													AB	observed			
+imputed_ext_chr19_2_-	chr19:5937999+_+	reference	27.578987818379556	chr19	360001	chr19	5937999				3629.0	50281.0	49817.0	0.4976822713740534	0.4945849513415573	0.5007797254373418	13.853414518731068	13.725573299648488	0.4976822713740534	6.0													unknown	observed			
+chr19:5937999+_-	chr19:11441000-_+	reference	21.354695001201353	chr19	5938000	chr19	11441000				3446.0	30037.0	43187.0	0.589792964055501	0.5862268264065937	0.5933520034157067	8.759846139941617	12.594848861259736	0.589792964055501	7.0													unknown	observed			
+chr19_START_None	imputed_ext_chr19_1_+	reference	0.0	chr19	0	chr19	10000				0.0	0.0	0.0							1.0													unknown	oriented			
+chr19:5937999+_+	chr19:11441000-_-	variant	8.0	chr19	5937999	chr19	11441001	sim00062	+	-											8.0	0.0	0.0	1.0	0.0	0.5203938115330521	33.0	0.5558510638297872	32.0	AB	AB	ambiguous			A		False
+imputed_ext_chr19_2_+	imputed_ext_chr19_1_-	imputed_variant	35.44072723933629	chr19	360000	chr19	10001	imputed_adj_intra_chr19_1	+	-																0.4782608695652174	32.0	0.5115995115995116	24.0	AB	AB	ambiguous			imputed		False

@@ -1,0 +1,56 @@
+target_chromosomes: chr19, chr4
+Final Trimmed Nodes: 43 / 50
+Final Trimmed Edges: 61 / 69
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 43
+Chromosomes Present (2): chr19, chr4
+
+Nodes per Chromosome:
+#CHR
+chr4     31
+chr19    12
+
+Total Edges: 61
+
+Edge Types:
+EDGE_TYPE
+extremity          21
+reference          20
+imputed_variant    14
+variant             6
+
+Inter-chromosomal SVs: 2
+
+Total Genomic Length (Reference Edges): 114.10 Megabases
+
+Candidate regions:
+  chr4:0-35001
+  chr4:29957000-30015001
+  chr4:33585000-33635001
+  chr4:34955000-35785001
+  chr4:36915000-36965001
+  chr4:38435000-39395000
+  chr4:72687001-73177000
+  chr4:82572999-82622999
+  chr4:86032999-86082999
+  chr4:93152001-93202001
+  chr19:31063999-31114001
+  chr19:36534001-36584001
+  chr19:41828999-41879001
+  chr19:51984999-52034999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr4:0: 1/0 -> as observed
+    chr4:29: 1/0 -> as observed
+    chr4:30: 1/0 -> as observed
+    chr4:39: 1/0 -> as observed
+    chr4:82: 0/1 -> FLIPPED
+    chr4:86: 1/0 -> as observed
+    chr4:93: 1/0 -> as observed
+  segment haplotype calls (reference edges): unknown=16, A=2
+  junction read labels: A=5, B=1
+  expected from flanking BAF: ambiguous=3, A=2, unknown=1
+  consistent: 2 (0 not used to orient blocks), inconsistent: 0

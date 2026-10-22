@@ -1,0 +1,38 @@
+target_chromosomes: chr14
+Final Trimmed Nodes: 12 / 18
+Final Trimmed Edges: 15 / 22
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 12
+Chromosomes Present (1): chr14
+
+Nodes per Chromosome:
+#CHR
+chr14    12
+
+Total Edges: 15
+
+Edge Types:
+EDGE_TYPE
+extremity          6
+reference          5
+imputed_variant    3
+variant            1
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 37.55 Megabases
+
+Candidate regions:
+  chr14:65289001-65339001
+  chr14:66879000-66929000
+  chr14:69238999-69288999
+  chr14:79126001-79176001
+  chr14:102449001-102889000
+==================================================
+Allele annotation:
+  segment haplotype calls (reference edges): unknown=4, AB=1
+  junction read labels: A=1
+  expected from flanking BAF: ambiguous=1
+  consistent: 0 (0 not used to orient blocks), inconsistent: 0

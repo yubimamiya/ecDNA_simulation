@@ -1,0 +1,10 @@
+NODE_1	NODE_2	EDGE_TYPE	WEIGHT	CHROM_1	POS_1	CHROM_2	POS_2	AID	ORIENT_1	ORIENT_2	n_snps	A_count	B_count	BAF	BAF_lo	BAF_hi	depth_A	depth_B	BAF_observed	n_blocks	NOV_A	NOV_B	NOV_U	phased_frac	frac_B	BAF_end1	n_snps_end1	BAF_end2	n_snps_end2	hap_end1	hap_end2	expected_hap	seg_hap	phase_status	junction_hap	allele_consistent	used_for_phase_orient
+chr13:66203000-_+	chr13:66203000-_-	extremity	26.0	chr13	66203000	chr13	66203001																														
+chr13:114353999+_+	chr13:114353999+_-	extremity	0.0	chr13	114353999	chr13	114354000																														
+imputed_ext_chr13_1_+	imputed_ext_chr13_1_-	extremity	0.0	chr13	113332000	chr13	113332001																														
+imputed_ext_chr13_2_+	imputed_ext_chr13_2_-	extremity	0.0	chr13	113682000	chr13	113682001																														
+imputed_ext_chr13_1_-	imputed_ext_chr13_2_+	reference	43.15454933166504	chr13	113332001	chr13	113682000				212.0	3626.0	4972.0	0.5782740172133054	0.5678107837652142	0.5886845625369228	18.19939472861333	24.955154603051707	0.5782740172133054	1.0													AB	observed			
+imputed_ext_chr13_2_-	chr13:114353999+_+	reference	33.39505189026104	chr13	113682001	chr13	114353999				452.0	6403.0	8453.0	0.5689956919763058	0.5610196050882955	0.5769448977568492	14.393411231377318	19.00164065888372	0.5689956919763058	2.0													unknown	observed			
+chr13:114353999+_-	chr13_END_None	reference	0.0	chr13	114354000	chr13	114354000																										no_span				
+chr13:66203000-_-	chr13:114353999+_+	variant	8.0	chr13	66203001	chr13	114353999	sim00044	-	+											0.0	8.0	0.0	1.0	1.0	0.6148409893992933	33.0	0.5782038345105953	34.0	AB	AB	ambiguous			B		False
+imputed_ext_chr13_2_+	imputed_ext_chr13_1_-	imputed_variant	43.15454933166504	chr13	113682000	chr13	113332001	imputed_adj_intra_chr13_1	+	-																0.5609195402298851	31.0	0.5555555555555556	28.0	AB	AB	ambiguous			imputed		False

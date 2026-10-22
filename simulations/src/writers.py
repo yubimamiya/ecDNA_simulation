@@ -38,7 +38,7 @@ from genome import cn_per_bin, novel_multiset
 
 log = logging.getLogger(__name__)
 
-ECSIM_SRC = Path(__file__).resolve().parents[3] / "third_party" / "ecSimulator" / "src"
+ECSIM_SRC = Path(__file__).resolve().parents[2] / "third_party" / "ecSimulator" / "src"
 
 
 @dataclass

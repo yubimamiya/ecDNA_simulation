@@ -1,0 +1,49 @@
+target_chromosomes: chr5
+Final Trimmed Nodes: 35 / 54
+Final Trimmed Edges: 41 / 68
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 35
+Chromosomes Present (1): chr5
+
+Nodes per Chromosome:
+#CHR
+chr5    35
+
+Total Edges: 41
+
+Edge Types:
+EDGE_TYPE
+extremity          16
+reference          14
+variant             7
+imputed_variant     4
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 60.14 Megabases
+
+Candidate regions:
+  chr5:23383001-23433001
+  chr5:24701999-24751999
+  chr5:25976999-26026999
+  chr5:38519001-38569001
+  chr5:53923999-53973999
+  chr5:69308001-69358001
+  chr5:90509999-90559999
+  chr5:92531001-92581001
+  chr5:94120001-94780000
+  chr5:102358001-102408001
+  chr5:103640001-103690001
+  chr5:104730000-104780000
+  chr5:117654999-118705001
+  chr5:181502999-181552999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr5:25: 0/1 -> FLIPPED
+  segment haplotype calls (reference edges): unknown=10, AB=3
+  junction read labels: A=3, B=2, unphased=2
+  expected from flanking BAF: ambiguous=6, unknown=1
+  consistent: 0 (0 not used to orient blocks), inconsistent: 0

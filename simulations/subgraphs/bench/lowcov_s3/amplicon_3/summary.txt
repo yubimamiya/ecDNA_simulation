@@ -1,0 +1,39 @@
+target_chromosomes: chr12
+Final Trimmed Nodes: 21 / 22
+Final Trimmed Edges: 27 / 28
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 21
+Chromosomes Present (1): chr12
+
+Nodes per Chromosome:
+#CHR
+chr12    21
+
+Total Edges: 27
+
+Edge Types:
+EDGE_TYPE
+extremity          10
+reference          10
+imputed_variant     5
+variant             2
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 126.81 Megabases
+
+Candidate regions:
+  chr12:6432999-6482999
+  chr12:8732001-8782001
+  chr12:12286001-13715000
+  chr12:17082999-17132999
+  chr12:115282001-115402000
+  chr12:133192001-133290000
+==================================================
+Allele annotation:
+  segment haplotype calls (reference edges): unknown=6, AB=3
+  junction read labels: A=2
+  expected from flanking BAF: ambiguous=2
+  consistent: 0 (0 not used to orient blocks), inconsistent: 0

@@ -1,0 +1,41 @@
+target_chromosomes: chr4
+Final Trimmed Nodes: 28 / 36
+Final Trimmed Edges: 39 / 50
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 28
+Chromosomes Present (1): chr4
+
+Nodes per Chromosome:
+#CHR
+chr4    28
+
+Total Edges: 39
+
+Edge Types:
+EDGE_TYPE
+extremity          14
+reference          12
+imputed_variant    11
+variant             2
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 97.90 Megabases
+
+Candidate regions:
+  chr4:54077001-54397000
+  chr4:100536999-100586999
+  chr4:114726001-114776001
+  chr4:116687001-117557000
+  chr4:141365001-141415001
+  chr4:149547001-149627001
+  chr4:151177000-151627000
+  chr4:187907001-188357000
+==================================================
+Allele annotation:
+  segment haplotype calls (reference edges): unknown=9, AB=3
+  junction read labels: A=2
+  expected from flanking BAF: ambiguous=2
+  consistent: 0 (0 not used to orient blocks), inconsistent: 0

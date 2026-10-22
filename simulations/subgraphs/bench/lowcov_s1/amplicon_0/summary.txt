@@ -1,0 +1,44 @@
+target_chromosomes: chr11, chr18
+Final Trimmed Nodes: 32 / 42
+Final Trimmed Edges: 39 / 52
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 32
+Chromosomes Present (2): chr11, chr18
+
+Nodes per Chromosome:
+#CHR
+chr11    18
+chr18    14
+
+Total Edges: 39
+
+Edge Types:
+EDGE_TYPE
+extremity          15
+reference          14
+imputed_variant     6
+variant             4
+
+Inter-chromosomal SVs: 1
+
+Total Genomic Length (Reference Edges): 115.82 Megabases
+
+Candidate regions:
+  chr18:0-35001
+  chr18:4885001-5285000
+  chr18:73747999-73797999
+  chr18:78972001-79022001
+  chr18:80337000-80387001
+  chr11:27166999-27216999
+  chr11:38938999-38989001
+  chr11:64935001-66033000
+  chr11:75884999-75934999
+  chr11:130553001-131183000
+==================================================
+Allele annotation:
+  segment haplotype calls (reference edges): unknown=13
+  junction read labels: B=3, A=1
+  expected from flanking BAF: unknown=3, ambiguous=1
+  consistent: 0 (0 not used to orient blocks), inconsistent: 0

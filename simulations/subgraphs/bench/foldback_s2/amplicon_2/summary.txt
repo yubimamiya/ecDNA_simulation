@@ -1,0 +1,12 @@
+target_chromosomes: chr13
+Final Trimmed Nodes: 0 / 14
+Final Trimmed Edges: 0 / 16
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 0
+Chromosomes Present (0): 
+
+Candidate regions:
+==================================================
+Allele annotation:

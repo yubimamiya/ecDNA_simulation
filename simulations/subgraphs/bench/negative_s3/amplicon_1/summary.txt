@@ -1,0 +1,50 @@
+target_chromosomes: chr2, chr8
+Final Trimmed Nodes: 63 / 92
+Final Trimmed Edges: 89 / 130
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 63
+Chromosomes Present (2): chr2, chr8
+
+Nodes per Chromosome:
+#CHR
+chr8    40
+chr2    23
+
+Total Edges: 89
+
+Edge Types:
+EDGE_TYPE
+extremity          30
+imputed_variant    27
+reference          25
+variant             7
+
+Inter-chromosomal SVs: 1
+
+Total Genomic Length (Reference Edges): 55.50 Megabases
+
+Candidate regions:
+  chr8:50030001-50600000
+  chr8:52120001-52170001
+  chr8:54040000-54090000
+  chr8:70897001-72750001
+  chr8:74590000-75360001
+  chr8:80850000-80900000
+  chr8:83971999-84021999
+  chr8:99640001-99752001
+  chr8:100820000-100870000
+  chr8:109117999-109167999
+  chr2:55985001-56035001
+  chr2:58015000-58668999
+  chr2:68495001-69235000
+  chr2:72965001-73615000
+  chr2:181148001-181198001
+  chr2:186717999-186767999
+==================================================
+Allele annotation:
+  segment haplotype calls (reference edges): unknown=17, AB=7
+  junction read labels: unphased=4, B=2, A=1
+  expected from flanking BAF: ambiguous=6, unknown=1
+  consistent: 0 (0 not used to orient blocks), inconsistent: 0

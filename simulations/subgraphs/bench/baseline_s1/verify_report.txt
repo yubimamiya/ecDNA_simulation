@@ -1,0 +1,39 @@
+========================================================================
+TRUTH
+  ecdna1: 3 segments, 1.85 Mb on chr14, chr6, chr7; 3 junctions (#NOV 115-154); haplotype B
+  background junctions: 57 (#NOV max 17)
+========================================================================
+amplicon_0: main species = None
+  subgraph span 171.31 Mb: ecdna1 0.00 Mb, not in any ecDNA 171.31 Mb
+  ecdna1: segments >= 80% covered 0/3, junctions 0/3
+  background junctions included: 5 (sim00041, sim00042, sim00043, sim00056, sim00057)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 0, wrong 0, unphased 0
+========================================================================
+amplicon_1: main species = None
+  subgraph span 53.71 Mb: ecdna1 0.00 Mb, not in any ecDNA 53.71 Mb
+  ecdna1: segments >= 80% covered 0/3, junctions 0/3
+  background junctions included: 4 (sim00030, sim00031, sim00032, sim00033)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 0, wrong 0, unphased 0
+========================================================================
+amplicon_2: main species = ecdna1
+  subgraph span 60.47 Mb: ecdna1 1.85 Mb, not in any ecDNA 58.62 Mb
+  ecdna1: segments >= 80% covered 3/3, junctions 3/3
+  background junctions included: 1 (sim00026)
+  allele: segment calls correct 14, wrong 0, unknown 1; junction labels correct 3, wrong 0, unphased 0
+  phase blocks: 4/4 oriented correctly, 0 undetermined
+========================================================================
+amplicon_3: main species = None
+  subgraph span 6.75 Mb: ecdna1 0.00 Mb, not in any ecDNA 6.75 Mb
+  ecdna1: segments >= 80% covered 0/3, junctions 0/3
+  background junctions included: 1 (sim00018)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 0, wrong 0, unphased 0
+========================================================================
+amplicon_4: main species = None
+  subgraph span 59.02 Mb: ecdna1 0.00 Mb, not in any ecDNA 59.02 Mb
+  ecdna1: segments >= 80% covered 0/3, junctions 0/3
+  background junctions included: 2 (sim00006, sim00009)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 0, wrong 0, unphased 0
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder amplicon_2: segments 3/3, junctions 3/3
+  overall: PASS

@@ -1,0 +1,10 @@
+NODE_1	NODE_2	EDGE_TYPE	WEIGHT	CHROM_1	POS_1	CHROM_2	POS_2	AID	ORIENT_1	ORIENT_2	n_snps	A_count	B_count	BAF	BAF_lo	BAF_hi	depth_A	depth_B	BAF_observed	n_blocks	NOV_A	NOV_B	NOV_U	phased_frac	frac_B	BAF_end1	n_snps_end1	BAF_end2	n_snps_end2	hap_end1	hap_end2	expected_hap	seg_hap	phase_status	junction_hap	allele_consistent	used_for_phase_orient
+chr8:68793999+_+	chr8:68793999+_-	extremity	12.0	chr8	68793999	chr8	68794000																														
+chr8:68794000-_+	chr8:68794000-_-	extremity	13.0	chr8	68794000	chr8	68794001																														
+chr8:72522999+_+	chr8:72522999+_-	extremity	14.0	chr8	72522999	chr8	72523000																														
+chr8:72523000-_+	chr8:72523000-_-	extremity	9.0	chr8	72523000	chr8	72523001																														
+chr8:68793999+_-	chr8:68794000-_+	reference	11.999279022216797	chr8	68794000	chr8	68794000																										no_span				
+chr8:68794000-_-	chr8:72522999+_+	reference	7.527622550056581	chr8	68794001	chr8	72522999				2330.0	8795.0	8675.0	0.49656554092730393	0.48915247300037223	0.5039797467426843	3.7896645865911633	3.737957963465417	0.49656554092730393	5.0													unknown	observed			
+chr8:72522999+_-	chr8:72523000-_+	reference	1.4999098777770996	chr8	72523000	chr8	72523000																										no_span				
+chr8:68793999+_+	chr8:72522999+_+	variant	14.0	chr8	68793999	chr8	72522999	sim00030	+	+											14.0	0.0	0.0	1.0	0.0	0.5075987841945289	33.0	0.4842105263157895	34.0	AB	AB	ambiguous			A		False
+chr8:68794000-_-	chr8:72523000-_-	variant	11.0	chr8	68794001	chr8	72523001	sim00031	-	-											11.0	0.0	0.0	1.0	0.0	0.5515873015873016	28.0	0.5308641975308642	30.0	AB	AB	ambiguous			A		False

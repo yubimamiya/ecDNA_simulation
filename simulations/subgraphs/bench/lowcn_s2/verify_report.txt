@@ -1,0 +1,27 @@
+========================================================================
+TRUTH
+  ecdna1: 4 segments, 2.00 Mb on chr1, chr14, chr21, chr5; 4 junctions (#NOV 20-41); haplotype B
+  background junctions: 48 (#NOV max 25)
+========================================================================
+amplicon_0: main species = ecdna1
+  subgraph span 200.09 Mb: ecdna1 2.00 Mb, not in any ecDNA 198.10 Mb
+  ecdna1: segments >= 80% covered 4/4, junctions 4/4
+  background junctions included: 1 (sim00001)
+  allele: segment calls correct 6, wrong 0, unknown 2; junction labels correct 4, wrong 0, unphased 0
+  phase blocks: 6/6 oriented correctly, 0 undetermined
+========================================================================
+amplicon_1: main species = None
+  subgraph span 13.86 Mb: ecdna1 0.00 Mb, not in any ecDNA 13.86 Mb
+  ecdna1: segments >= 80% covered 0/4, junctions 0/4
+  background junctions included: 3 (sim00022, sim00023, sim00024)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 0, wrong 0, unphased 0
+========================================================================
+amplicon_2: main species = None
+  subgraph span 118.32 Mb: ecdna1 0.00 Mb, not in any ecDNA 118.32 Mb
+  ecdna1: segments >= 80% covered 0/4, junctions 0/4
+  background junctions included: 3 (sim00005, sim00006, sim00007)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 0, wrong 0, unphased 0
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder amplicon_0: segments 4/4, junctions 4/4
+  overall: PASS

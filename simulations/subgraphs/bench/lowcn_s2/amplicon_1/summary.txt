@@ -1,0 +1,39 @@
+target_chromosomes: chr6
+Final Trimmed Nodes: 36 / 46
+Final Trimmed Edges: 54 / 66
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 36
+Chromosomes Present (1): chr6
+
+Nodes per Chromosome:
+#CHR
+chr6    36
+
+Total Edges: 54
+
+Edge Types:
+EDGE_TYPE
+extremity          18
+reference          17
+imputed_variant    16
+variant             3
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 13.85 Megabases
+
+Candidate regions:
+  chr6:16736999-18245000
+  chr6:19555001-19605001
+  chr6:21545000-22555000
+  chr6:25775999-26075001
+  chr6:28105000-28845000
+  chr6:29905001-30641999
+==================================================
+Allele annotation:
+  segment haplotype calls (reference edges): unknown=11, AB=4
+  junction read labels: B=3
+  expected from flanking BAF: ambiguous=3
+  consistent: 0 (0 not used to orient blocks), inconsistent: 0

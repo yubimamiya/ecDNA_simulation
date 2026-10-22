@@ -1,0 +1,10 @@
+NODE_1	NODE_2	EDGE_TYPE	WEIGHT	CHROM_1	POS_1	CHROM_2	POS_2	AID	ORIENT_1	ORIENT_2	n_snps	A_count	B_count	BAF	BAF_lo	BAF_hi	depth_A	depth_B	BAF_observed	n_blocks	NOV_A	NOV_B	NOV_U	phased_frac	frac_B	BAF_end1	n_snps_end1	BAF_end2	n_snps_end2	hap_end1	hap_end2	expected_hap	seg_hap	phase_status	junction_hap	allele_consistent	used_for_phase_orient
+chr4:141183000-_+	chr4:141183000-_-	extremity	24.0	chr4	141183000	chr4	141183001																														
+chr4:147668999+_+	chr4:147668999+_-	extremity	25.0	chr4	147668999	chr4	147669000																														
+imputed_ext_chr4_1_+	imputed_ext_chr4_1_-	extremity	0.0	chr4	140892000	chr4	140892001																														
+imputed_ext_chr4_2_+	imputed_ext_chr4_2_-	extremity	0.0	chr4	141412000	chr4	141412001																														
+imputed_ext_chr4_1_-	chr4:141183000-_+	reference	36.3478155930837	chr4	140892001	chr4	141183000				181.0	3181.0	3286.0	0.508118138240297	0.49593223786054247	0.5202967738900691	17.878831204824376	18.468984388259326	0.508118138240297	2.0													unknown	observed			
+chr4:141183000-_-	imputed_ext_chr4_2_+	reference	39.25851018739784	chr4	141183001	chr4	141412000				147.0	2343.0	3328.0	0.5868453535531652	0.5739882064130508	0.5996138795887827	16.219835896503813	23.038674290894026	0.5868453535531652	1.0													AB	observed			
+imputed_ext_chr4_2_-	chr4:147668999+_+	reference	33.35023219760614	chr4	141412001	chr4	147668999				3930.0	65050.0	65673.0	0.5023829012492064	0.4996724500476238	0.5050932469336298	16.595645788838073	16.754586408768066	0.5023829012492064	7.0													unknown	observed			
+chr4:141183000-_-	chr4:147668999+_+	variant	6.0	chr4	141183001	chr4	147668999	sim00022	-	+											0.0	6.0	0.0	1.0	1.0	0.5715427657873701	28.0	0.5482993197278911	28.0	AB	AB	ambiguous			B		False
+imputed_ext_chr4_2_+	imputed_ext_chr4_1_-	imputed_variant	37.526590882814844	chr4	141412000	chr4	140892001	imputed_adj_intra_chr4_1	+	-																0.6006389776357828	39.0	0.5380059230009872	28.0	AB	AB	ambiguous			imputed		False

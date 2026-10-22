@@ -1,0 +1,47 @@
+NODE_1	NODE_2	EDGE_TYPE	WEIGHT	CHROM_1	POS_1	CHROM_2	POS_2	AID	ORIENT_1	ORIENT_2	n_snps	A_count	B_count	BAF	BAF_lo	BAF_hi	depth_A	depth_B	BAF_observed	n_blocks	NOV_A	NOV_B	NOV_U	phased_frac	frac_B	BAF_end1	n_snps_end1	BAF_end2	n_snps_end2	hap_end1	hap_end2	expected_hap	seg_hap	phase_status	junction_hap	allele_consistent	used_for_phase_orient
+chr7:31708999+_+	chr7:31708999+_-	extremity	12.0	chr7	31708999	chr7	31709000																														
+chr7:45069000-_+	chr7:45069000-_-	extremity	5.0	chr7	45069000	chr7	45069001																														
+chr7:53259000-_+	chr7:53259000-_-	extremity	11.0	chr7	53259000	chr7	53259001																														
+chr7:88521000-_+	chr7:88521000-_-	extremity	8.0	chr7	88521000	chr7	88521001																														
+chr7:109279999+_+	chr7:109279999+_-	extremity	14.0	chr7	109279999	chr7	109280000																														
+imputed_ext_chr7_1_+	imputed_ext_chr7_1_-	extremity	0.0	chr7	54510000	chr7	54510001																														
+imputed_ext_chr7_2_+	imputed_ext_chr7_2_-	extremity	0.0	chr7	55370000	chr7	55370001																														
+imputed_ext_chr7_3_+	imputed_ext_chr7_3_-	extremity	0.0	chr7	56430000	chr7	56430001																														
+imputed_ext_chr7_4_+	imputed_ext_chr7_4_-	extremity	0.0	chr7	57270000	chr7	57270001																														
+imputed_ext_chr7_5_+	imputed_ext_chr7_5_-	extremity	0.0	chr7	62040000	chr7	62040001																														
+imputed_ext_chr7_6_+	imputed_ext_chr7_6_-	extremity	0.0	chr7	62880000	chr7	62880001																														
+imputed_ext_chr7_7_+	imputed_ext_chr7_7_-	extremity	0.0	chr7	63100000	chr7	63100001																														
+imputed_ext_chr7_8_+	imputed_ext_chr7_8_-	extremity	0.0	chr7	64680000	chr7	64680001																														
+imputed_ext_chr7_9_+	imputed_ext_chr7_9_-	extremity	0.0	chr7	65300000	chr7	65300001																														
+imputed_ext_chr7_10_+	imputed_ext_chr7_10_-	extremity	0.0	chr7	67320000	chr7	67320001																														
+chr7:45069000-_-	chr7:53259000-_+	reference	30.6457192921057	chr7	45069001	chr7	53259000				5206.0	79422.0	79565.0	0.5004497223043394	0.4979919861802003	0.5029074420545515	15.309077582554666	15.336641709551033	0.5004497223043394	9.0													unknown	observed			
+chr7:53259000-_-	imputed_ext_chr7_1_+	reference	41.342753457266184	chr7	53259001	chr7	54510000				768.0	16618.0	14274.0	0.4620613751132979	0.4565055756527918	0.46762428322569466	22.23986394383172	19.102889513434466	0.4620613751132979	2.0													unknown	observed			
+imputed_ext_chr7_1_-	imputed_ext_chr7_2_+	reference	51.93873889612598	chr7	54510001	chr7	55370000				573.0	14485.0	15772.0	0.5212678057970056	0.515637246846773	0.5268942961186862	24.864746435878804	27.07399246024718	0.5212678057970056	2.0													unknown	observed			
+imputed_ext_chr7_2_-	imputed_ext_chr7_3_+	reference	44.44544201706941	chr7	55370001	chr7	56430000				697.0	20109.0	11153.0	0.3567590045422558	0.351462222481157	0.3620823083614952	28.58913036661918	15.856311650450232	0.3567590045422558	2.0													unknown	observed			
+imputed_ext_chr7_3_-	imputed_ext_chr7_4_+	reference	38.176277120908104	chr7	56430001	chr7	57270000				540.0	11384.0	9040.0	0.4426165295730513	0.43581315712895097	0.44943616446863144	21.27882582963268	16.897451291275424	0.4426165295730513	2.0													unknown	observed			
+imputed_ext_chr7_4_-	imputed_ext_chr7_5_+	reference	43.731414324172	chr7	57270001	chr7	62040000				884.0	19026.0	19962.0	0.5120036934441367	0.5070412914901454	0.5169643132641191	21.340768670660115	22.390645653511886	0.5120036934441367	6.0													unknown	observed			
+imputed_ext_chr7_5_-	imputed_ext_chr7_6_+	reference	53.30036798204694	chr7	62040001	chr7	62880000				524.0	10153.0	18004.0	0.6394147103739745	0.6337920656313617	0.6450086954276808	19.219328625980136	34.08103935606681	0.6394147103739745	1.0													AB	observed			
+imputed_ext_chr7_6_-	imputed_ext_chr7_7_+	reference	45.40636205239729	chr7	62880001	chr7	63100000				136.0	2182.0	3953.0	0.6443357783211084	0.6322910486371833	0.656244357816771	16.14941841863584	29.256943633761452	0.6443357783211084	2.0													unknown	observed			
+imputed_ext_chr7_7_-	imputed_ext_chr7_8_+	reference	41.10512458402899	chr7	63100001	chr7	64680000				989.0	19214.0	21018.0	0.522419964207596	0.5175376504837994	0.5272990522589343	19.630986870091792	21.4741377139372	0.522419964207596	2.0													unknown	observed			
+imputed_ext_chr7_8_-	imputed_ext_chr7_9_+	reference	35.51399475682165	chr7	64680001	chr7	65300000				373.0	8268.0	4861.0	0.37024906695102444	0.3620187106950597	0.37853662364540036	22.36497133440486	13.149023422416791	0.37024906695102444	2.0													unknown	observed			
+imputed_ext_chr7_10_-	chr7:88521000-_+	reference	26.463756194827354	chr7	67320001	chr7	88521000				13203.0	175649.0	174101.0	0.4977869907076483	0.49612996717124785	0.49944405087075944	13.290442635783359	13.173313559043995	0.5081572551822731	22.0													unknown	observed			
+chr7:88521000-_-	chr7:109279999+_+	reference	30.303092206190545	chr7	88521001	chr7	109279999				13148.0	249871.0	149963.0	0.37506315120775124	0.37356341314116387	0.3765646980448967	18.93751895199767	11.365573254192872	0.39354081944006764	22.0													unknown	observed			
+chr7:31708999+_+	chr7:45069000-_-	variant	10.0	chr7	31708999	chr7	45069001	sim00021	+	-											0.0	10.0	0.0	1.0	1.0	0.6476510067114094	28.0	0.4747634069400631	31.0	AB	AB	ambiguous			B		False
+chr7:53259000-_-	chr7:67115999+_+	variant	4.0	chr7	53259001	chr7	67115999	sim00022	-	+											4.0	0.0	0.0	1.0		0.3728506787330317	29.0	0.645211122554068	34.0	AB	AB	ambiguous			unphased		False
+chr7:88521000-_-	chr7:109279999+_+	variant	5.0	chr7	88521001	chr7	109279999	sim00023	-	+											5.0	0.0	0.0	1.0	0.0	0.1063321385902031	35.0	0.08262910798122065	32.0	A	A	A			A	True	True
+imputed_ext_chr7_1_+	chr7:53259000-_-	imputed_variant	41.52950413742065	chr7	54510000	chr7	53260001	imputed_adj_intra_chr7_1	+	-																0.611864406779661	32.0	0.37184115523465705	29.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr7_1_+	imputed_ext_chr7_1_-	imputed_variant	46.734121516773314	chr7	54510000	chr7	54510001	imputed_adj_inter_chr7_2	+	-																0.611864406779661	32.0	0.6740442655935613	32.0	AB	AB	ambiguous			imputed		False
+chr7:53259000-_-	chr7:53259000-_+	imputed_variant	20.764752068710326	chr7	53260001	chr7	53259000	imputed_adj_anchor_chr7_3	-	+																0.37184115523465705	29.0	0.5170532060027285	33.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr7_2_+	imputed_ext_chr7_1_-	imputed_variant	51.93873889612598	chr7	55370000	chr7	54510001	imputed_adj_intra_chr7_4	+	-																0.3597733711048159	33.0	0.6740442655935613	32.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr7_2_+	imputed_ext_chr7_2_-	imputed_variant	48.1920904565977	chr7	55370000	chr7	55370001	imputed_adj_inter_chr7_5	+	-																0.3597733711048159	33.0	0.3629191321499014	29.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr7_3_+	imputed_ext_chr7_2_-	imputed_variant	44.44544201706941	chr7	56430000	chr7	55370001	imputed_adj_intra_chr7_6	+	-																0.34465719579987647	37.0	0.3629191321499014	29.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr7_3_+	imputed_ext_chr7_4_-	imputed_variant	44.0884281706207	chr7	56430000	chr7	57270001	imputed_adj_inter_chr7_7	+	-																0.34465719579987647	37.0	0.630315500685871	29.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr7_5_+	imputed_ext_chr7_4_-	imputed_variant	43.731414324172	chr7	62040000	chr7	57270001	imputed_adj_intra_chr7_8	+	-																0.5918367346938775	26.0	0.630315500685871	29.0	unknown	AB	unknown			imputed		False
+imputed_ext_chr7_5_+	imputed_ext_chr7_5_-	imputed_variant	48.51589115310947	chr7	62040000	chr7	62040001	imputed_adj_inter_chr7_9	+	-																0.5918367346938775	26.0	0.6670918367346939	29.0	unknown	AB	unknown			imputed		False
+imputed_ext_chr7_6_+	imputed_ext_chr7_5_-	imputed_variant	53.30036798204694	chr7	62880000	chr7	62040001	imputed_adj_intra_chr7_10	+	-																0.6531365313653137	32.0	0.6670918367346939	29.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr7_6_+	imputed_ext_chr7_6_-	imputed_variant	49.35336501722212	chr7	62880000	chr7	62880001	imputed_adj_inter_chr7_11	+	-																0.6531365313653137	32.0	0.6448900388098319	33.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr7_7_+	imputed_ext_chr7_6_-	imputed_variant	45.40636205239729	chr7	63100000	chr7	62880001	imputed_adj_intra_chr7_12	+	-																0.631201044386423	35.0	0.6448900388098319	33.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr7_7_+	imputed_ext_chr7_7_-	imputed_variant	43.25574331821314	chr7	63100000	chr7	63100001	imputed_adj_inter_chr7_13	+	-																0.631201044386423	35.0	0.6630824372759857	31.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr7_8_+	imputed_ext_chr7_7_-	imputed_variant	41.10512458402899	chr7	64680000	chr7	63100001	imputed_adj_intra_chr7_14	+	-																0.3836363636363636	28.0	0.6630824372759857	31.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr7_8_+	imputed_ext_chr7_9_-	imputed_variant	42.57599117282878	chr7	64680000	chr7	65300001	imputed_adj_inter_chr7_15	+	-																0.3836363636363636	28.0	0.3596764156813939	33.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr7_10_+	imputed_ext_chr7_9_-	imputed_variant	44.04685776162856	chr7	67320000	chr7	65300001	imputed_adj_intra_chr7_16	+	-																0.4837164750957854	29.0	0.3596764156813939	33.0	AB	AB	ambiguous			imputed		False

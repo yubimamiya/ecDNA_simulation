@@ -1,0 +1,4 @@
+phase_block	votes_same	votes_flip	orientation
+chr6:70	1	0	1
+chr7:87	1	0	1
+chr7:88	0	1	-1

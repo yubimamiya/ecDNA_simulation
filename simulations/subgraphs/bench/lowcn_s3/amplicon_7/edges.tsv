@@ -1,0 +1,22 @@
+NODE_1	NODE_2	EDGE_TYPE	WEIGHT	CHROM_1	POS_1	CHROM_2	POS_2	AID	ORIENT_1	ORIENT_2	n_snps	A_count	B_count	BAF	BAF_lo	BAF_hi	depth_A	depth_B	BAF_observed	n_blocks	NOV_A	NOV_B	NOV_U	phased_frac	frac_B	BAF_end1	n_snps_end1	BAF_end2	n_snps_end2	hap_end1	hap_end2	expected_hap	seg_hap	phase_status	junction_hap	allele_consistent	used_for_phase_orient
+chr11:69217000-_+	chr11:69217000-_-	extremity	6.0	chr11	69217000	chr11	69217001																														
+imputed_ext_chr11_1_+	imputed_ext_chr11_1_-	extremity	0.0	chr11	97758000	chr11	97758001																														
+imputed_ext_chr11_2_+	imputed_ext_chr11_2_-	extremity	0.0	chr11	122518000	chr11	122518001																														
+imputed_ext_chr11_3_+	imputed_ext_chr11_3_-	extremity	0.0	chr11	135076000	chr11	135076001																														
+chr11:69217000-_-	imputed_ext_chr11_1_+	reference	31.08412146062233	chr11	69217001	chr11	97758000				17993.0	281197.0	282405.0	0.5010716782410283	0.4997663139344471	0.5023770315407102	15.508748553700336	15.575372906921995	0.5010716782410283	29.0													unknown	observed			
+imputed_ext_chr11_1_-	imputed_ext_chr11_2_+	reference	32.51278762135637	chr11	97758001	chr11	122518000				15688.0	254233.0	254889.0	0.5006442463692395	0.49927081510753274	0.5020176703060273	16.235447565299268	16.2773400560571	0.5006442463692395	26.0													unknown	observed			
+imputed_ext_chr11_2_-	imputed_ext_chr11_3_+	reference	29.995211754141344	chr11	122518001	chr11	135076000				8014.0	121170.0	120719.0	0.4990677542178437	0.49707522510063595	0.5010603056443468	15.025568786713357	14.969642967427989	0.4990677542178437	14.0													unknown	observed			
+imputed_ext_chr11_3_-	chr11_END_None	reference	0.0	chr11	135076001	chr11	135076000																										no_span				
+chr21:27560999+_+	chr21:27560999+_-	extremity	21.0	chr21	27560999	chr21	27561000																														
+chr21:43729999+_+	chr21:43729999+_-	extremity	15.0	chr21	43729999	chr21	43730000																														
+chr21:43730000-_+	chr21:43730000-_-	extremity	16.0	chr21	43730000	chr21	43730001																														
+chr21:27560999+_-	chr21:43729999+_+	reference	30.915014817010338	chr21	27561000	chr21	43729999				10204.0	157893.0	157995.0	0.5001614496277161	0.4984178361673532	0.501905060129544	15.452516190872124	15.462498626138213	0.5001614496277161	17.0													unknown	observed			
+chr21:43729999+_-	chr21:43730000-_+	reference	44.997296047210696	chr21	43730000	chr21	43730000																										no_span				
+chr11:69217000-_-	chr21:43729999+_+	variant	7.0	chr11	69217001	chr21	43729999	sim00041	-	+											7.0	0.0	0.0	1.0	0.0	0.5066991473812423	31.0	0.5164152617568767	36.0	AB	AB	ambiguous			A		False
+chr21:27560999+_+	chr21:43730000-_-	variant	5.0	chr21	27560999	chr21	43730001	sim00057	+	-											5.0	0.0	0.0	1.0	0.0	0.5131428571428571	33.0	0.4981549815498155	35.0	AB	AB	ambiguous			A		False
+imputed_ext_chr11_1_+	chr11:69217000-_-	imputed_variant	31.09080851126486	chr11	97758000	chr11	69218001	imputed_adj_intra_chr11_1	+	-																0.5227008149010477	32.0	0.5066991473812423	31.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr11_1_+	imputed_ext_chr11_1_-	imputed_variant	31.801798066310614	chr11	97758000	chr11	97758001	imputed_adj_inter_chr11_2	+	-																0.5227008149010477	32.0	0.5135678391959799	35.0	AB	AB	ambiguous			imputed		False
+chr11:69217000-_-	chr11:69217000-_+	imputed_variant	15.54540425563243	chr11	69218001	chr11	69217000	imputed_adj_anchor_chr11_3	-	+																0.5066991473812423	31.0	0.19174041297935104	32.0	AB	A	ambiguous			imputed		False
+imputed_ext_chr11_2_+	imputed_ext_chr11_1_-	imputed_variant	32.51278762135637	chr11	122518000	chr11	97758001	imputed_adj_intra_chr11_4	+	-																0.5068870523415978	33.0	0.5135678391959799	35.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr11_2_+	imputed_ext_chr11_2_-	imputed_variant	31.253999687748856	chr11	122518000	chr11	122518001	imputed_adj_inter_chr11_5	+	-																0.5068870523415978	33.0	0.5079197465681098	33.0	AB	AB	ambiguous			imputed		False
+imputed_ext_chr11_3_+	imputed_ext_chr11_2_-	imputed_variant	29.995211754141344	chr11	135076000	chr11	122518001	imputed_adj_intra_chr11_6	+	-																0.4981651376146789	35.0	0.5079197465681098	33.0	AB	AB	ambiguous			imputed		False

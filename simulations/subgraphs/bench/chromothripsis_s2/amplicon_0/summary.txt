@@ -1,0 +1,69 @@
+target_chromosomes: chr14, chr16, chr18, chr21, chr3, chr5, chr8
+Final Trimmed Nodes: 154 / 196
+Final Trimmed Edges: 271 / 321
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 154
+Chromosomes Present (7): chr14, chr16, chr18, chr21, chr3, chr5, chr8
+
+Nodes per Chromosome:
+#CHR
+chr8     38
+chr5     36
+chr3     20
+chr14    16
+chr16    16
+chr18    16
+chr21    12
+
+Total Edges: 271
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    105
+extremity           77
+reference           69
+variant             20
+
+Inter-chromosomal SVs: 11
+
+Total Genomic Length (Reference Edges): 189.38 Megabases
+
+Candidate regions:
+  chr5:17056999-17106999
+  chr5:24300001-24350001
+  chr5:42572999-42622999
+  chr5:45898001-45948001
+  chr5:62133999-62183999
+  chr5:66183001-66233001
+  chr5:129540001-129951999
+  chr5:151008001-151058001
+  chr5:159340999-159390999
+  chr8:22883999-22933999
+  chr8:30622001-30672001
+  chr8:79288000-79860000
+  chr8:122705001-122755001
+  chr8:133740001-133790001
+  chr8:136030000-137008999
+  chr21:39521001-39601000
+  chr3:41986000-42295000
+  chr3:78946001-78996001
+  chr3:81645001-81695001
+  chr3:83235000-83285000
+  chr3:94235999-94285999
+  chr16:47290001-47520000
+  chr14:69709001-69859000
+  chr18:78277001-78545999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr16:47: 0/3 -> FLIPPED
+    chr18:78: 2/0 -> as observed
+    chr3:42: 1/0 -> as observed
+    chr5:129: 0/3 -> FLIPPED
+    chr8:79: 2/0 -> as observed
+  segment haplotype calls (reference edges): unknown=26, AB=24, B=10, A=8
+  junction read labels: B=9, A=7, mixed=4
+  expected from flanking BAF: ambiguous=14, unknown=3, B=2, A=1
+  consistent: 3 (0 not used to orient blocks), inconsistent: 0

@@ -1,0 +1,48 @@
+target_chromosomes: chr15, chr9
+Final Trimmed Nodes: 49 / 52
+Final Trimmed Edges: 58 / 63
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 49
+Chromosomes Present (2): chr15, chr9
+
+Nodes per Chromosome:
+#CHR
+chr9     38
+chr15    11
+
+Total Edges: 58
+
+Edge Types:
+EDGE_TYPE
+extremity          23
+reference          22
+variant             9
+imputed_variant     4
+
+Inter-chromosomal SVs: 1
+
+Total Genomic Length (Reference Edges): 178.51 Megabases
+
+Candidate regions:
+  chr9:0-35001
+  chr9:5037999-5088001
+  chr9:27168999-27219001
+  chr9:48420999-48471001
+  chr9:56615001-57385000
+  chr9:63227001-63277001
+  chr9:70236999-70286999
+  chr9:82265001-82325000
+  chr9:115820999-115870999
+  chr9:129779999-129829999
+  chr15:19701001-19751001
+  chr15:25791001-25921000
+  chr15:60827999-60877999
+  chr15:101955999-102005999
+==================================================
+Allele annotation:
+  segment haplotype calls (reference edges): unknown=13, AB=3
+  junction read labels: A=4, B=3, unphased=2
+  expected from flanking BAF: ambiguous=9
+  consistent: 0 (0 not used to orient blocks), inconsistent: 0

@@ -60,3 +60,6 @@ simulations/runs/demo4_clone3_ecdna/**/.DS_Store
 
 # session exports
 notes/
+
+# Keep the GRCh38 reference files used by COLO320 in version control.
+!data/COLO320/COLO320DM_0911/GRCh38_reference/**

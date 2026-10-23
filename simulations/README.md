@@ -440,9 +440,14 @@ closes from the last step back to the first.
 <OUTDIR>/truth/rck/rck.adjgroups.tsv  gid aids extra, extra carries agt=M (molecule group)
 ```
 
-RCK coordinates are written by adding 1 to both bounds/endpoints from the simulator's
-0-based coordinates: `[start, end)` becomes `[start + 1, end + 1)` in `rck.scnt.tsv`,
-and each `coord1`/`coord2` in `rck.acnt.tsv` is incremented by 1.
+RCK files use 1-based, inclusive coordinates; the simulator's are 0-based, half-open.
+A segment `[start, end)` is written to `rck.scnt.tsv` as `start + 1`, `end` (the 1-based
+inclusive range `[start + 1, end]`, equivalently half-open `[start + 1, end + 1)`), so
+neighbouring segments satisfy `next.start == previous.end + 1`. Each `coord1` / `coord2` in
+`rck.acnt.tsv` is the 0-based breakpoint base plus 1: a `+` end then equals the `end` of the
+segment it closes and a `-` end the `start` of the segment it opens. Balanced
+rearrangements (inversions, translocations) that do not change copy number can fall inside
+an `rck.scnt.tsv` segment; RCK's preprocessing splits segments at adjacency positions.
 
 Each path from S9 is one RCK molecule adjacency group: the set of novel adjacencies a single
 long read spans, which must be realised in one clone. That is the direct analogue of our

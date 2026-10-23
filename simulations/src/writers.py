@@ -469,7 +469,9 @@ def _write_rck(
                 for index, hap in enumerate(haplotypes)
             )
             entries.append(f"'{cid}': {{{values}}}")
-        # YUBI: ADD CODE TO SHIFT START COORDINATE BY 1 FOR 1-BASED INDEXING FOR RCK FILES
+        # RCK segments are 1-based and inclusive. The grid is 0-based half-open, so bin range
+        # [bin_start[lo], bin_end[hi - 1]) becomes [bin_start[lo] + 1, bin_end[hi - 1]]: the
+        # start moves by one and the exclusive 0-based end is already the inclusive 1-based end.
         rows.append(
             {
                 "chr": grid.chroms[grid.bin_chrom[lo]],
@@ -501,7 +503,10 @@ def _write_rck(
                 for b in haplotypes
             )
             entries.append(f"'{cid}': {{{values}}}")
-        # YUBI: ADD CODE TO SHIFT COORDINATES BY 1 FOR 1-BASED INDEXING FOR RCK FILES
+        # RCK adjacency coordinates are 1-based base positions: the last base of the segment
+        # ending at a '+' extremity, the first base of the segment starting at a '-' one.
+        # adjacency.tsv START-1 / START-2 are those positions 0-based, so add 1; they then line
+        # up with rck.scnt.tsv segment ends ('+') and starts ('-').
         rows.append(
             {
                 "aid": row.AID,

@@ -66,10 +66,11 @@ This file covers the `yubi_dev` branch relative to `main`.
   - `sv_probs` inv 0.4 → 0.3, trans 0.4 → 0.3, fback 0.05 → 0.2;
   - `num_tumor_samples` 1 → 2;
   - `ecdna_clone_weights` null → `[1.0, 0.3, 0.0]`.
-- `simulations/src/writers.py`: `rck.acnt.tsv` adjacency coordinates are shifted by 1 for
-  RCK's 1-based coordinates. `simulations/README.md` documents the shift for both
-  `rck.scnt.tsv` and `rck.acnt.tsv`, but the `rck.scnt.tsv` shift is not implemented yet: a
-  TODO comment marks the place.
+- `simulations/src/writers.py`: RCK truth files use RCK's 1-based, inclusive coordinates.
+  `rck.acnt.tsv` adjacency coordinates are now shifted by 1, matching the `rck.scnt.tsv`
+  segments (`start + 1`, `end`), so a `+` end equals the end of the segment it closes and a
+  `-` end the start of the segment it opens. The convention is documented in the code and in
+  `simulations/README.md`.
 - `.gitignore` and `simulations/.gitignore`:
   - simulator runs stay ignored, except the demo3 and demo4 fixtures;
   - the GRCh38 reference files are tracked.

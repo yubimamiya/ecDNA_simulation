@@ -383,6 +383,50 @@ styled by type.
 
 ---
 
+### Inputs for RCK ecDNA (`rck_inputs.py`)
+
+Every subgraph folder also gets what RCK's ecDNA pipeline needs, so RCK runs from the folder
+alone (`python -m rck.ecdna_run --subgraph-dir <folder> --outdir <out>`). All of it is computed
+from `obs/`; nothing reads `truth/`.
+
+| Output | Content |
+|---|---|
+| `scale.json` | `depth_per_copy` (tumor depth of one copy per cell), `junction_reads_per_copy`, the purity / tumor ploidy fit they come from, every ploidy class considered, `sample`, `junction_sample` |
+| `edges.tsv`: `CN_TOTAL`, `CN_A`, `CN_B` | cell-averaged copy number of each `reference` (segment) edge = mean depth / depth per copy, split by the phase-oriented `BAF` |
+| `edges.tsv`: `CN` | `extremity` and `variant` edges: `#REF` or `#NOV` / junction reads per copy |
+| `cn_profile.tsv` | cell-averaged copy number in 100 kb bins along every chromosome of the subgraph |
+| `paths.tsv` | rows of `obs/path.tsv` whose extremities are all nodes of the subgraph |
+
+**Depth per copy** is fitted, not assumed. Dividing depth by 2 is wrong for any non-diploid
+tumor (with a whole-genome doubling every copy number comes out about half). The fit:
+
+1. 1 Mb blocks of the sample's depth; allelic imbalance from phased SNP counts summed in 100 kb
+   sub-blocks, with the binomial variance removed (unbiased for balanced regions).
+2. Each chromosome is segmented on (relative depth, imbalance) with ruptures, so segment means
+   average out the correlated coverage noise.
+3. A grid over purity and the copy number at median depth scores how close each segment's tumor
+   allele copies are to whole numbers (ASCAT), plus a BAF term that checks the imbalance each
+   segment's whole-number state predicts.
+4. The best solution per ploidy class (about 2, 4, 6) is kept; the class is chosen jointly over
+   all tumor samples (a doubling is truncal), then each sample gets its own value.
+
+Checked on demo3 (13.76, truth about 13.8), demo4 (13.68, truth about 13.7) and a run with a
+whole-genome doubling (7.29 at purity 0.80, truth 7.29 at 0.80). It takes about 10 s.
+
+**Junction reads per copy** = sum of `#REF` over background extremities (away from the
+amplicons) / sum of their local copy number.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--no-rck-inputs` | off | skip all of the above |
+| `--rck-ploidy` | `auto` | ploidy class `2`, `4` or `6` instead of the fit |
+| `--rck-depth-per-copy` | fit | override depth per copy |
+| `--rck-junction-reads-per-copy` | fit | override junction reads per copy |
+
+The inputs describe the `--sample` the subgraph is built from (default the first tumor). The
+simulator writes `adjacency.tsv`, `extremity.tsv` and `path.tsv` for the first tumor only, so
+junction copy numbers always refer to that sample (`junction_sample` in `scale.json`).
+
 ## 8. Validating against a known answer
 
 `--truth-segments` takes a tab-separated file. The first three columns are chromosome, start

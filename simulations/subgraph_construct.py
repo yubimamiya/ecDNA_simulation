@@ -31,6 +31,12 @@ Outputs (per amplicon, in <out-dir>/amplicon_<k>/):
     summary.txt                       the console summary
     subgraph.png                      spring-layout plot (unless --no-plot)
     truth_coverage.tsv                if --truth-segments is given
+    scale.json, cn_profile.tsv,       inputs for RCK's ecDNA pipeline (rck_inputs.py; no truth used):
+    paths.tsv, CN_* columns in        depth / junction reads per copy from a purity / ploidy fit,
+    edges.tsv                         segment and junction copy numbers, flank copy numbers and the
+                                      subgraph's long-read paths. RCK then runs from the folder alone:
+                                          python -m rck.ecdna_run --subgraph-dir <out-dir>/amplicon_0 --outdir ...
+                                      (--no-rck-inputs skips them)
 plus <out-dir>/discovered_amplicons.json
 """
 
@@ -1036,6 +1042,13 @@ def parse_args():
     al.add_argument('--bp-pair-gap', type=int, default=10,
                     help="Breakpoints this close are treated as the same junction when bounding a flank (default 10)")
     g.add_argument('--coverage-threshold', type=float, default=80.0, help="Percent overlap that counts a truth segment as covered (default 80)")
+
+    r = ap.add_argument_group('inputs for RCK ecDNA (rck_inputs.py)')
+    r.add_argument('--no-rck-inputs', action='store_true', help="Do not write scale.json / cn_profile.tsv / paths.tsv / CN columns")
+    r.add_argument('--rck-ploidy', default='auto', choices=['auto', '2', '4', '6'],
+                   help="Tumor ploidy class for the depth scale: auto (fit, chosen jointly over tumor samples) or fixed")
+    r.add_argument('--rck-depth-per-copy', type=float, default=None, help="Override the fitted depth per copy (gamma)")
+    r.add_argument('--rck-junction-reads-per-copy', type=float, default=None, help="Override the junction reads per copy (theta)")
     return ap.parse_args()
 
 
@@ -1067,6 +1080,11 @@ def run_one(name, target_chrs, adj, ext, win, args):
 
     tn.to_csv(os.path.join(out, 'nodes.tsv'), sep='\t', index=False)
     te.to_csv(os.path.join(out, 'edges.tsv'), sep='\t', index=False)
+    if getattr(args, 'rck', None) is not None and len(te):
+        scale = args.rck.write(out, tn, te)
+        print(f"  RCK inputs: depth per copy {scale['depth_per_copy']:.3f}, junction reads per copy "
+              f"{scale['junction_reads_per_copy'] if scale['junction_reads_per_copy'] is None else round(scale['junction_reads_per_copy'], 3)}, "
+              f"purity {scale['purity']:.2f}, tumor ploidy {scale['tumor_ploidy']:.2f}, {scale['n_paths']} paths")
     if args.write_full:
         nodes_df.to_csv(os.path.join(out, 'nodes_full.tsv'), sep='\t', index=False)
         edges_df.to_csv(os.path.join(out, 'edges_full.tsv'), sep='\t', index=False)
@@ -1086,7 +1104,18 @@ def main():
         args.snp_idx = load_snps(obs, tumor_cols)
         args.adj_allele = load_adjacency_alleles(obs)
 
+    args.rck = None
+
+    def rck_inputs(exclude):
+        if args.no_rck_inputs:
+            return None
+        from rck_inputs import RCKInputs
+        print("\n[rck-inputs] fitting depth per copy (purity / ploidy) from genome-wide depth and SNPs")
+        return RCKInputs(obs, tumor_cols, ext, ploidy=args.rck_ploidy, depth_per_copy=args.rck_depth_per_copy,
+                         junction_reads_per_copy=args.rck_junction_reads_per_copy, exclude=exclude)
+
     if args.chroms:
+        args.rck = rck_inputs(())
         run_one('custom', [c if c.startswith('chr') else f'chr{c}' for c in args.chroms],
                 adj, ext, win, args)
         return
@@ -1104,6 +1133,7 @@ def main():
                  "--min-component-nodes (a simple circular ecDNA has only 2 breakpoint nodes), "
                  "or pass --chroms.")
 
+    args.rck = rck_inputs([(c, int(s0), int(e0)) for a in amps for c, (s0, e0) in a['breakpoint_spans'].items()])
     if args.union:
         chrs = sorted({c for a in amps for c in a['target_chromosomes']})
         run_one('union', chrs, adj, ext, win, args)

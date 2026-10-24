@@ -8,3 +8,7 @@ runs/demo3_clone1_ecdna/**/.DS_Store
 !runs/demo4_clone3_ecdna/
 !runs/demo4_clone3_ecdna/**
 runs/demo4_clone3_ecdna/**/.DS_Store
+!runs/demo5_cycle1_ecdna/
+!runs/demo5_cycle1_ecdna/**
+runs/demo5_cycle1_ecdna/**/.DS_Store
+runs/demo5_cycle1_ecdna/**/__pycache__/

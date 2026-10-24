@@ -1,0 +1,46 @@
+target_chromosomes: chr17
+Final Trimmed Nodes: 18 / 28
+Final Trimmed Edges: 23 / 35
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 18
+Chromosomes Present (1): chr17
+
+Nodes per Chromosome:
+#CHR
+chr17    18
+
+Total Edges: 23
+
+Edge Types:
+EDGE_TYPE
+extremity          9
+reference          7
+imputed_variant    4
+variant            3
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 2.00 Megabases
+
+Candidate regions:
+  chr17:3881001-4255001
+  chr17:5757999-5810999
+  chr17:61916001-62084999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr17:3: 1/0 -> as observed
+    chr17:5: 0/1 -> FLIPPED
+    chr17:61: 0/1 -> FLIPPED
+    chr17:62: 0/1 -> FLIPPED
+  segment haplotype calls (reference edges): unknown=5, A=1
+  junction read labels: A=3
+  expected from flanking BAF: unknown=2, A=1
+  consistent: 1 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 4
+>= 80.0% covered: 4 (100.0%)
+partial: 0
+missing: 0

@@ -57,6 +57,10 @@ simulations/runs/demo3_clone1_ecdna/**/.DS_Store
 !simulations/runs/demo4_clone3_ecdna/
 !simulations/runs/demo4_clone3_ecdna/**
 simulations/runs/demo4_clone3_ecdna/**/.DS_Store
+!simulations/runs/demo5_cycle1_ecdna/
+!simulations/runs/demo5_cycle1_ecdna/**
+simulations/runs/demo5_cycle1_ecdna/**/.DS_Store
+simulations/runs/demo5_cycle1_ecdna/**/__pycache__/
 
 # session exports
 notes/

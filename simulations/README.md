@@ -219,7 +219,8 @@ ecSimulator loop: split `target_size` into `num_intervals` interval sizes clampe
 overlap, `N` runs, chromosome-boundary crossings and (unless `allow_interval_reuse`) already
 used coordinates (with `nest_species`, every species after the first is instead drawn inside
 the first species' intervals at `nest_size_fraction` of `target_size`, so its reference
-sequence is a subset of the first one's: a nested ecDNA); cut them at `num_breakpoints`
+sequence is a subset of the first one's: a nested ecDNA; `nest_same_haplotype` also starts each
+nested species on the first species' starting haplotype); cut them at `num_breakpoints`
 uniform positions at least `min_segment_size`
 from a piece end; circularise into a walk `W`; then iterate `ceil(num_breakpoints/2)` times,
 each time taking a contiguous run (uniform start, length `1 + Poisson(ceil(log2 |W|) - 1)`)

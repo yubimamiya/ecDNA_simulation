@@ -337,7 +337,7 @@ def rearrange(steps, num_breakpoints, block, rng, log_ops=None) -> list[Step]:
     return current
 
 
-def label_haplotypes(steps, haplotypes, p_cross, rng) -> list[Step]:
+def label_haplotypes(steps, haplotypes, p_cross, rng, start=None) -> list[Step]:
     """Assign a haplotype to every step, flipping at a junction with probability p_cross.
 
     Args:
@@ -345,11 +345,15 @@ def label_haplotypes(steps, haplotypes, p_cross, rng) -> list[Step]:
         haplotypes: Haplotype labels.
         p_cross: Probability a junction crosses to the other haplotype.
         rng: Source of randomness.
+        start: Haplotype of the first step, or None to draw it.
 
     Returns:
         The same walk with haplotypes assigned.
     """
     current = int(rng.integers(0, len(haplotypes)))
+    if start is not None:
+        # NB: the draw above still happens, so fixing the start leaves the stream unchanged.
+        current = haplotypes.index(start)
     out = []
     for index, step in enumerate(steps):
         if index and rng.random() < p_cross:
@@ -463,7 +467,10 @@ def build_structures(
             steps = steps + [step.flipped() for step in reversed(steps)]
         ops: list[str] = []
         steps = rearrange(steps, max(num_bp, 2), block, rng, log_ops=ops)
-        steps = label_haplotypes(steps, haplotypes, float(block["p_cross"]), rng)
+        start = None
+        if nested and block.get("nest_same_haplotype", False):
+            start = species[0].walk.steps[0].hap
+        steps = label_haplotypes(steps, haplotypes, float(block["p_cross"]), rng, start=start)
 
         sid = f"ecdna{index + 1}"
         walk = Walk(sid, steps, circular=True)

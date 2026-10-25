@@ -31,6 +31,17 @@ This file covers the `yubi_dev` branch relative to `main`.
   - imputed extremities and adjacencies, seeds and trimming;
   - allele annotation and phase-block orientation;
   - `--union` mode.
+- `simulations/subgraph_construct.py` writes `segment_blocks.tsv` in every subgraph folder: one
+  row per (segment edge, phase block it overlaps), phantom edges excluded. Each row has the
+  parent edge's keys as in `edges.tsv` and its row index, the piece span (half-open, the pieces
+  tile the edge), SNPs and allele counts in the observed phase, the block orientation, the
+  oriented counts and BAF, and `CN_TOTAL` / `CN_A` / `CN_B` computed as `rck_inputs.py` computes
+  them for whole edges (`span_cn`, now shared by both). RCK reads it with `--block-flip
+  unoriented` and chooses the A/B labelling of blocks left unoriented, the first cause in the
+  demo7 diagnosis below. Documented in `simulations/README.md` and `subgraph_construct.md`.
+- `simulations/check_segment_blocks.py`: checks a subgraph folder's `segment_blocks.tsv`. The
+  pieces must tile each edge, and their summed counts must equal the edge's `n_snps`, `A_count` and
+  `B_count`. Rebuilt demo5, demo6 (both amplicons and the union) and demo7 (union) subgraphs pass.
 - `simulations/verify_subgraph.py`: scores subgraph construction against a run's `truth/`,
   covering segment and junction recall, allele calls and phase blocks; writes
   `verify_report.txt`.
@@ -128,6 +139,13 @@ This file covers the `yubi_dev` branch relative to `main`.
       at 14.8–18.6 copies (truth 16.9) and ecdna2's at 7.2–9.7 (truth 9.1).
     - `truth_segments.bed` lists both species' segments. They overlap because the species are
       nested.
+  - `simulations/runs/demo7_nestedcycles_ecdna/subgraph_union_blocks/union/`: the demo7 union
+    subgraph rebuilt with the current `subgraph_construct.py` and the same flags as
+    `subgraph_union/` (`--truth-segments ../subgraph_union/truth_segments.bed`). It adds
+    `segment_blocks.tsv` and the full `phase_blocks.tsv`: 17 blocks, 14 of them unoriented.
+    Every other file matches `subgraph_union/union/` byte for byte, and
+    `check_segment_blocks.py` passes. Built on ionic, together with
+    `rck_out_union_blockflip/` (below).
     - The allele summary flags `sim00011` and `sim00012` as inconsistent, but their reads are
       right. Both are haplotype-crossing ecdna1 junctions (truth phasing AB and BA, reads about
       50/50 A/B). Their 185 and 186 Mb ends lie in phase blocks chr4:185 and chr4:186. No pure
@@ -179,6 +197,23 @@ This file covers the `yubi_dev` branch relative to `main`.
     - `ecdna2` matches the 224 kb species: composite 0.33, Jaccard 0.15, junction F1 0.33,
       copy-number error 81%. The best alternative, rank 9, scores 0.515.
     - No ranked alternative has both species in order.
+  - `simulations/runs/demo7_nestedcycles_ecdna/rck_out_union_blockflip/`: RCK ecDNA with
+    phase-block flips on the rebuilt subgraph (`python -m rck.ecdna_run --subgraph-dir
+    .../subgraph_union_blocks/union --truth-dir .../demo7_nestedcycles_ecdna --block-flip
+    unoriented --threads 4`), solved on ionic with a Gurobi academic WLS license. Both nested
+    cycles are recovered.
+    - `block_flips.tsv`: chr4:185 and chr4:186 are flipped. chr4:171, chr4:172 and chr4:187
+      keep the subgraph's orientation. The 12 blocks of the unamplified gap (chr4:173–184) are
+      `unresolved` and stay as observed.
+    - Flow objective 9.13 (39.3 without flips, 8.8 total-only), with no imputed edges.
+    - Rank 1 is called ecDNA and has exactly two circular species. The refit drops one
+      0.39-copy leftover.
+    - `ecdna1` matches `ec1` (2,998,998 bp, junctions `sim00003`, `sim00009–12`): 16.43
+      copies against 16.90, a copy-number error of 2.8%, composite 0.994.
+    - `ecdna2` matches `ec2` (1,539,997 bp, junctions `sim00004–08`): 9.08 copies against
+      9.10, a copy-number error of 0.2%, composite 0.9996.
+    - Both have segment, haplotype, junction (phased and unphased) and phasing scores of 1.0,
+      with matching order and topology. The mean composite is 0.997.
   - Diagnosis of the demo7 result. Two causes:
     1. **Swapped allele observations from the subgraph.** `subgraph_construct.py` orients
        phase blocks only by votes from pure-haplotype junctions at segments that are clearly
@@ -208,8 +243,26 @@ This file covers the `yubi_dev` branch relative to `main`.
     reads or BAF continuity), and penalizing walks that repeat a cycle, or using copy-number
     differences, so that nested species are kept apart.
 
+    Outcome. Cause 1 is fixed by `segment_blocks.tsv` together with RCK's `--block-flip
+    unoriented`, which lets the flow orient the unvoted blocks from the junction haplotype
+    labels (`rck_out_union_blockflip/`, above). On demo7 that also removes cause 2. The species
+    share 9 reference segments but, correctly phased, only one segment haplotype (`ecdna1` on
+    B, `ecdna2` on A where they overlap). A merged walk then cannot reproduce the
+    haplotype-specific flow, and the decomposition returns the two cycles. The merge seen in
+    `rck_out_union_totalonly/` came from having no allele data. A repeat penalty may still be
+    needed for nested species on the same haplotype, which demo7 does not test.
+
 ### Changed
 
+- `simulations/subgraph_construct.py`: `phase_blocks.tsv` lists every phase block touched by a
+  segment edge or junction-end flank of the trimmed subgraph, not only the voted ones. Blocks
+  without votes have votes 0 / 0 and orientation 0. New columns `n_snps` (SNPs of the block
+  inside the subgraph's spans) and `status` (`voted` / `no_votes`) follow the existing ones, and
+  the voted rows are unchanged. Blocks are sorted numerically within a chromosome. Rebuilding
+  demo5, demo6 and demo7 with their recorded flags gives byte-identical `edges.tsv`, `nodes.tsv`,
+  `scale.json`, `cn_profile.tsv`, `paths.tsv`, `summary.txt` and `truth_coverage.tsv`. The
+  committed subgraphs under `simulations/runs/` were not regenerated. On demo7 the new rows show
+  14 unoriented blocks: chr4:173–184 in the unamplified gap, and chr4:185 and chr4:186.
 - `simulations/subgraph_construct.py` moved from the repository root into `simulations/`.
 - `simulations/simulation.yaml` defaults, now the settings of the demo7 run (two tumor clones,
   a 3 Mb ecDNA and a second ecDNA nested inside it). Each run from demo6 on keeps the exact

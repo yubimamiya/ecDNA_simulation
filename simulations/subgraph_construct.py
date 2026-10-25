@@ -31,6 +31,8 @@ Outputs (per amplicon, in <out-dir>/amplicon_<k>/):
     summary.txt                       the console summary
     subgraph.png                      spring-layout plot (unless --no-plot)
     truth_coverage.tsv                if --truth-segments is given
+    phase_blocks.tsv                  every phase block of the subgraph: votes, orientation, SNPs
+    segment_blocks.tsv                allele counts and copy numbers per (segment edge, phase block)
     scale.json, cn_profile.tsv,       inputs for RCK's ecDNA pipeline (rck_inputs.py; no truth used):
     paths.tsv, CN_* columns in        depth / junction reads per copy from a purity / ploidy fit,
     edges.tsv                         segment and junction copy numbers, flank copy numbers and the
@@ -552,19 +554,23 @@ def load_adjacency_alleles(obs_dir):
     return aa.set_index('AID')[['#NOV_A', '#NOV_B', '#NOV_U']]
 
 
-def block_pieces(snp_idx, chrom, lo, hi, block_size):
-    """Split [lo, hi) at phase-block boundaries -> [(block_id, n_snps, A, B), ...] (observed phase)."""
+def block_bounds(chrom, lo, hi, block_size):
+    """[(block_id, start, end), ...] of [lo, hi) split at phase-block boundaries, as in block_pieces."""
     if not (hi > lo):
         return []
     if block_size <= 0:
-        return [(f"{chrom}", *allele_counts(snp_idx, chrom, lo, hi))]
+        return [(f"{chrom}", lo, hi)]
     out = []
     b = lo // block_size
     while b * block_size < hi:
-        s, t = max(lo, b * block_size), min(hi, (b + 1) * block_size)
-        out.append((f"{chrom}:{b}", *allele_counts(snp_idx, chrom, s, t)))
+        out.append((f"{chrom}:{b}", max(lo, b * block_size), min(hi, (b + 1) * block_size)))
         b += 1
     return out
+
+
+def block_pieces(snp_idx, chrom, lo, hi, block_size):
+    """Split [lo, hi) at phase-block boundaries -> [(block_id, n_snps, A, B), ...] (observed phase)."""
+    return [(blk, *allele_counts(snp_idx, chrom, s, t)) for blk, s, t in block_bounds(chrom, lo, hi, block_size)]
 
 
 def orient_sum(pieces, orient):
@@ -581,8 +587,76 @@ def orient_sum(pieces, orient):
     return n, a, b, all_or
 
 
+def _block_key(blk):
+    """Sort phase blocks by chromosome, then numerically by index ('chr4:9' before 'chr4:10')."""
+    chrom, _, idx = blk.partition(':')
+    return chrom, int(idx) if idx.isdigit() else -1
+
+
+def phase_block_table(spans, voted, snp_idx, block_size):
+    """phase_blocks.tsv: the voted blocks (``voted``, annotate_alleles' table) plus every block
+    touched by ``spans``, the subgraph's segment edges and junction-end flanks.
+
+    Blocks without votes get votes 0/0, orientation 0 and status 'no_votes'. n_snps counts each
+    SNP once, over the union of ``spans`` inside the block (segments and flanks overlap)."""
+    ivs = defaultdict(list)  # block -> [lo, hi) parts of spans
+    for chrom, lo, hi in spans:
+        for blk, s, t in block_bounds(chrom, lo, hi, block_size):
+            ivs[blk].append((s, t))
+    votes = {r.phase_block: r for r in voted.itertuples(index=False)} if len(voted) else {}
+    rows = []
+    for blk in sorted(set(ivs) | set(votes), key=_block_key):
+        chrom = blk.partition(':')[0]
+        n_snps, cur = 0, None
+        for s, t in sorted(ivs[blk]) + [(None, None)]:
+            if cur is not None and (s is None or s > cur[1]):
+                n_snps += allele_counts(snp_idx, chrom, *cur)[0]
+                cur = None
+            if s is not None:
+                cur = [s, t] if cur is None else [cur[0], max(cur[1], t)]
+        v = votes.get(blk)
+        rows.append({'phase_block': blk, 'votes_same': v.votes_same if v else 0, 'votes_flip': v.votes_flip if v else 0,
+                     'orientation': v.orientation if v else 0, 'n_snps': n_snps, 'status': 'voted' if v else 'no_votes'})
+    return pd.DataFrame(rows, columns=['phase_block', 'votes_same', 'votes_flip', 'orientation', 'n_snps', 'status'])
+
+
+def segment_block_table(te, snp_idx, blocks_df, p, rck=None):
+    """segment_blocks.tsv: one row per (reference edge, phase-block piece) of the trimmed subgraph.
+
+    Pieces are block_pieces() of the edge span [lo, hi): half-open, they tile it exactly.
+    A_count_obs / B_count_obs are in the observed phase; A_count / B_count / BAF and the CN_*
+    columns are after the block's orientation (unchanged when it is 0). CN_TOTAL is the mean
+    depth over the piece / depth per copy, computed as rck_inputs.py does for whole edges (the
+    last piece includes the edge's end base, as the edge does); CN_A / CN_B are empty below
+    rck_inputs.MIN_SNPS_ALLELE SNPs, and all CN_* columns are empty without RCK inputs."""
+    orient = dict(zip(blocks_df['phase_block'], blocks_df['orientation'])) if len(blocks_df) else {}
+    cols = ['NODE_1', 'NODE_2', 'CHROM_1', 'POS_1', 'POS_2', 'edge_index', 'phase_block', 'piece_start', 'piece_end',
+            'piece_length', 'n_snps', 'A_count_obs', 'B_count_obs', 'orientation', 'A_count', 'B_count', 'BAF',
+            'CN_TOTAL', 'CN_A', 'CN_B']
+    rows = []
+    for idx, (_, r) in enumerate(te.iterrows()):
+        if r['EDGE_TYPE'] != 'reference' or r.get('seg_hap') == 'no_span':
+            continue
+        chrom = r['CHROM_1']
+        lo, hi = sorted([int(r['POS_1']), int(r['POS_2'])])
+        for blk, s, t in block_bounds(chrom, lo, hi, p.phase_block_size):
+            ns, a, b = allele_counts(snp_idx, chrom, s, t)
+            o = int(orient.get(blk, 0))
+            oa, ob = (b, a) if o == -1 else (a, b)
+            baf = ob / (oa + ob) if oa + ob > 0 else np.nan
+            total = cn_a = cn_b = np.nan
+            if rck is not None:
+                total, cn_a, cn_b = rck.span_cn(chrom, s, t + 1 if t == hi else t, float(r['WEIGHT']), baf, ns)
+            rows.append({'NODE_1': r['NODE_1'], 'NODE_2': r['NODE_2'], 'CHROM_1': chrom, 'POS_1': r['POS_1'],
+                         'POS_2': r['POS_2'], 'edge_index': idx, 'phase_block': blk, 'piece_start': s, 'piece_end': t,
+                         'piece_length': t - s, 'n_snps': ns, 'A_count_obs': a, 'B_count_obs': b, 'orientation': o,
+                         'A_count': oa, 'B_count': ob, 'BAF': baf, 'CN_TOTAL': total, 'CN_A': cn_a, 'CN_B': cn_b})
+    return pd.DataFrame(rows, columns=cols)
+
+
 def annotate_alleles(nodes_df, edges_df, snp_idx, adj_allele, p):
-    """Return edges_df with allele columns, plus a phase-block orientation table.
+    """Return edges_df with allele columns, the voted phase blocks' orientation table, and each
+    edge's spans {index: [(chrom, lo, hi), ...]} (segment span or junction-end flanks).
 
     Method 1, segment edges (reference): phased SNP counts over the edge span -> BAF, Jeffreys
         95% interval, haplotype-specific depth (depth_A, depth_B) and a haplotype call.
@@ -626,15 +700,18 @@ def annotate_alleles(nodes_df, edges_df, snp_idx, adj_allele, p):
     is_seg = (e['EDGE_TYPE'] == 'reference').values
     is_var = e['EDGE_TYPE'].isin(['variant', 'imputed_variant']).values
     seg_pieces, end_pieces = {}, {}
+    spans = defaultdict(list)  # edge index -> (chrom, lo, hi) of its span or flanks, for phase_blocks.tsv
     for k in np.where(is_seg)[0]:
         lo, hi = sorted([int(e['POS_1'].iat[k]), int(e['POS_2'].iat[k])])
         seg_pieces[k] = block_pieces(snp_idx, e['CHROM_1'].iat[k], lo, hi, bs)
+        spans[e.index[k]].append((e['CHROM_1'].iat[k], lo, hi))
     for k in np.where(is_var)[0]:
         for side in ('1', '2'):
             c, pos, o = e[f'CHROM_{side}'].iat[k], e[f'POS_{side}'].iat[k], e[f'ORIENT_{side}'].iat[k]
             if o in ('+', '-') and pd.notna(pos):
                 lo, hi = flank(c, pos, o)
                 end_pieces[(k, side)] = block_pieces(snp_idx, c, lo, hi, bs)
+                spans[e.index[k]].append((c, lo, hi))
 
     # ---- junction read labels ------------------------------------------------------------
     jcols = {c: np.full(n, np.nan) for c in ['NOV_A', 'NOV_B', 'NOV_U', 'phased_frac', 'frac_B']}
@@ -740,7 +817,7 @@ def annotate_alleles(nodes_df, edges_df, snp_idx, adj_allele, p):
     e['junction_hap'] = jlab
     e['allele_consistent'] = consistent
     e['used_for_phase_orient'] = np.where(is_var, used_for_orient, None)
-    return e, blocks_df
+    return e, blocks_df, spans
 
 
 def allele_summary(te, blocks_df):
@@ -1063,9 +1140,13 @@ def run_one(name, target_chrs, adj, ext, win, args):
         return
     nodes_df = node_statistics(nodes_df, edges_df)
     if not args.no_alleles:
-        edges_df, blocks_df = annotate_alleles(nodes_df, edges_df, args.snp_idx, args.adj_allele, args)
-        blocks_df.to_csv(os.path.join(out, 'phase_blocks.tsv'), sep='\t', index=False)
+        edges_df, blocks_df, spans = annotate_alleles(nodes_df, edges_df, args.snp_idx, args.adj_allele, args)
     tn, te, valid = trim_graph(nodes_df, edges_df, args)
+    if not args.no_alleles:
+        # every block of the trimmed subgraph, voted or not (votes come from the whole graph)
+        all_blocks = phase_block_table([sp for i in te.index for sp in spans.get(i, [])], blocks_df,
+                                       args.snp_idx, args.phase_block_size)
+        all_blocks.to_csv(os.path.join(out, 'phase_blocks.tsv'), sep='\t', index=False)
 
     summary = summarize(tn, te, len(nodes_df), len(edges_df), valid)
     if not args.no_alleles:
@@ -1085,6 +1166,9 @@ def run_one(name, target_chrs, adj, ext, win, args):
         print(f"  RCK inputs: depth per copy {scale['depth_per_copy']:.3f}, junction reads per copy "
               f"{scale['junction_reads_per_copy'] if scale['junction_reads_per_copy'] is None else round(scale['junction_reads_per_copy'], 3)}, "
               f"purity {scale['purity']:.2f}, tumor ploidy {scale['tumor_ploidy']:.2f}, {scale['n_paths']} paths")
+    if not args.no_alleles and len(te):
+        segment_block_table(te, args.snp_idx, all_blocks, args, getattr(args, 'rck', None)).to_csv(
+            os.path.join(out, 'segment_blocks.tsv'), sep='\t', index=False)
     if args.write_full:
         nodes_df.to_csv(os.path.join(out, 'nodes_full.tsv'), sep='\t', index=False)
         edges_df.to_csv(os.path.join(out, 'edges_full.tsv'), sep='\t', index=False)

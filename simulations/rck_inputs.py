@@ -68,6 +68,7 @@ BLOCK_BP = 1_000_000
 SUB_BP = 100_000
 OVERDISPERSION = 1.15  # SNP allele counts are beta-binomial; inflate the binomial variance
 PROFILE_BP = 100_000
+MIN_SNPS_ALLELE = 5  # SNPs needed for CN_A / CN_B (edges.tsv and segment_blocks.tsv)
 SCALE_FORMAT = "rck-ecdna-subgraph-scale/1"
 
 
@@ -273,7 +274,19 @@ def cn_profile(obs, cols, gamma, chroms):
     return pd.DataFrame(rows, columns=['#CHR', 'START', 'END', 'CN_TOTAL', 'N_BINS'])
 
 
-def annotate_edges(edges, obs, cols, gamma, theta, min_snps=5):
+def span_cn(obs, cols, gamma, chrom, lo, hi, weight, baf, n_snps, min_snps=MIN_SNPS_ALLELE):
+    """(CN_TOTAL, CN_A, CN_B) of [lo, hi): mean depth / gamma (``weight`` when no window has
+    depth), split by the phase-oriented ``baf``; CN_A / CN_B are NaN below ``min_snps`` SNPs."""
+    d = obs.mean_depth(str(chrom), lo, hi, cols)
+    if not np.isfinite(d):
+        d = float(weight)
+    total = d / gamma
+    if np.isfinite(baf) and np.isfinite(n_snps) and n_snps >= min_snps:
+        return round(total, 4), round(total * (1 - baf), 4), round(total * baf, 4)
+    return round(total, 4), np.nan, np.nan
+
+
+def annotate_edges(edges, obs, cols, gamma, theta, min_snps=MIN_SNPS_ALLELE):
     """Add CN_TOTAL / CN_A / CN_B (segments) and CN (junctions) to an edges table."""
     edges = edges.copy()
     for c in ('CN_TOTAL', 'CN_A', 'CN_B', 'CN'):
@@ -282,16 +295,13 @@ def annotate_edges(edges, obs, cols, gamma, theta, min_snps=5):
         kind = str(e['EDGE_TYPE'])
         if kind == 'reference':
             lo, hi = sorted((int(e['POS_1']), int(e['POS_2'])))
-            d = obs.mean_depth(str(e['CHROM_1']), lo, hi + 1, cols)
-            if not np.isfinite(d):
-                d = float(e['WEIGHT'])
-            total = d / gamma
-            edges.at[i, 'CN_TOTAL'] = round(total, 4)
-            baf = pd.to_numeric(e.get('BAF'), errors='coerce')
-            n_snps = pd.to_numeric(e.get('n_snps'), errors='coerce')
-            if np.isfinite(baf) and np.isfinite(n_snps) and n_snps >= min_snps:
-                edges.at[i, 'CN_A'] = round(total * (1 - baf), 4)
-                edges.at[i, 'CN_B'] = round(total * baf, 4)
+            total, cn_a, cn_b = span_cn(obs, cols, gamma, e['CHROM_1'], lo, hi + 1, e['WEIGHT'],
+                                        pd.to_numeric(e.get('BAF'), errors='coerce'),
+                                        pd.to_numeric(e.get('n_snps'), errors='coerce'), min_snps)
+            edges.at[i, 'CN_TOTAL'] = total
+            if np.isfinite(cn_a):
+                edges.at[i, 'CN_A'] = cn_a
+                edges.at[i, 'CN_B'] = cn_b
         elif kind in ('extremity', 'variant') and theta:
             edges.at[i, 'CN'] = round(float(e['WEIGHT']) / theta, 4)
     return edges
@@ -360,6 +370,10 @@ class RCKInputs:
                 "tumor only); junction copy numbers refer to that sample, not {s}".format(j=self.junction_sample, s=self.sample))
         log("[rck-inputs] {s}: depth per copy {g:.3f}, junction reads per copy {t}".format(
             s=self.sample, g=self.gamma, t='NA' if self.theta is None else '{:.3f}'.format(self.theta)))
+
+    def span_cn(self, chrom, lo, hi, weight, baf, n_snps):
+        """(CN_TOTAL, CN_A, CN_B) of [lo, hi), as for a segment edge (see span_cn)."""
+        return span_cn(self.obs, self.cols, self.gamma, chrom, lo, hi, weight, baf, n_snps)
 
     def write(self, out_dir, nodes, edges):
         """Add CN columns to edges.tsv and write scale.json, cn_profile.tsv and paths.tsv."""

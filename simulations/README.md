@@ -572,6 +572,40 @@ simulated run and a real GRIDSS2 run give the same figure.
 > amplicon on a non-collapsed whole-chromosome axis is a sliver, which is the whole reason the
 > zoomed pages exist.
 
+### Subgraph phase blocks (`subgraph_construct.py`)
+
+`subgraph_construct.py` builds RCK-ready breakpoint subgraphs from a run's `obs/` (see
+[subgraph_construct.md](subgraph_construct.md) for every output). Two of its files describe the
+phase blocks, the `--phase-block-size` grid (default 1 Mb, the simulator's
+`phase_block_length`) at whose boundaries the observed A/B labels may flip:
+
+```
+<out-dir>/<amplicon>/phase_blocks.tsv    one row per phase block touched by a segment edge or a
+                                         junction-end flank of the subgraph: phase_block, votes_same,
+                                         votes_flip, orientation (1 as observed, -1 flipped, 0 no
+                                         votes), n_snps (SNPs inside the subgraph's spans),
+                                         status (voted / no_votes)
+<out-dir>/<amplicon>/segment_blocks.tsv  one row per (segment edge, phase block it overlaps),
+                                         phantom 1 bp segments (seg_hap no_span) excluded
+```
+
+`segment_blocks.tsv` columns:
+
+| Column | Meaning |
+|---|---|
+| `NODE_1`, `NODE_2`, `CHROM_1`, `POS_1`, `POS_2` | the parent edge, exactly as in `edges.tsv` |
+| `edge_index` | the parent edge's 0-based row in `edges.tsv` |
+| `phase_block`, `piece_start`, `piece_end`, `piece_length` | the block and the piece, half-open `[piece_start, piece_end)`; the pieces of an edge tile `[min(POS_1, POS_2), max(POS_1, POS_2))` exactly |
+| `n_snps`, `A_count_obs`, `B_count_obs` | SNPs and allele reads in the observed phase, before any flip |
+| `orientation` | the block's orientation from `phase_blocks.tsv` |
+| `A_count`, `B_count`, `BAF` | after applying the orientation (unchanged when it is 0) |
+| `CN_TOTAL`, `CN_A`, `CN_B` | the piece's copy number, computed as `rck_inputs.py` computes the edge's (mean depth over the piece / depth per copy, split by the oriented BAF; the last piece includes the edge's end base, as the edge does). `CN_A` / `CN_B` are empty below 5 SNPs, and all three without RCK inputs (`--no-rck-inputs`) |
+
+Summed over an edge's pieces, `n_snps`, `A_count` and `B_count` equal the edge's own columns in
+`edges.tsv`. RCK reads the file with `--block-flip unoriented`, which lets its flow choose the
+A/B labelling of the blocks left with orientation 0. `python check_segment_blocks.py
+<subgraph folder>` checks the tiling and the counts.
+
 ## Module layout
 
 ```

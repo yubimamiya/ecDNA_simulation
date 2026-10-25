@@ -330,7 +330,8 @@ aggregation, because COLO320 used larger HATCHet bins.
     ├── nodes_full.tsv     with --write-full
     ├── edges_full.tsv     with --write-full
     ├── truth_coverage.tsv with --truth-segments
-    └── phase_blocks.tsv   allele annotation: block orientation votes
+    ├── phase_blocks.tsv   allele annotation: every phase block of the subgraph, with its votes
+    └── segment_blocks.tsv allele observations per (segment edge, phase block)
 ```
 
 **`discovered_amplicons.json`** is one entry per amplicon, in rank order:
@@ -371,7 +372,21 @@ Imputed edges get `junction_hap = imputed`. All A/B values are on the oriented (
 haplotype scale unless the name says `observed`.
 
 **`phase_blocks.tsv`**: `phase_block` (`chrom:index`), `votes_same`, `votes_flip`,
-`orientation` (1 as observed, −1 flipped, 0 undetermined).
+`orientation` (1 as observed, −1 flipped, 0 undetermined), `n_snps` and `status` (`voted` /
+`no_votes`). There is a row for every block that a segment edge or junction-end flank of the
+trimmed subgraph touches, including blocks without votes (0 / 0, orientation 0), plus every
+voted block. Votes come from the untrimmed graph. `n_snps` counts the SNPs of the block inside
+the subgraph's segment spans and flanks, each once.
+
+**`segment_blocks.tsv`**: one row per (segment edge, phase block piece) of the subgraph, from
+the same block split that orients the edge (phantom edges with `seg_hap = no_span` are left
+out). Columns: the parent edge keys as in `edges.tsv` (`NODE_1 NODE_2 CHROM_1 POS_1 POS_2`) and
+its row `edge_index`; `phase_block`, `piece_start`, `piece_end`, `piece_length` (half-open; the
+pieces tile the edge); `n_snps`, `A_count_obs`, `B_count_obs` (observed phase); `orientation`;
+`A_count`, `B_count`, `BAF` (oriented); `CN_TOTAL`, `CN_A`, `CN_B` (oriented, computed as
+`rck_inputs.py` does for whole edges; `CN_A` / `CN_B` empty below 5 SNPs). RCK reads it with
+`--block-flip unoriented`. `check_segment_blocks.py <folder>` checks that the pieces tile each
+edge and that their counts add up to the edge's.
 
 **`summary.txt`** repeats the console summary. It lists node and edge counts, chromosomes,
 edge types, the number of inter-chromosomal SVs, total reference-edge length and the candidate

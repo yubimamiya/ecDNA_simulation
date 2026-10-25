@@ -1,0 +1,736 @@
+{
+  "graph": {
+    "name": "union",
+    "nodes": 48,
+    "segments": 23,
+    "adjacencies": {
+      "reference": 24,
+      "novel": 10,
+      "imputed": 18
+    },
+    "terminals": 2,
+    "regions": [
+      "chr4:171132001-187232000"
+    ],
+    "normalization": [
+      "contracted 5 phantom segment(s) of <= 2 bp",
+      "merged imputed imputed_adj_inter_chr4_2 into reference ref0020",
+      "merged imputed imputed_adj_inter_chr4_5 into reference ref0021",
+      "merged imputed imputed_adj_inter_chr4_10 into reference ref0023",
+      "merged imputed imputed_adj_inter_chr4_13 into reference ref0024",
+      "merged imputed imputed_adj_inter_chr4_16 into reference ref0025",
+      "merged imputed imputed_adj_inter_chr4_18 into reference ref0026",
+      "merged imputed imputed_adj_inter_chr4_21 into reference ref0027",
+      "merged imputed imputed_adj_inter_chr4_23 into reference ref0028"
+    ]
+  },
+  "scale": {
+    "depth_per_copy": 14.703012530834643,
+    "junction_reads_per_copy": 6.5,
+    "baseline_cn": 1.8329749458184041,
+    "depth_method": "subgraph_scale",
+    "junction_method": "subgraph_scale",
+    "depth_mode": "tumor",
+    "ratio_baseline": null,
+    "details": {
+      "subgraph_sample": "sim_tumor1",
+      "subgraph_purity": 0.8000000000000005,
+      "subgraph_tumor_ploidy": 1.7461594732991954,
+      "subgraph_cell_ploidy": 1.8329749458184041,
+      "subgraph_ploidy_class": 2,
+      "subgraph_method": "segment lattice fit, ploidy class chosen jointly over 1 tumor sample(s)",
+      "subgraph_junction_sample": "sim_tumor1",
+      "subgraph_alternatives": {
+        "2": {
+          "score": 0.11411203249598512,
+          "depth_per_copy": 14.703012530834643,
+          "purity": 0.8000000000000005,
+          "tumor_ploidy": 1.7461594732991954
+        },
+        "4": {
+          "score": 0.11983525332088306,
+          "depth_per_copy": 8.803514501355114,
+          "purity": 0.6700000000000004,
+          "tumor_ploidy": 3.605340160936357
+        },
+        "6": {
+          "score": 0.1261231708718373,
+          "depth_per_copy": 6.8780799810101305,
+          "purity": 0.5700000000000003,
+          "tumor_ploidy": 5.356986100950987
+        }
+      },
+      "background_flank_cn": {
+        "chr4:171132001-187232000": 2.4288379647091265
+      }
+    }
+  },
+  "flow": {
+    "status": "optimal",
+    "objective": 8.718762608349563,
+    "mip_gap": 0.0,
+    "imputed_used": [],
+    "ecdna_copies_total": 856,
+    "linear_end_copies": 0
+  },
+  "amplicon_call": "ecDNA",
+  "circular_fraction": 1.0,
+  "decompositions": [
+    {
+      "rank": 1,
+      "objective": 3.0119999999999996,
+      "residual": 0.0,
+      "call": "ecDNA",
+      "circular_fraction": 1.0,
+      "reads_total": 0.0,
+      "reads_explained": 0.0,
+      "data_objective": 7.37446,
+      "data_objective_int": 7.572078,
+      "pruned": [],
+      "species": [
+        {
+          "weight": 18.0,
+          "weight_int": 18,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 2998998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 6.15,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 1539997,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00004",
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008"
+          ]
+        },
+        {
+          "weight": 0.79,
+          "weight_int": 1,
+          "topology": "circular",
+          "status": "low_weight",
+          "length_bp": 4857996,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00009",
+            "sim00011"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "objective": 3.0157999999999996,
+      "residual": 0.0,
+      "call": "ecDNA",
+      "circular_fraction": 1.0,
+      "reads_total": 0.0,
+      "reads_explained": 0.0,
+      "data_objective": 7.37446,
+      "data_objective_int": 7.572078,
+      "pruned": [],
+      "species": [
+        {
+          "weight": 11.85,
+          "weight_int": 12,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 2998998,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 6.15,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 4538995,
+          "n_orderings": 20,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00004",
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 0.79,
+          "weight_int": 1,
+          "topology": "circular",
+          "status": "low_weight",
+          "length_bp": 4857996,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00009",
+            "sim00011"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 3,
+      "objective": 3.019599999999684,
+      "residual": 0.0,
+      "call": "ecDNA",
+      "circular_fraction": 1.0,
+      "reads_total": 0.0,
+      "reads_explained": 0.0,
+      "data_objective": 7.397026,
+      "data_objective_int": 7.572078,
+      "pruned": [],
+      "species": [
+        {
+          "weight": 6.15,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 5172996,
+          "n_orderings": 8,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 5.92,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 5363995,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00004",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 0.79,
+          "weight_int": 1,
+          "topology": "circular",
+          "status": "low_weight",
+          "length_bp": 4857996,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00009",
+            "sim00011"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 4,
+      "objective": 3.0195999999997163,
+      "residual": 0.0,
+      "call": "ecDNA",
+      "circular_fraction": 1.0,
+      "reads_total": 0.0,
+      "reads_explained": 0.0,
+      "data_objective": 7.377939,
+      "data_objective_int": 7.572078,
+      "pruned": [],
+      "species": [
+        {
+          "weight": 6.24,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 5222995,
+          "n_orderings": 20,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 5.91,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 5313996,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00004",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 0.65,
+          "weight_int": 1,
+          "topology": "circular",
+          "status": "low_weight",
+          "length_bp": 4857996,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00009",
+            "sim00011"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 5,
+      "objective": 3.0195999999997194,
+      "residual": 0.0,
+      "call": "ecDNA",
+      "circular_fraction": 1.0,
+      "reads_total": 0.0,
+      "reads_explained": 0.0,
+      "data_objective": 7.371568,
+      "data_objective_int": 7.572078,
+      "pruned": [],
+      "species": [
+        {
+          "weight": 6.24,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 5714995,
+          "n_orderings": 6,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00004",
+            "sim00006",
+            "sim00007",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 5.91,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 4821996,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 0.65,
+          "weight_int": 1,
+          "topology": "circular",
+          "status": "low_weight",
+          "length_bp": 4857996,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00009",
+            "sim00011"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 6,
+      "objective": 3.019599999999719,
+      "residual": 0.0,
+      "call": "ecDNA",
+      "circular_fraction": 1.0,
+      "reads_total": 0.0,
+      "reads_explained": 0.0,
+      "data_objective": 7.356806,
+      "data_objective_int": 7.572078,
+      "pruned": [],
+      "species": [
+        {
+          "weight": 6.25,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 5673996,
+          "n_orderings": 3,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00006",
+            "sim00007",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 5.9,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 4862995,
+          "n_orderings": 4,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00004",
+            "sim00005",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 0.64,
+          "weight_int": 1,
+          "topology": "circular",
+          "status": "low_weight",
+          "length_bp": 4857996,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00009",
+            "sim00011"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 7,
+      "objective": 3.0195999999997207,
+      "residual": 0.0,
+      "call": "ecDNA",
+      "circular_fraction": 1.0,
+      "reads_total": 0.0,
+      "reads_explained": 0.0,
+      "data_objective": 7.380361,
+      "data_objective_int": 7.572078,
+      "pruned": [],
+      "species": [
+        {
+          "weight": 6.15,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 2214997,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00004",
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010"
+          ]
+        },
+        {
+          "weight": 6.0,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 8321994,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 0.79,
+          "weight_int": 1,
+          "topology": "circular",
+          "status": "low_weight",
+          "length_bp": 4857996,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00009",
+            "sim00011"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 8,
+      "objective": 3.0195999999997216,
+      "residual": 0.0,
+      "call": "ecDNA",
+      "circular_fraction": 1.0,
+      "reads_total": 0.0,
+      "reads_explained": 0.0,
+      "data_objective": 7.333316,
+      "data_objective_int": 7.572078,
+      "pruned": [],
+      "species": [
+        {
+          "weight": 6.16,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 7988994,
+          "n_orderings": 20,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00004",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 5.56,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 2547997,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 0.91,
+          "weight_int": 1,
+          "topology": "circular",
+          "status": "low_weight",
+          "length_bp": 4857996,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00009",
+            "sim00011"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 9,
+      "objective": 3.0195999999997216,
+      "residual": 0.0,
+      "call": "ecDNA",
+      "circular_fraction": 1.0,
+      "reads_total": 0.0,
+      "reads_explained": 0.0,
+      "data_objective": 7.365944,
+      "data_objective_int": 7.572078,
+      "pruned": [],
+      "species": [
+        {
+          "weight": 6.16,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 7947995,
+          "n_orderings": 10,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 5.56,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 2588996,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00004",
+            "sim00005",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 0.91,
+          "weight_int": 1,
+          "topology": "circular",
+          "status": "low_weight",
+          "length_bp": 4857996,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00009",
+            "sim00011"
+          ]
+        }
+      ]
+    },
+    {
+      "rank": 10,
+      "objective": 3.0195999999997225,
+      "residual": 0.0,
+      "call": "ecDNA",
+      "circular_fraction": 1.0,
+      "reads_total": 0.0,
+      "reads_explained": 0.0,
+      "data_objective": 7.340401,
+      "data_objective_int": 7.572078,
+      "pruned": [],
+      "species": [
+        {
+          "weight": 6.15,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 4314996,
+          "n_orderings": 6,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00004",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 5.87,
+          "weight_int": 6,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 6221995,
+          "n_orderings": 1,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 0.9,
+          "weight_int": 1,
+          "topology": "circular",
+          "status": "low_weight",
+          "length_bp": 4857996,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00005",
+            "sim00009",
+            "sim00011"
+          ]
+        }
+      ]
+    }
+  ],
+  "inputs": {
+    "mode": "subgraph",
+    "windows": null,
+    "extremities": null,
+    "paths": "/n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis/simulations/runs/demo8_nestedcycles_ecdna/subgraph_union/union/paths.tsv"
+  },
+  "runtime_s": 7.73,
+  "paths_loaded": 3
+}

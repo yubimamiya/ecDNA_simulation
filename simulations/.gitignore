@@ -20,3 +20,7 @@ runs/demo6_cycle2_ecdna/**/__pycache__/
 !runs/demo7_nestedcycles_ecdna/**
 runs/demo7_nestedcycles_ecdna/**/.DS_Store
 runs/demo7_nestedcycles_ecdna/**/__pycache__/
+!runs/demo8_nestedcycles_ecdna/
+!runs/demo8_nestedcycles_ecdna/**
+runs/demo8_nestedcycles_ecdna/**/.DS_Store
+runs/demo8_nestedcycles_ecdna/**/__pycache__/

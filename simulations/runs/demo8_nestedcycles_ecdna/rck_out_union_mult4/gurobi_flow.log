@@ -1,0 +1,80 @@
+
+Gurobi 13.0.3 (linux64) logging started Sun Oct 25 15:16:24 2026
+
+Set parameter LogFile to value "/n/fs/ugrad/ug28/ym3292/tmp/rck_demo8/mult4/gurobi_flow.log"
+Set parameter Threads to value 4
+Set parameter MIPGap to value 0.0001
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (linux64 - "Red Hat Enterprise Linux 9.8 (Plow)")
+
+CPU model: Intel(R) Xeon(R) Silver 4214 CPU @ 2.20GHz, instruction set [SSE2|AVX|AVX2|AVX512]
+Thread count: 24 physical cores, 48 logical processors, using up to 4 threads
+
+Non-default parameters:
+LogToConsole  0
+Threads  4
+
+Academic license 2876160 - for non-commercial use only - registered to ym___@princeton.edu
+Optimize a model with 514 rows, 431 columns and 1464 nonzeros (Min)
+Model fingerprint: 0x895fedb6
+Model has 183 linear objective coefficients
+Variable types: 101 continuous, 330 integer (46 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 6e+01]
+  Objective range  [4e-03, 2e+00]
+  Bounds range     [1e+00, 5e+01]
+  RHS range        [9e-01, 3e+01]
+
+Found heuristic solution: objective 102.8672851
+Found heuristic solution: objective 102.8672851
+Presolve removed 145 rows and 163 columns
+Presolve time: 0.00s
+Presolved: 369 rows, 268 columns, 1172 nonzeros
+Variable types: 57 continuous, 211 integer (46 binary)
+
+Root relaxation: objective 6.003177e+00, 236 iterations, 0.00 seconds (0.00 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0    6.00318    0  122  102.86729    6.00318  94.2%     -    0s
+H    0     0                      17.0750365    6.00318  64.8%     -    0s
+H    0     0                      10.9038300    6.00318  44.9%     -    0s
+H    0     0                      10.2898124    6.00318  41.7%     -    0s
+H    0     0                       9.8588265    7.72131  21.7%     -    0s
+     0     0    7.73889    0   99    9.85883    7.73889  21.5%     -    0s
+H    0     0                       9.7176709    7.76580  20.1%     -    0s
+H    0     0                       9.6136130    7.76580  19.2%     -    0s
+H    0     0                       9.4137004    7.76580  17.5%     -    0s
+H    0     0                       9.4131716    7.76580  17.5%     -    0s
+H    0     0                       9.4125480    7.76580  17.5%     -    0s
+H    0     0                       9.4067186    7.76580  17.4%     -    0s
+H    0     0                       9.3925651    7.76580  17.3%     -    0s
+H    0     0                       9.3192018    7.76580  16.7%     -    0s
+     0     0    8.27100    0   66    9.31920    8.27100  11.2%     -    0s
+     0     0    8.35570    0   62    9.31920    8.35570  10.3%     -    0s
+     0     0    8.36834    0   56    9.31920    8.36834  10.2%     -    0s
+H    0     0                       8.9098093    8.36834  6.08%     -    0s
+H    0     0                       8.9013384    8.36834  5.99%     -    0s
+H    0     0                       8.7966874    8.36834  4.87%     -    0s
+     0     0    8.63571    0   62    8.79669    8.63571  1.83%     -    0s
+     0     0    8.68940    0   38    8.79669    8.68940  1.22%     -    0s
+H    0     0                       8.7813483    8.69071  1.03%     -    0s
+H    0     0                       8.7625352    8.70225  0.69%     -    0s
+H    0     0                       8.7341017    8.70225  0.36%     -    0s
+H    0     0                       8.7187626    8.70225  0.19%     -    0s
+     0     0    8.70225    0   39    8.71876    8.70225  0.19%     -    0s
+     0     0    8.70357    0    6    8.71876    8.70357  0.17%     -    0s
+     0     0     cutoff    0         8.71876    8.71876  0.00%     -    0s
+
+Cutting planes:
+  Gomory: 6
+  MIR: 93
+  RLT: 3
+
+Explored 1 nodes (505 simplex iterations) in 0.12 seconds (0.03 work units)
+Thread count was 4 (of 48 available processors)
+
+Solution count 10: 8.71876 8.7341 8.78135 ... 9.61361
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 8.718762608350e+00, best bound 8.718762608350e+00, gap 0.0000%

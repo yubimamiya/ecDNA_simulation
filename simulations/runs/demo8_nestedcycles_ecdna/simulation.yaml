@@ -1,0 +1,232 @@
+# Default hyper-parameters for the allele-specific ecDNA simulator.
+#
+# Author: Runpeng Luo (2026-09-22)
+#
+# Scope:
+#   Parameters only. No input/output paths, no reference/annotation file locations,
+#   no sample names, no run names - those are CLI arguments. Loaded with
+#   yaml.safe_load into the config dataclass of simulator_design.md Part C
+#   (ecsim/config.py).
+#
+# Layout:
+#   Top level  = global model hyper-parameters shared by every layer.
+#   l0 .. l6   = one block per module, named after the layers of
+#                simulator_design.md Part B.2 / Part C.
+#
+# Notes/References:
+#   README.md ("Generative model") states the sampling step each block controls.
+#   simulator_design.md Part B.2 (layers), B.3 (mixture), B.4 (emissions), B.6 (sweeps)
+#   ecSimulator defaults: third_party/ecSimulator/src/default_config.yaml
+#   MASCoTE clone tree, event classes and the length correction u -> v:
+#     third_party/MASCoTE/src/{Evolution.py,Mutation.py,MixBAMs.py}
+#     Zaccaria & Raphael, Nat Commun 11:4301 (2020), doi:10.1038/s41467-020-17967-y
+#   RCK vocabulary (Haplotype, Phasing, extremity exclusivity):
+#     Aganezov & Raphael, Genome Res 30:1274 (2020), doi:10.1101/gr.256701.119
+#   CoRAL count model: Zhu et al. Genome Res 34:1344 (2024), doi:10.1101/gr.279131.124
+#   Gamma-Poisson (negative binomial) and beta-binomial mixtures:
+#     MacKay, Information Theory, Inference, and Learning Algorithms, Ch. 23 and Ch. 3
+#   ecDNA segregation over-dispersion: Lange et al. Nat Genet 54:1527 (2022),
+#                                      doi:10.1038/s41588-022-01177-x
+
+# ---- global ---- #
+random_seed: 7
+reference: "GRCh38"        # reference build; keys ecSimulator's <ref>_centromere.bed,
+                           # <ref>_wgMapabilityExcludable.bed and <ref>_census_oncomerge.gff,
+                           # which ship as GRCh37 | GRCh38 | hg19 and use chr-prefixed names
+chromosomes:               # autosomes only, chr-prefixed as in GRCh38_chroms.txt;
+                           # sex chromosomes are never simulated
+  - "chr1"
+  - "chr2"
+  - "chr3"
+  - "chr4"
+  - "chr5"
+  - "chr6"
+  - "chr7"
+  - "chr8"
+  - "chr9"
+  - "chr10"
+  - "chr11"
+  - "chr12"
+  - "chr13"
+  - "chr14"
+  - "chr15"
+  - "chr16"
+  - "chr17"
+  - "chr18"
+  - "chr19"
+  - "chr20"
+  - "chr21"
+  - "chr22"
+bin_size: 1000             # bp; the observation grid
+ploidy: 2                  # germline copies per locus, one per haplotype in {A, B}
+haplotypes: ["A", "B"]
+read_type: "long"          # long | short; selects the read-length model and the L5 simulator
+emit_reads: false          # run L5; false stops after the count layer (milestone M1)
+
+# ---- L0: grid + germline ---- #
+l0_grid:
+  restrict_to_regions: true    # build the grid only inside region_bed; false tiles whole chromosomes
+  min_mappability: 0.9         # keep bins with mappability at or above this
+  snps_per_bin: 1              # het SNP sites retained per bin after thinning the panel
+  panel_af_min: 0.05           # keep panel sites with min(AF, 1-AF) at or above this
+  het_snp_rate: 0.001          # per-bp het probability, used only when no panel is given
+  phase_block_length: 1000000  # bp; mean length of a phase block, orientation flips between blocks
+  switch_error_rate: 0.001     # epsilon; per-SNP probability the phase indicator xi_t flips
+
+# ---- L1: clones (MASCoTE tree and event classes, RCK constraints) ---- #
+l1_clones:
+  num_clones: 3                # K, includes the normal clone at the root
+  tree_model: "prufer"         # prufer draws a uniform labelled tree on K nodes, rooted at normal
+  branch_length_dirichlet_alpha: 1.0   # branch lengths t_e from Dirichlet over the K-1 edges,
+                                       # rescaled to mean 1 so a rate below is the expected
+                                       # event count on a branch of average length
+
+  # Somatic event rate matrix. Rows are event types, columns are branch classes in
+  # `branch_classes` order. Entry lambda[m][c] is the Poisson intensity of event type m
+  # per unit branch length on a branch of class c, so the count on branch e is
+  # n ~ Poisson(lambda[m][class(e)] * t_e). Events on one branch are applied in a
+  # uniformly random order.
+  branch_classes: ["trunk", "internal", "leaf"]
+  event_rate_matrix:
+    wgd: [0.0, 0.0, 0.0]               # whole-genome duplication
+    whole_chrom_loss: [1.0, 0.5, 0.5]  # loss of one haplotype copy of one chromosome
+    arm_gain: [1.0, 0.5, 0.5]          # tandem duplication of one chromosome arm
+    arm_loss: [1.0, 0.5, 0.5]          # deletion of one chromosome arm
+    focal_gain: [2.0, 2.0, 2.0]        # focal tandem duplication
+    focal_loss: [2.0, 2.0, 2.0]        # focal deletion
+    inversion: [1.0, 1.0, 1.0]         # balanced; two reciprocal novel adjacencies
+    translocation: [0.5, 0.5, 0.5]     # balanced; interval moved to another locus
+    foldback: [0.2, 0.2, 0.2]          # inverted duplication
+
+  focal_size_mean: 10000000    # bp; mean focal event length
+  focal_size_sd: 5000000       # bp; sd of focal event length, truncated at focal_size_min
+  focal_size_min: 1000000      # bp; shortest focal event
+  cna_max_copy: 6              # cap on per-haplotype background copy number
+  p_cross: 0.1                 # probability a translocation lands on the other haplotype
+  loh_irreversible: true       # a haplotype at copy number 0 can never be regained
+  enforce_generalized_is: true # reject an event reusing an extremity locus or its neighbour
+  is_neighbour_bins: 1         # bins on each side of an extremity that the IS rule also blocks
+  max_event_attempts: 100      # redraws before an event is abandoned
+
+# ---- L2: ecDNA structures (ported ecSimulator, plus haplotype labels) ---- #
+l2_structures:
+  num_species: 2               # S, number of distinct ecDNA walks
+  target_size: 3000000         # bp; target amplicon size
+  origin: "episome"            # episome | chromothripsis | two-foldback | bfb
+  num_intervals: 2             # non-overlapping reference intervals per amplicon
+  same_chromosome: true        # require all intervals of one amplicon on one chromosome
+  allow_interval_reuse: true   # let different amplicons reuse the same reference intervals
+  nest_species: true           # draw every species after the first inside the first one's
+                               # intervals, so its reference sequence is a subset (nested ecDNA)
+  nest_size_fraction: 0.5      # target size of a nested species, as a fraction of target_size
+  nest_same_haplotype: true    # put a nested species on the first species' (starting) haplotype;
+                               # demo8: both species on one haplotype
+  mean_segment_size: 150000    # bp; mean distance between breakpoints
+  min_segment_size: 20000      # bp; shortest piece a breakpoint may create
+  min_interval_size: 10000     # bp
+  max_interval_size: 20000000  # bp
+  flanking_length: 100000      # bp; padding around raw intervals in the background FASTA
+  num_breakpoints: 6           # integer, or auto: U{1..ceil(target_size/mean_segment_size)} - num_intervals
+  require_oncogene_overlap: false  # reject amplicons that miss the oncogene target set
+  p_cross: 0.0                 # probability a novel adjacency is haplotype-crossing (Phasing AB or BA);
+                               # demo8: 0, no haplotype-crossing ecDNA junction
+  sv_probs:
+    del: 0.2
+    dup: 0.3
+    inv: 0.5
+    trans: 0.3
+    fback: 0.0                # inverted duplication
+  del_max_run_mass: 0.2        # reject a deletion whose run exceeds this fraction of the original length
+  del_min_unique_retention: 0.4  # reject a deletion retaining fewer than this fraction of unique segments
+  del_max_run_fraction: 0.4    # reject a deletion whose run exceeds this fraction of the current walk
+  dup_max_length_factor: 1.3   # reject a duplication growing the walk past this multiple of the original
+
+# ---- L2b: segmentation ---- #
+l2b_segments:
+  min_segment_bins: 1          # merge refined segments shorter than this many grid bins
+
+# ---- L3: mixture ---- #
+l3_mixture:
+  num_tumor_samples: 1         # tumor samples emitted; one matched normal is always emitted
+  normal_fraction: 0.2         # u entry reserved for the normal clone in each tumor sample
+  clone_proportions: null      # u over K clones per tumor sample, each row sums to 1;
+                               # null draws the K-1 tumor entries from the Dirichlet below
+  proportion_dirichlet_alpha: 1.0   # concentration; larger = more uniform
+  ecdna_proportions: [3, 1]    # u_ecdna over S species, renormalised to sum to 1; null = uniform;
+                               # demo8: 3:1 outer to nested copies per cell
+  ecdna_positive_clones: null  # list of clone indices carrying ecDNA; null = all tumor clones
+
+  # ecDNA abundance. A bulk sample sees only the product
+  #   phi_s = sum_k u_k * psi_{s,k}
+  # of the ecDNA-positive cell fraction and the copies each such cell carries, so the two
+  # are not separately identifiable from depth. Pick which one you hold fixed:
+  #   per_positive_cell  set num_ecdna_units; phi follows from the clone proportions, so
+  #                      changing u silently changes the observable burden
+  #   per_sample         set ecdna_burden, the mean copies per cell across the whole
+  #                      sample; per-cell copies follow from u, so the observable is held
+  #                      fixed while the latent split moves
+  abundance_mode: "per_positive_cell"   # per_positive_cell | per_sample
+  num_ecdna_units: 30          # I, expected copies per ecDNA-positive cell; per_positive_cell only
+  ecdna_burden: null           # phi summed over species, copies per cell of the sample; per_sample only
+  ecdna_clone_weights: [1.0, 0.5]  # relative psi per ecDNA-positive clone, in clone order;
+                               # null is equal, which makes ecDNA burden clone-independent
+
+  num_cells: 1000              # N; used only when per_cell_sampling is true
+  per_cell_sampling: false     # false uses psi directly; true averages per-cell draws
+  per_cell_dispersion: 2.0     # NegBinomial dispersion for per-cell ecDNA counts when sampling
+  length_correction: true      # convert clone proportions u to read proportions v by genome length
+
+# ---- L4: counts ---- #
+l4_counts:
+  library_size: 5000000        # total reads per tumor sample, the budget the point process spends;
+                               # with the default long-read model this is about 13x, the
+                               # background coverage of the CoRAL benchmark. A short-read run
+                               # needs roughly 100x more reads for the same coverage.
+  normal_library_size: null    # total reads for the matched normal; null reuses library_size
+  depth_model: "negbinomial"   # negbinomial | normal; normal is the model CoRAL itself fits
+  nb_dispersion: 0.05          # phi; Var = mu * (1 + phi * mu) from the Gamma-Poisson mixture
+  bb_precision: 100.0          # tau; beta-binomial precision for het-SNP B-allele counts
+  sigma: 0.1                   # sd of the LogNormal(0, sigma) per-bin GC/mappability bias
+  bias_correlation_length: 200000  # bp; correlation length of that bias. Real coverage bias
+                               # (GC, replication timing, mappability) is a smooth wave, so it
+                               # survives aggregation to larger bins; i.i.d. per-bin noise does
+                               # not, shrinking as 1/sqrt(bins). Set 0 for i.i.d.
+  renormalise_to_budget: true  # rescale bin counts so the realised total equals library_size
+  gamma: null                  # expected depth per copy per base; null derives it from library_size
+  theta_bp: null               # junction-spanning fragments per copy; null derives it from the fields below
+  gamma_frag: 0.0005           # fragments starting per base per copy
+  min_anchor: 1000             # bp; minimum anchor on each side for a fragment to span a junction
+  read_length_mean: 15000      # bp; mean read length when read_type is long
+  read_length_n50: 20000       # bp; N50 of the read-length distribution
+  read_length_dist: "lognormal"
+  short_read_length: 150       # bp; per-mate length when read_type is short
+  short_fragment_mean: 400     # bp; paired-end fragment length when read_type is short
+  pi_phase: null               # probability a spanning fragment is phase-informative; null derives it
+                               # from snps_per_bin, the read-length model and min_anchor
+  max_path_junctions: 3        # longest adjacency run enumerated for the path table
+  emit_unphased_counts: true   # write the #NOV_U column alongside #NOV_A and #NOV_B
+
+# ---- L5: reads ---- #
+l5_reads:
+  long_simulator: "nanosim"    # used when read_type is long
+  short_simulator: "art"       # art | mason; used when read_type is short
+  nanosim_model: "promethion_r10.4.1"
+  amplicon_coverage: 100       # x, per ecDNA species before scaling by psi_s
+  background_coverage: 13      # x, diploid background
+
+# ---- L6: plots ---- #
+l6_plots:
+  clone_tree: true             # one-page tree, edges labelled with their ordered events
+  clone_cnp_pages: true        # one page carrying every clone's CNP as a stacked profile
+  ecdna_structures: true       # one page per ecDNA species, zoomed to its own intervals
+  ecdna_flank: 50000           # bp; padding around each interval on those pages
+  rdr_baf_1d: true             # genome-wide RDR and BAF rows with adjacency arcs below them
+  rdr_baf_2d: true             # BAF against RDR, each adjacency drawn as a link between its bins
+  arc_color_by: "clone"        # clone | orient; clone reserves one hue for adjacencies in >1 clone
+  arc_count_col: "#NOV"        # adjacency column driving arc opacity
+  arc_log_weight: true         # scale arc opacity by log1p of the count, not the raw count
+  rdr_yscale: "log"            # log | linear; log keeps an amplicon from flattening the genome
+  cnp_bin_size: 1000000        # bp; bin size the CNP pages are drawn at
+  max_edge_event_labels: 8     # ordered events printed on a tree edge before eliding the rest
+  figure_width: 11             # in
+  figure_height: 8.5           # in

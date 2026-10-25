@@ -82,6 +82,21 @@ This file covers the `yubi_dev` branch relative to `main`.
       and 30% clone2.
     - Plots are in `plots/`. `ecdna_structures.pdf` has one page per species and shows the
       copy number stacking where the species overlap.
+  - `simulations/runs/demo8_nestedcycles_ecdna`: demo7's two nested species on one
+    haplotype, with no haplotype-crossing junction, at 3:1 copies. `simulation.yaml` is the
+    config the run was made with.
+    - Same seed and settings as demo7 except three (see Changed), so the intervals, segments,
+      junction coordinates, rearrangements and background events are demo7's. Only the
+      haplotype labels and the copy numbers differ.
+    - Both species are entirely on haplotype B: all 10 ecDNA junctions are BB, and the junction
+      reads are 100% B. In demo7, by contrast, `ecdna1` had 4 crossing junctions and the
+      species sat on different haplotypes where they overlap.
+    - Copies per ecDNA-positive cell: `ecdna1` 30 in clone1 and 15 in clone2, `ecdna2` 10 and
+      5. Bulk copies per cell in tumor1: 19.50 and 6.50, exactly 3:1. Junction reads are
+      121–134 on `ecdna1` and 40–43 on `ecdna2`.
+    - This is the case demo7 did not test: correctly phased allele data cannot separate the
+      species, so RCK must tell them apart from copy-number differences and long reads alone.
+    - Plots are in `plots/`.
 - Subgraphs:
   - `simulations/subgraphs/demo3` and `simulations/subgraphs/demo4`, with verification
     reports;
@@ -146,6 +161,23 @@ This file covers the `yubi_dev` branch relative to `main`.
     Every other file matches `subgraph_union/union/` byte for byte, and
     `check_segment_blocks.py` passes. Built on ionic, together with
     `rck_out_union_blockflip/` (below).
+  - `simulations/runs/demo8_nestedcycles_ecdna/subgraph_union/union/`: one subgraph over every
+    candidate amplicon of demo8 (both nested species on haplotype B, 3:1).
+    - Built with demo7's flags: `--union --observed-seeds-only --strong-sv-support 20
+      --jump-sv-support 20 --rck-junction-reads-per-copy 6.5 --truth-segments
+      ../truth_segments.bed`. `truth_segments.bed` is written from `truth/aa` and is identical
+      to demo7's, because the geometry is the same.
+    - Discovery finds two chr4 components (10 nodes each, strongest junctions 141 and 53
+      reads). The union subgraph has 58 nodes and 93 edges, with all 10 true junctions and
+      26 imputed edges, over 16.10 Mb. All 16 true segments are 100% covered.
+    - Depth per copy is fitted at 14.70 (purity 0.80, tumor ploidy 1.75). Junction copy
+      numbers average 19.51 on `ecdna1` (truth 19.50) and 6.34 on `ecdna2` (truth 6.50).
+    - Unlike demo7, every ecDNA phase block is oriented. All 10 junctions are pure B, so
+      chr4:171, chr4:172 and chr4:185–187 get votes, and `verify_subgraph.py` finds all 5
+      oriented correctly. The 12 unoriented blocks (chr4:173–184) are in the unamplified gap.
+      Segment calls are 17 correct and 0 wrong, junction labels 10 correct and 0 wrong, and
+      the verdict is PASS (`subgraph_union/verify_report.txt`, `verify_segments.tsv`).
+    - `segment_blocks.tsv` passes `check_segment_blocks.py`.
     - The allele summary flags `sim00011` and `sim00012` as inconsistent, but their reads are
       right. Both are haplotype-crossing ecdna1 junctions (truth phasing AB and BA, reads about
       50/50 A/B). Their 185 and 186 Mb ends lie in phase blocks chr4:185 and chr4:186. No pure
@@ -214,6 +246,34 @@ This file covers the `yubi_dev` branch relative to `main`.
       9.10, a copy-number error of 0.2%, composite 0.9996.
     - Both have segment, haplotype, junction (phased and unphased) and phasing scores of 1.0,
       with matching order and topology. The mean composite is 0.997.
+  - `simulations/runs/demo8_nestedcycles_ecdna/rck_out_union/`: RCK ecDNA on the demo8 union
+    subgraph with default settings (`python -m rck.ecdna_run --subgraph-dir
+    .../subgraph_union/union --truth-dir .../demo8_nestedcycles_ecdna --threads 4`), solved on
+    ionic with a Gurobi academic WLS license. Both nested species are on haplotype B, at 3:1.
+    - Flow objective 8.72, with no imputed edges. Junction flows are 18–20 copies on
+      `ecdna1` (observed 18.6–20.6, truth 19.50) and 6–7 on `ecdna2` (observed 6.2–6.6, truth
+      6.50).
+    - Rank 1 is called ecDNA and recovers both species as separate circles. `ec1` is 2,998,998
+      bp at 18.00 copies (truth 19.50, 7.7% error), composite 0.985. `ec2` is 1,539,997 bp at
+      6.15 (truth 6.50, 5.4%), composite 0.989. Segment, haplotype, junction and phasing
+      scores are all 1.0, with order matched.
+    - A third, `low_weight` circle (4.86 Mb, 0.79 copies) uses junctions of both species. It
+      absorbs the unevenness of the integer flow and takes about 1 copy from `ec1`, hence the
+      low `ec1` weight.
+    - The separation is a near-tie. Rank 2 has the same residual (0), the same number of
+      significant species (2) and the same refit misfit (7.374). Its species are the outer
+      circle at 11.85 and a merged 4.54 Mb walk (outer + nested) at 6.15. Rank 1 wins by
+      0.004, only through the edge-traversal tie-break. Ranks 3–4 merge further. At 3:1 a
+      merged answer cannot use fewer species than the separate one, because the outer cycle
+      still needs a circle of its own. That differs from the merge seen in demo7's total-only
+      run, where the merged answer used fewer species.
+    - Long reads do not help: `reads_total` is 0. The subgraph's 3 paths each lie inside one
+      species, as in demo7.
+    - The result does not depend on `--max-multiplicity`: a diagnostic run with 4
+      (`rck_out_union_mult4/`, `--no-plots`) gives the same rank 1.
+    - RCK `--step-penalty` (added after this run) keeps the same answer at λ = 0.05–0.2, now
+      decided by the step penalty rather than the tie-break. The sweep is in RCK
+      `results/step_sweep/`.
   - Diagnosis of the demo7 result. Two causes:
     1. **Swapped allele observations from the subgraph.** `subgraph_construct.py` orients
        phase blocks only by votes from pure-haplotype junctions at segments that are clearly
@@ -296,6 +356,11 @@ This file covers the `yubi_dev` branch relative to `main`.
     - `ecdna_proportions` null → `[0.65, 0.35]`;
     - `num_ecdna_units` 20 → 30;
     - `ecdna_clone_weights` null → `[1.0, 0.5]`.
+  - demo8 (two nested cycles on one haplotype), from demo7:
+    - `l2_structures.p_cross` 0.2 → 0, so there are no haplotype-crossing ecDNA junctions;
+    - new `nest_same_haplotype: true`, so the nested species starts on the first species'
+      haplotype;
+    - `ecdna_proportions` `[0.65, 0.35]` → `[3, 1]`, renormalised to 0.75 / 0.25.
 
   The demo4 settings in between (`wgd` on the trunk, clone `p_cross` 0.4, four intervals, two
   tumor samples, `ecdna_clone_weights` `[1.0, 0.3, 0.0]`) are recorded in demo4's commit.
@@ -307,13 +372,19 @@ This file covers the `yubi_dev` branch relative to `main`.
   independently. The options are read with `.get` and default to off, so older configs run
   unchanged: the demo6 config reproduces demo6's truth, observations and depth exactly.
   Documented in `simulations/README.md` (S3).
+- `simulations/src/structures.py`: new `l2_structures` option `nest_same_haplotype`. A
+  nested species then starts on the first species' starting haplotype; with `p_cross: 0` both
+  species lie on one haplotype. The starting haplotype is still drawn from the random stream
+  and then overridden, so every later draw is unchanged. The option is read with `.get` and
+  defaults to off: the demo7 config reproduces demo7's walks, phasing, adjacencies, paths and
+  depth exactly. Documented in `simulations/README.md` (S3).
 - `simulations/src/writers.py`: RCK truth files use RCK's 1-based, inclusive coordinates.
   `rck.acnt.tsv` adjacency coordinates are now shifted by 1, matching the `rck.scnt.tsv`
   segments (`start + 1`, `end`), so a `+` end equals the end of the segment it closes and a
   `-` end the start of the segment it opens. The convention is documented in the code and in
   `simulations/README.md`.
 - `.gitignore` and `simulations/.gitignore`:
-  - simulator runs stay ignored, except the demo3, demo4, demo5, demo6 and demo7 fixtures;
+  - simulator runs stay ignored, except the demo3, demo4, demo5, demo6, demo7 and demo8 fixtures;
   - the GRCh38 reference files are tracked.
 - `simulations/README.md`: documents the kept demo run and the RCK coordinate convention.
 

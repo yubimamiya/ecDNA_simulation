@@ -1,0 +1,13 @@
+SAMPLE	KIND	ID	U	V	GENOME_LENGTH	CLONE	PSI	PHI
+normal	clone	normal	1.0	1.0	5487268000.0			
+tumor1	clone	normal	0.2	0.21535542292376014	5487268000.0			
+tumor1	clone	clone1	0.49981378091514816	0.46981021056853955	4790100000.0			
+tumor1	clone	clone2	0.3001862190848519	0.30139626966976735	5116553000.0			
+.	ecdna_psi	ecdna1	0.75			clone1	30.0	
+.	ecdna_psi	ecdna1	0.75			clone2	15.0	
+.	ecdna_psi	ecdna2	0.25			clone1	10.0	
+.	ecdna_psi	ecdna2	0.25			clone2	5.0	
+normal	ecdna_burden	ecdna1						0.0
+normal	ecdna_burden	ecdna2						0.0
+tumor1	ecdna_burden	ecdna1						19.497206713727223
+tumor1	ecdna_burden	ecdna2						6.499068904575741

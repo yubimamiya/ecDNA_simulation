@@ -12,3 +12,11 @@ runs/demo4_clone3_ecdna/**/.DS_Store
 !runs/demo5_cycle1_ecdna/**
 runs/demo5_cycle1_ecdna/**/.DS_Store
 runs/demo5_cycle1_ecdna/**/__pycache__/
+!runs/demo6_cycle2_ecdna/
+!runs/demo6_cycle2_ecdna/**
+runs/demo6_cycle2_ecdna/**/.DS_Store
+runs/demo6_cycle2_ecdna/**/__pycache__/
+!runs/demo7_nestedcycles_ecdna/
+!runs/demo7_nestedcycles_ecdna/**
+runs/demo7_nestedcycles_ecdna/**/.DS_Store
+runs/demo7_nestedcycles_ecdna/**/__pycache__/

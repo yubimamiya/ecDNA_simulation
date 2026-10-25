@@ -1,0 +1,18 @@
+aid	chr1	coord1	strand1	chr2	coord2	strand2	extra
+sim00001	chr1	202412000	+	chr1	218349000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 1}, 'clone2': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00002	chr1	202412001	-	chr1	218349001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 1}, 'clone2': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00003	chr4	171136001	-	chr4	187227000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 26, 'BB': 0}, 'clone2': {'AA': 0, 'AB': 0, 'BA': 13, 'BB': 0}}
+sim00004	chr4	171429001	-	chr4	171470000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 14, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone2': {'AA': 7, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00005	chr4	171429001	-	chr4	171653000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 14, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone2': {'AA': 7, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00006	chr4	171470000	+	chr4	172388000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 14, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone2': {'AA': 7, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00007	chr4	171470001	-	chr4	185804001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 14, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone2': {'AA': 7, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00008	chr4	171653001	-	chr4	186344000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 14, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone2': {'AA': 7, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00009	chr4	171983000	+	chr4	186439001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 26, 'BB': 0}, 'clone2': {'AA': 0, 'AB': 0, 'BA': 13, 'BB': 0}}
+sim00010	chr4	171983001	-	chr4	187114000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 26, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone2': {'AA': 13, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00011	chr4	172402000	+	chr4	185494001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 26, 'BA': 0, 'BB': 0}, 'clone2': {'AA': 0, 'AB': 13, 'BA': 0, 'BB': 0}}
+sim00012	chr4	186439000	+	chr4	187114001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 26, 'BB': 0}, 'clone2': {'AA': 0, 'AB': 0, 'BA': 13, 'BB': 0}}
+sim00013	chr7	95682000	+	chr7	101368000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 1}, 'clone2': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00014	chr7	95682001	-	chr7	101368001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 1}, 'clone2': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00015	chr8	50200000	+	chr8	64560001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 1, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone2': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00016	chr10	104503000	+	chr10	110319001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 1, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone2': {'AA': 1, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00017	chr22	15466000	+	chr22	18778001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 1, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone2': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}}

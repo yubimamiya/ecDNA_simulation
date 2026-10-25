@@ -1,0 +1,9 @@
+# ecSimulator 0.7.1 2026-10-24 20:45:54
+Interval	1	chr15	50227001	52099000
+Interval	2	chr15	52659001	52786000
+List of cycle segments
+Segment	1	chr15	50227001	50256000
+Segment	2	chr15	50256001	52099000
+Segment	3	chr15	52659001	52725000
+Segment	4	chr15	52725001	52786000
+Cycle=1;Copy_count=1.0;Length=1999000;Segments=3+,2-,1-,4-

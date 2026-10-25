@@ -1,0 +1,14 @@
+aid	chr1	coord1	strand1	chr2	coord2	strand2	extra
+sim00001	chr3	100589001	-	chr3	198285000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 1}}
+sim00002	chr5	10001	-	chr8	111148000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 1}}
+sim00003	chr7	10001	-	chr17	67488000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 1}}
+sim00004	chr8	109143000	+	chr8	111148001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 1}}
+sim00005	chr15	50227001	-	chr15	52786000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 10}}
+sim00006	chr15	52099000	+	chr15	52725000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 10}}
+sim00007	chr15	52659001	-	chr15	52725001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 10}}
+sim00008	chr16	5261000	+	chr16	13442001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 1}}
+sim00009	chr16	13442000	+	chr17	60891001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 1}}
+sim00010	chr17	3906001	-	chr17	62060000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 10, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00011	chr17	5783000	+	chr17	5786000	+	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 10, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00012	chr17	5783001	-	chr17	61941001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 10, 'AB': 0, 'BA': 0, 'BB': 0}}
+sim00013	chr17	60891000	+	chr17	67488001	-	at=N;cn={'normal': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 0}, 'clone1': {'AA': 0, 'AB': 0, 'BA': 0, 'BB': 1}}

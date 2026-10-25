@@ -29,7 +29,7 @@
 #                                      doi:10.1038/s41588-022-01177-x
 
 # ---- global ---- #
-random_seed: 5
+random_seed: 7
 reference: "GRCh38"        # reference build; keys ecSimulator's <ref>_centromere.bed,
                            # <ref>_wgMapabilityExcludable.bed and <ref>_census_oncomerge.gff,
                            # which ship as GRCh37 | GRCh38 | hg19 and use chr-prefixed names
@@ -75,7 +75,7 @@ l0_grid:
 
 # ---- L1: clones (MASCoTE tree and event classes, RCK constraints) ---- #
 l1_clones:
-  num_clones: 2                # K, includes the normal clone at the root
+  num_clones: 3                # K, includes the normal clone at the root
   tree_model: "prufer"         # prufer draws a uniform labelled tree on K nodes, rooted at normal
   branch_length_dirichlet_alpha: 1.0   # branch lengths t_e from Dirichlet over the K-1 edges,
                                        # rescaled to mean 1 so a rate below is the expected
@@ -110,25 +110,28 @@ l1_clones:
 
 # ---- L2: ecDNA structures (ported ecSimulator, plus haplotype labels) ---- #
 l2_structures:
-  num_species: 1               # S, number of distinct ecDNA walks
-  target_size: 2000000         # bp; target amplicon size
+  num_species: 2               # S, number of distinct ecDNA walks
+  target_size: 3000000         # bp; target amplicon size
   origin: "episome"            # episome | chromothripsis | two-foldback | bfb
   num_intervals: 2             # non-overlapping reference intervals per amplicon
   same_chromosome: true        # require all intervals of one amplicon on one chromosome
   allow_interval_reuse: true   # let different amplicons reuse the same reference intervals
+  nest_species: true           # draw every species after the first inside the first one's
+                               # intervals, so its reference sequence is a subset (nested ecDNA)
+  nest_size_fraction: 0.5      # target size of a nested species, as a fraction of target_size
   mean_segment_size: 150000    # bp; mean distance between breakpoints
-  min_segment_size: 1000       # bp; shortest piece a breakpoint may create
+  min_segment_size: 20000      # bp; shortest piece a breakpoint may create
   min_interval_size: 10000     # bp
   max_interval_size: 20000000  # bp
   flanking_length: 100000      # bp; padding around raw intervals in the background FASTA
-  num_breakpoints: 2           # integer, or auto: U{1..ceil(target_size/mean_segment_size)} - num_intervals
+  num_breakpoints: 6           # integer, or auto: U{1..ceil(target_size/mean_segment_size)} - num_intervals
   require_oncogene_overlap: false  # reject amplicons that miss the oncogene target set
-  p_cross: 0.1                 # probability a novel adjacency is haplotype-crossing (Phasing AB or BA)
+  p_cross: 0.2                 # probability a novel adjacency is haplotype-crossing (Phasing AB or BA)
   sv_probs:
-    del: 0.0
-    dup: 0.0
-    inv: 1.0
-    trans: 0.0
+    del: 0.2
+    dup: 0.3
+    inv: 0.5
+    trans: 0.3
     fback: 0.0                # inverted duplication
   del_max_run_mass: 0.2        # reject a deletion whose run exceeds this fraction of the original length
   del_min_unique_retention: 0.4  # reject a deletion retaining fewer than this fraction of unique segments
@@ -146,7 +149,7 @@ l3_mixture:
   clone_proportions: null      # u over K clones per tumor sample, each row sums to 1;
                                # null draws the K-1 tumor entries from the Dirichlet below
   proportion_dirichlet_alpha: 1.0   # concentration; larger = more uniform
-  ecdna_proportions: null      # u_ecdna over S species, sums to 1; null = uniform
+  ecdna_proportions: [0.65, 0.35]  # u_ecdna over S species, sums to 1; null = uniform
   ecdna_positive_clones: null  # list of clone indices carrying ecDNA; null = all tumor clones
 
   # ecDNA abundance. A bulk sample sees only the product
@@ -159,9 +162,9 @@ l3_mixture:
   #                      sample; per-cell copies follow from u, so the observable is held
   #                      fixed while the latent split moves
   abundance_mode: "per_positive_cell"   # per_positive_cell | per_sample
-  num_ecdna_units: 20          # I, expected copies per ecDNA-positive cell; per_positive_cell only
+  num_ecdna_units: 30          # I, expected copies per ecDNA-positive cell; per_positive_cell only
   ecdna_burden: null           # phi summed over species, copies per cell of the sample; per_sample only
-  ecdna_clone_weights: null    # relative psi per ecDNA-positive clone, in clone order;
+  ecdna_clone_weights: [1.0, 0.5]  # relative psi per ecDNA-positive clone, in clone order;
                                # null is equal, which makes ecDNA burden clone-independent
 
   num_cells: 1000              # N; used only when per_cell_sampling is true

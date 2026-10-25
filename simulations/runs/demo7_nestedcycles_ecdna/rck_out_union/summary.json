@@ -1,0 +1,161 @@
+{
+  "graph": {
+    "name": "union",
+    "nodes": 48,
+    "segments": 23,
+    "adjacencies": {
+      "reference": 24,
+      "novel": 10,
+      "imputed": 19
+    },
+    "terminals": 2,
+    "regions": [
+      "chr4:171132001-187226999"
+    ],
+    "normalization": [
+      "contracted 5 phantom segment(s) of <= 2 bp",
+      "moved imputed imputed_adj_anchor_chr4_9 from phantom extremity to imputed_ext_chr4_3_---chr4:171469999+_+",
+      "moved imputed imputed_adj_anchor_chr4_12 from phantom extremity to imputed_ext_chr4_4_---chr4:171652999+_+",
+      "merged imputed imputed_adj_inter_chr4_2 into reference ref0020",
+      "merged imputed imputed_adj_inter_chr4_5 into reference ref0021",
+      "merged imputed imputed_adj_inter_chr4_8 into reference ref0022",
+      "merged imputed imputed_adj_inter_chr4_11 into reference ref0023",
+      "merged imputed imputed_adj_inter_chr4_17 into reference ref0025",
+      "merged imputed imputed_adj_inter_chr4_20 into reference ref0026",
+      "merged imputed imputed_adj_inter_chr4_23 into reference ref0027",
+      "merged imputed imputed_adj_inter_chr4_26 into reference ref0028"
+    ]
+  },
+  "scale": {
+    "depth_per_copy": 14.726387738809958,
+    "junction_reads_per_copy": 6.5,
+    "baseline_cn": 1.831215814140423,
+    "depth_method": "subgraph_scale",
+    "junction_method": "subgraph_scale",
+    "depth_mode": "tumor",
+    "ratio_baseline": null,
+    "details": {
+      "subgraph_sample": "sim_tumor1",
+      "subgraph_purity": 0.8000000000000005,
+      "subgraph_tumor_ploidy": 1.7461594732991956,
+      "subgraph_cell_ploidy": 1.831215814140423,
+      "subgraph_ploidy_class": 2,
+      "subgraph_method": "segment lattice fit, ploidy class chosen jointly over 1 tumor sample(s)",
+      "subgraph_junction_sample": "sim_tumor1",
+      "subgraph_alternatives": {
+        "2": {
+          "score": 0.1136437785259741,
+          "depth_per_copy": 14.726387738809958,
+          "purity": 0.8000000000000005,
+          "tumor_ploidy": 1.7461594732991956
+        },
+        "4": {
+          "score": 0.11929875876947818,
+          "depth_per_copy": 8.817510543455418,
+          "purity": 0.6700000000000004,
+          "tumor_ploidy": 3.6035113386978783
+        },
+        "6": {
+          "score": 0.12491399749398663,
+          "depth_per_copy": 6.8806544653420305,
+          "purity": 0.5700000000000003,
+          "tumor_ploidy": 5.358814923189466
+        }
+      },
+      "background_flank_cn": {
+        "chr4:171132001-187226999": 2.3977473508107567
+      }
+    }
+  },
+  "flow": {
+    "status": "optimal",
+    "objective": 39.257269258905325,
+    "mip_gap": 0.0,
+    "imputed_used": [
+      "imputed_adj_intra_chr4_22",
+      "imputed_adj_intra_chr4_25"
+    ],
+    "ecdna_copies_total": 927,
+    "linear_end_copies": 2
+  },
+  "amplicon_call": "ecDNA",
+  "circular_fraction": 1.0,
+  "decompositions": [
+    {
+      "rank": 1,
+      "objective": 3.0234999999999994,
+      "residual": 0.0,
+      "call": "ecDNA",
+      "circular_fraction": 1.0,
+      "reads_total": 0.0,
+      "reads_explained": 0.0,
+      "data_objective": 33.594003,
+      "data_objective_int": 33.699628,
+      "pruned": [],
+      "species": [
+        {
+          "weight": 17.29,
+          "weight_int": 17,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 200000,
+          "n_orderings": 1,
+          "imputed": [
+            "imputed_adj_intra_chr4_25"
+          ],
+          "junctions": []
+        },
+        {
+          "weight": 7.15,
+          "weight_int": 7,
+          "topology": "circular",
+          "status": "species",
+          "length_bp": 7717993,
+          "n_orderings": 1,
+          "imputed": [
+            "imputed_adj_intra_chr4_22"
+          ],
+          "junctions": [
+            "sim00003",
+            "sim00004",
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00008",
+            "sim00009",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        },
+        {
+          "weight": 0.93,
+          "weight_int": 1,
+          "topology": "linear",
+          "status": "low_weight",
+          "length_bp": 9241991,
+          "n_orderings": 2,
+          "imputed": [],
+          "junctions": [
+            "sim00003",
+            "sim00004",
+            "sim00005",
+            "sim00006",
+            "sim00007",
+            "sim00010",
+            "sim00011",
+            "sim00012"
+          ]
+        }
+      ]
+    }
+  ],
+  "inputs": {
+    "mode": "subgraph",
+    "windows": null,
+    "extremities": null,
+    "paths": "/n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis/simulations/runs/demo7_nestedcycles_ecdna/subgraph_union/union/paths.tsv"
+  },
+  "runtime_s": 5.8,
+  "paths_loaded": 3
+}

@@ -1,0 +1,12 @@
+VERTEX_S	VERTEX_T	ORDER	EVENT	TYPE	#CHR	START	END	HAP	DELTA_A	DELTA_B	SIZE	BRANCH_CLASS	EID	SHARED_CLONES	IS_ECDNA	SPECIES
+normal	clone1	1	chr8:109.1-111.1Mb:translocation	translocation	chr8	109143000	111148000	B	0	0	2005000	trunk	ev00001	clone1	False	.
+normal	clone1	2	chr6:50.2-67.5Mb:inversion	inversion	chr6	50231000	67550000	B	0	0	16042000	trunk	ev00002	clone1	False	.
+normal	clone1	3	chr6:54.9-67.2Mb:b+1	focal_gain	chr6	54878000	67197000	B	0	1	11042000	trunk	ev00003	clone1	False	.
+normal	clone1	4	chr7:81.4-159.3Mb:a-1	arm_loss	chr7	81352000	159335000	A	-1	0	77983000	trunk	ev00004	clone1	False	.
+normal	clone1	5	chr20:0.0-34.0Mb:b-1	arm_loss	chr20	10000	34023000	B	0	-1	30410000	trunk	ev00005	clone1	False	.
+normal	clone1	6	chr17:60.9-67.5Mb:translocation	translocation	chr17	60891000	67488000	B	0	0	6597000	trunk	ev00006	clone1	False	.
+normal	clone1	7	chr16:5.3-13.4Mb:translocation	translocation	chr16	5261000	13442000	B	0	0	8181000	trunk	ev00007	clone1	False	.
+normal	clone1	8	chr3:100.6-198.3Mb:b+1	arm_gain	chr3	100589000	198285000	B	0	1	97696000	trunk	ev00008	clone1	False	.
+normal	clone1	9	chr6:0.0-80.5Mb:b-1	arm_loss	chr6	10000	80520000	B	0	-1	90275000	trunk	ev00009	clone1	False	.
+normal	clone1	10	+ecDNA ecdna1 (inv(3))	ecdna_insertion	.	-1	-1	.	0	0	1999000	trunk	ec-ecdna1	clone1	True	ecdna1
+normal	clone1	11	+ecDNA ecdna2 (inv(3))	ecdna_insertion	.	-1	-1	.	0	0	1999000	trunk	ec-ecdna2	clone1	True	ecdna2

@@ -217,7 +217,10 @@ pass, or be redrawn up to `max_event_attempts` times:
 ecSimulator loop: split `target_size` into `num_intervals` interval sizes clamped to
 `[min_interval_size, max_interval_size]`; rejection-sample reference intervals, rejecting mask
 overlap, `N` runs, chromosome-boundary crossings and (unless `allow_interval_reuse`) already
-used coordinates; cut them at `num_breakpoints` uniform positions at least `min_segment_size`
+used coordinates (with `nest_species`, every species after the first is instead drawn inside
+the first species' intervals at `nest_size_fraction` of `target_size`, so its reference
+sequence is a subset of the first one's: a nested ecDNA); cut them at `num_breakpoints`
+uniform positions at least `min_segment_size`
 from a piece end; circularise into a walk `W`; then iterate `ceil(num_breakpoints/2)` times,
 each time taking a contiguous run (uniform start, length `1 + Poisson(ceil(log2 |W|) - 1)`)
 and applying a deletion under the three `del_*` guards, or an independent Bernoulli

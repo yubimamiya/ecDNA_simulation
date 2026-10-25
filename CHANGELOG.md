@@ -47,7 +47,30 @@ This file covers the `yubi_dev` branch relative to `main`.
   - `simulations/runs/demo3_clone1_ecdna`: one clone, one ecDNA;
   - `simulations/runs/demo4_clone3_ecdna`: three clones, two ecDNA, two tumor samples;
   - `simulations/runs/demo5_cycle1_ecdna`: one tumor clone and one simple ecDNA cycle, about
-    2 Mb on chr17 with one inversion and 20 copies per tumor cell, with a single tumor sample.
+    2 Mb on chr17 with one inversion and 20 copies per tumor cell, with a single tumor sample;
+  - `simulations/runs/demo6_cycle2_ecdna`: the demo5 settings with two ecDNA cycles that share
+    no reference interval. `ecdna1` is about 2 Mb on chr17 (3.906–5.786 Mb and
+    61.941–62.060 Mb) and `ecdna2` about 2 Mb on chr15 (50.227–52.099 Mb and
+    52.659–52.786 Mb). Each is a 4-segment circle with one inversion and 3 junctions, at 10
+    copies per tumor cell (8.0 per cell in the bulk sample). The background events are
+    demo5's, because the seed is the same. Plots are in `plots/`, including one
+    `ecdna_structures.pdf` page per species. `simulation.yaml` is the config the run was
+    made with.
+  - `simulations/runs/demo7_nestedcycles_ecdna`: two nested ecDNA species on chr4 with more
+    complex rearrangements, two tumor clones and one tumor sample. `simulation.yaml` is the
+    config the run was made with.
+    - `ecdna1` is 2,999,000 bp: 171.136–172.402 Mb and 185.494–187.227 Mb, 8 segments
+      reordered by three translocations, and 5 junctions, 4 of them haplotype-crossing.
+    - `ecdna2` is 1,540,000 bp: 171.429–172.388 Mb and 185.804–186.344 Mb, both inside
+      `ecdna1`'s intervals. It has 8 segments and 9 steps, from two inversions and a tandem
+      duplication of its first 41 kb segment, and 5 junctions on one haplotype.
+    - The two species share reference sequence but no junction. Their 10 junctions carry 47–121
+      reads.
+    - Copies per ecDNA-positive cell: `ecdna1` 26 in clone1 and 13 in clone2, `ecdna2` 14 and
+      7. Bulk copies per cell in tumor1: 16.90 and 9.10. The tumor is 20% normal, 50% clone1
+      and 30% clone2.
+    - Plots are in `plots/`. `ecdna_structures.pdf` has one page per species and shows the
+      copy number stacking where the species overlap.
 - Subgraphs:
   - `simulations/subgraphs/demo3` and `simulations/subgraphs/demo4`, with verification
     reports;
@@ -60,36 +83,184 @@ This file covers the `yubi_dev` branch relative to `main`.
     value is set by hand. The folder also holds `truth_segments.bed`, the true segments
     behind `truth_coverage.tsv`, and `estimate_junction_theta.py`, the script that chose 6.5.
     The simulator's own value is 6.50 and the ecDNA junctions alone give 6.58.
+  - `simulations/runs/demo6_cycle2_ecdna/subgraph/`: one RCK-ready subgraph per demo6 ecDNA.
+    Discovery ranks the chr17 cycle first (`amplicon_0`, strongest junction 67 reads) and the
+    chr15 cycle second (`amplicon_1`, 62 reads). Ranks 2 and 3 are background components
+    with at most 8 reads and are not built. Each subgraph covers all 4 of its cycle's true
+    segments and holds its 3 true junctions, with 2 imputed edges in `amplicon_0` and 5 in
+    `amplicon_1`. `amplicon_1` also spans the unamplified 52.099–52.656 Mb gap between the
+    two chr15 intervals, 2.56 Mb in total. Built with `--amplicons 0 1 --observed-seeds-only
+    --strong-sv-support 20 --jump-sv-support 20 --rck-junction-reads-per-copy 6.5
+    --truth-segments truth_segments.bed`. Junction reads per copy is set by hand for the same
+    reason as demo5: demo5's `estimate_junction_theta.py` gives 6.50 from the simulator and
+    6.66 / 8.17 from the two cycles' junctions. Depth per copy is fitted at 13.81 (purity
+    0.80, ploidy about 2). `truth_segments.bed` lists both cycles' segments, so each
+    `truth_coverage.tsv` shows its own 4 segments at 100% and the other cycle's at 0%.
+  - `simulations/runs/demo6_cycle2_ecdna/subgraph_union/union/`: one subgraph over every
+    candidate amplicon of demo6. It tests whether RCK ecDNA separates the two cycles without
+    being told that they are two. Built with `--union` and the same settings as `subgraph/`
+    (`--observed-seeds-only --strong-sv-support 20 --jump-sv-support 20
+    --rck-junction-reads-per-copy 6.5 --truth-segments ../subgraph/truth_segments.bed`).
+    `--union` starts from every chromosome of every discovered component (chr5, chr7, chr8,
+    chr15, chr16, chr17). The trimming keeps only chr15 and chr17, because the background
+    junctions carry at most 8 reads. The result is 32 nodes and 42 edges (6 true junctions,
+    7 imputed), 4.57 Mb, with all 8 true segments at 100% coverage. Its edges, weights and
+    copy numbers are identical to `amplicon_0` and `amplicon_1` combined. Only the chr17
+    imputed node numbers differ, and `scale.json` and `paths.tsv` cover both regions. The
+    separate per-amplicon subgraphs in `subgraph/` are unchanged.
+  - `simulations/runs/demo7_nestedcycles_ecdna/subgraph_union/union/`: one subgraph over every
+    candidate amplicon of demo7, for RCK ecDNA to separate the nested cycles.
+    - Built with `--union --observed-seeds-only --strong-sv-support 20 --jump-sv-support 20
+      --rck-junction-reads-per-copy 6.5 --truth-segments ../truth_segments.bed`.
+    - Discovery finds two chr4 components, one per species (10 nodes each, strongest junctions
+      132 and 69 reads). `--union` builds one chr4 subgraph from them: 58 nodes and 94 edges,
+      with all 10 true junctions and 27 imputed edges. All 16 true segments of both species
+      are 100% covered.
+    - The 16.09 Mb total length is mostly one 13.09 Mb reference edge across the unamplified
+      gap between the two regions (172.402–185.492 Mb, copy number 1.98).
+    - Depth per copy is fitted at 14.73 (purity 0.80, tumor ploidy 1.75, after demo7's
+      whole-chromosome losses).
+    - Junction reads per copy is set by hand. Unlike demo5 and demo6, `rck_inputs.py` could
+      fit it here (14 background extremities), but the fit gave 4.55. That puts junction copy
+      numbers about 40% above the segment copy numbers. The simulator's value is 6.50, and the
+      data alone give about 6.6: ecdna1's 5 junctions average about 108 reads over about 16.3
+      ecDNA copies on the segments only ecdna1 covers. With 6.5, ecdna1's junctions come out
+      at 14.8–18.6 copies (truth 16.9) and ecdna2's at 7.2–9.7 (truth 9.1).
+    - `truth_segments.bed` lists both species' segments. They overlap because the species are
+      nested.
+    - The allele summary flags `sim00011` and `sim00012` as inconsistent, but their reads are
+      right. Both are haplotype-crossing ecdna1 junctions (truth phasing AB and BA, reads about
+      50/50 A/B). Their 185 and 186 Mb ends lie in phase blocks chr4:185 and chr4:186. No pure
+      A or B junction votes in those blocks, so they keep the arbitrary observed A/B
+      orientation (`phase_status = observed`), and the flanking BAF reads A on both sides.
+      Only blocks chr4:171, chr4:172 and chr4:187 are oriented.
 - GRCh38 reference files used by the simulator:
   `data/COLO320/COLO320DM_0911/GRCh38_reference/hg38.sizes` and `hg38.regions.bed`.
 - RCK ecDNA results:
   - `results/rck_ecdna/`: demo3, and demo4 tumor1 and tumor2;
-  - `results/rck_ecdna_plan1/`: demo4 with linear ends.
+  - `results/rck_ecdna_plan1/`: demo4 with linear ends;
+  - `simulations/runs/demo5_cycle1_ecdna/rck_out/`: RCK ecDNA (`python -m rck.ecdna_run
+    --subgraph-dir .../subgraph/amplicon_0 --truth-dir .../demo5_cycle1_ecdna`), solved with
+    a Gurobi academic WLS license. One circular species, called ecDNA: 1,998,998 bp on
+    haplotype A, the 3 true junctions and no imputed ones, 16.82 copies per cell against a
+    true 16.0. Composite score 0.99: segment, haplotype and junction scores 1.0, order match,
+    copy-number error 5.1%;
+  - `simulations/runs/demo6_cycle2_ecdna/rck_out_union/`: RCK ecDNA on the demo6 union
+    subgraph (`python -m rck.ecdna_run --subgraph-dir .../subgraph_union/union --truth-dir
+    .../demo6_cycle2_ecdna --threads 4`), solved with a Gurobi academic WLS license. Given one
+    graph with both cycles and no hint of how many there are, the rank-1 (and only)
+    decomposition has exactly two circular species, called ecDNA, with no imputed edges and
+    no low-weight leftovers. `ec1` is the chr17 cycle on haplotype A, with junctions
+    `sim00010–12` and 8.62 copies per cell (truth 8.0). `ec2` is the chr15 cycle on
+    haplotype B, with `sim00005–07` and 8.22 copies (truth 8.0). Each is 1,998,998 bp. Both
+    match their truth species one to one, with segment, haplotype, junction (phased and
+    unphased) and phasing scores 1.0, matching order and topology, and each species'
+    long-read path explained. Copy-number error is 7.8% and 2.8%, composite 0.984 and 0.994;
+  - `simulations/runs/demo7_nestedcycles_ecdna/rck_out_union/`: RCK ecDNA on the demo7 union
+    subgraph with default settings (`python -m rck.ecdna_run --subgraph-dir
+    .../subgraph_union/union --truth-dir .../demo7_nestedcycles_ecdna --threads 8`), solved
+    with a Gurobi academic WLS license. The nested cycles are **not** recovered.
+    - The only decomposition is called ecDNA and has three species: a 200 kb self-loop at
+      17.3 copies through an imputed edge, a 7.7 Mb circle at 7.2 copies that uses all 10
+      junctions and an imputed edge, and a 0.9-copy linear leftover.
+    - `ecdna1` matches the 7.7 Mb circle: composite 0.43, junction recall 1.0, precision 0.45,
+      haplotype Jaccard 0.25, copy-number error 58%. `ecdna2` is unmatched (composite 0).
+    - The flow fit is poor (objective 39.3) and uses two imputed edges.
+  - `simulations/runs/demo7_nestedcycles_ecdna/rck_out_union_totalonly/`: the same RCK run
+    with allele-specific segment observations turned off (`--min-snps-allele 100000000`), so
+    every segment gets a total-only observation. This is a diagnostic: it removes the swapped
+    allele observations described below. Junction haplotype labels still apply.
+    - Flow objective 8.8 (39.3 with alleles), with no imputed edges.
+    - Rank 1 is called ecDNA and has three circular species: 7.54 Mb at 8.17 copies, 224 kb at
+      1.77 and 1.63 Mb at 0.69 (`low_weight`).
+    - `ecdna1` matches the 7.54 Mb species: composite 0.51, segment and haplotype Jaccard
+      0.40, junction F1 0.67, copy-number error 52%. The best alternative, rank 4, scores
+      0.511.
+    - `ecdna2` matches the 224 kb species: composite 0.33, Jaccard 0.15, junction F1 0.33,
+      copy-number error 81%. The best alternative, rank 9, scores 0.515.
+    - No ranked alternative has both species in order.
+  - Diagnosis of the demo7 result. Two causes:
+    1. **Swapped allele observations from the subgraph.** `subgraph_construct.py` orients
+       phase blocks only by votes from pure-haplotype junctions at segments that are clearly
+       one haplotype. Blocks chr4:185 and chr4:186 get no vote. Their `ecdna1` junctions are
+       haplotype-crossing (`mixed`). Their pure-A `ecdna2` junctions (`sim00007` at
+       185.804 Mb, `sim00008` at 186.344 Mb) attach to segments where `ecdna1` (B) and
+       `ecdna2` (A) overlap, which read as mixed (BAF about 0.36). The blocks keep the
+       arbitrary observed A/B orientation, and
+       against the truth every segment observation in them (185.49–187.11 Mb, about 1.6 Mb of
+       `ecdna1`) has A and B swapped. Blocks chr4:171, chr4:172 and chr4:187 agree with the
+       truth. RCK takes allele observations and junction labels as truly phased, so the
+       swapped segments contradict the junction labels. The flow absorbs the conflict with
+       wrong haplotype assignments (e.g. 171.98–172.39 Mb, observed A 25.6 / B 0.9, gets 16
+       ecDNA copies on B) and imputed edges. The total-only diagnostic run
+       (`rck_out_union_totalonly/`, above) fits much better (objective 8.8, no imputed
+       edges). Its junction flows are close to the truth: 16–17 copies on `ecdna1`'s junctions
+       (truth 16.9) and 8–10 on `ecdna2`'s (truth 9.1).
+    2. **Nested cycles merge into one walk.** Even with that better flow, the
+       minimum-species decomposition returns one 7.54 Mb circle at 8 copies. It traverses
+       every `ecdna1` junction twice and every `ecdna2` junction once, i.e. both cycles merged
+       into a single walk, plus small leftovers (composites 0.51 and 0.33). Because the
+       species share reference segments, a merged walk reproduces the flow with fewer species
+       and wins on `--species-penalty`. The long reads cannot break the tie: the subgraph has
+       only 3 multi-junction paths, each inside one species, and the merged walk contains
+       all of them.
+    Both point to improvements: orienting unvoted phase blocks (e.g. from crossing-junction
+    reads or BAF continuity), and penalizing walks that repeat a cycle, or using copy-number
+    differences, so that nested species are kept apart.
 
 ### Changed
 
 - `simulations/subgraph_construct.py` moved from the repository root into `simulations/`.
-- `simulations/simulation.yaml` defaults, now the settings of the demo5 run (one tumor clone,
-  one simple ecDNA cycle):
-  - `random_seed` 42 → 5;
-  - `num_clones` 4 → 2;
-  - `focal_gain` and `focal_loss` `[6, 4, 4]` → `[2, 2, 2]`;
-  - `num_species` 2 → 1;
-  - `same_chromosome` false → true;
-  - `num_breakpoints` `"auto"` → 2;
-  - `sv_probs` del 0.6 → 0, dup 0.5 → 0, inv 0.4 → 1.0, trans 0.4 → 0, fback 0.05 → 0, so
-    the ecDNA gets exactly one inversion. Setting every `sv_probs` to 0 makes
-    `structures.rearrange` loop forever, so one class must stay positive.
+- `simulations/simulation.yaml` defaults, now the settings of the demo7 run (two tumor clones,
+  a 3 Mb ecDNA and a second ecDNA nested inside it). Each run from demo6 on keeps the exact
+  config it was made with as `runs/<run>/simulation.yaml`. Changes relative to `main`, by
+  run:
+  - demo5 (one tumor clone, one simple cycle):
+    - `random_seed` 42 → 5;
+    - `num_clones` 4 → 2;
+    - `focal_gain` and `focal_loss` `[6, 4, 4]` → `[2, 2, 2]`;
+    - `num_species` 2 → 1;
+    - `same_chromosome` false → true;
+    - `num_breakpoints` `"auto"` → 2;
+    - `sv_probs` del 0.6 → 0, dup 0.5 → 0, inv 0.4 → 1.0, trans 0.4 → 0, fback 0.05 → 0,
+      so the ecDNA gets exactly one inversion. Setting every `sv_probs` to 0 makes
+      `structures.rearrange` loop forever, so one class must stay positive.
+  - demo6 (two unnested simple cycles), from demo5:
+    - `num_species` 1 → 2;
+    - `allow_interval_reuse` true → false, so a later species cannot use any bin of an
+      earlier one and the two cycles share no segment or junction.
+  - demo7 (two nested cycles, more complex), from demo6:
+    - `random_seed` 5 → 7;
+    - `num_clones` 2 → 3, so there are two tumor clones;
+    - `target_size` 2 Mb → 3 Mb;
+    - `allow_interval_reuse` false → true;
+    - new `nest_species: true` and `nest_size_fraction: 0.5`;
+    - `num_breakpoints` 2 → 6;
+    - `min_segment_size` 1 kb → 20 kb, so every segment spans at least two of the
+      subgraph's 10 kb depth bins;
+    - `p_cross` 0.1 → 0.2;
+    - `sv_probs` del 0 → 0.2, dup 0 → 0.3, inv 1.0 → 0.5, trans 0 → 0.3 (fback stays 0);
+    - `ecdna_proportions` null → `[0.65, 0.35]`;
+    - `num_ecdna_units` 20 → 30;
+    - `ecdna_clone_weights` null → `[1.0, 0.5]`.
 
   The demo4 settings in between (`wgd` on the trunk, clone `p_cross` 0.4, four intervals, two
   tumor samples, `ecdna_clone_weights` `[1.0, 0.3, 0.0]`) are recorded in demo4's commit.
+- `simulations/src/structures.py`: new `l2_structures` options `nest_species` and
+  `nest_size_fraction`. With `nest_species`, every species after the first draws its
+  intervals inside the first species' intervals (`select_nested_intervals`), at
+  `nest_size_fraction` × `target_size`. Its reference sequence is then a subset of the first
+  species', as in Decoil's nested ecDNA. Its breakpoints and rearrangements are drawn
+  independently. The options are read with `.get` and default to off, so older configs run
+  unchanged: the demo6 config reproduces demo6's truth, observations and depth exactly.
+  Documented in `simulations/README.md` (S3).
 - `simulations/src/writers.py`: RCK truth files use RCK's 1-based, inclusive coordinates.
   `rck.acnt.tsv` adjacency coordinates are now shifted by 1, matching the `rck.scnt.tsv`
   segments (`start + 1`, `end`), so a `+` end equals the end of the segment it closes and a
   `-` end the start of the segment it opens. The convention is documented in the code and in
   `simulations/README.md`.
 - `.gitignore` and `simulations/.gitignore`:
-  - simulator runs stay ignored, except the demo3, demo4 and demo5 fixtures;
+  - simulator runs stay ignored, except the demo3, demo4, demo5, demo6 and demo7 fixtures;
   - the GRCh38 reference files are tracked.
 - `simulations/README.md`: documents the kept demo run and the RCK coordinate convention.
 

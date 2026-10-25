@@ -175,6 +175,46 @@ def select_intervals(
     return sorted(chosen)
 
 
+def select_nested_intervals(sizes, parent, rng, attempts=2000):
+    """Sample non-overlapping intervals that lie inside a parent species' intervals.
+
+    A nested species (Decoil's sense) uses a subset of another species' reference
+    sequence, so every interval is drawn inside one of `parent`. It needs no blacklist,
+    N-run or chromosome check: the parent intervals already passed them.
+
+    Args:
+        sizes: Interval sizes in bins.
+        parent: (first bin, last+1) intervals of the enclosing species.
+        rng: Source of randomness.
+        attempts: Draws before giving up on one interval.
+
+    Returns:
+        (first bin, last+1) per accepted interval, sorted; shorter than `sizes` when a
+        draw could not be placed.
+    """
+    chosen: list[tuple[int, int]] = []
+    locked: set[int] = set()
+    for size in sizes:
+        hosts = [(start, stop) for start, stop in parent if stop - start > size]
+        if not hosts:
+            log.warning(
+                "structures: no parent interval holds a nested interval of %d bins", size
+            )
+            continue
+        for _ in range(attempts):
+            start, stop = hosts[int(rng.integers(0, len(hosts)))]
+            first = int(rng.integers(start, stop - size))
+            last = first + size
+            if any(bin_id in locked for bin_id in range(first, last)):
+                continue
+            chosen.append((first, last))
+            locked.update(range(first, last))
+            break
+        else:
+            log.warning("structures: could not place a nested interval of %d bins", size)
+    return sorted(chosen)
+
+
 def assign_breakpoints(intervals, count, min_bins, rng) -> list[tuple[int, int]]:
     """Cut intervals at uniform positions into reference segments.
 
@@ -367,26 +407,35 @@ def build_structures(
     elif origin in ("two-foldback", "bfb"):
         count = 1
 
+    # NB: .get keeps configs written before nesting existed valid and unchanged.
+    nest = bool(block.get("nest_species", False))
     used: set[int] = set()
     species: list[Species] = []
     for index in range(int(block["num_species"])):
+        nested = nest and bool(species)
+        target = int(block["target_size"])
+        if nested:
+            target = int(target * float(block.get("nest_size_fraction", 0.5)))
         sizes_bp = interval_sizes(
             count,
-            int(block["target_size"]),
+            target,
             int(block["min_interval_size"]),
             int(block["max_interval_size"]),
             rng,
         )
         sizes = [max(1, size // bin_size) for size in sizes_bp]
-        intervals = select_intervals(
-            sizes,
-            grid,
-            blacklist,
-            used,
-            bool(block["same_chromosome"]),
-            oncogene,
-            rng,
-        )
+        if nested:
+            intervals = select_nested_intervals(sizes, species[0].intervals, rng)
+        else:
+            intervals = select_intervals(
+                sizes,
+                grid,
+                blacklist,
+                used,
+                bool(block["same_chromosome"]),
+                oncogene,
+                rng,
+            )
         if not intervals:
             log.warning(
                 "structures: species %d placed no intervals, skipped", index + 1

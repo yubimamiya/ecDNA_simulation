@@ -1,0 +1,83 @@
+
+Gurobi 13.0.3 (linux64) logging started Sat Oct 24 21:04:43 2026
+
+Set parameter LogFile to value "/n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis/simulations/runs/demo6_cycle2_ecdna/rck_out_union/gurobi_decompose.log"
+Set parameter Threads to value 4
+Set parameter MIPGap to value 0.0001
+Set parameter LazyConstraints to value 1
+Set parameter PoolSearchMode to value 2
+Set parameter PoolSolutions to value 40
+Set parameter PoolGap to value 0.1
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (linux64 - "Red Hat Enterprise Linux 9.8 (Plow)")
+
+CPU model: Intel(R) Xeon(R) Silver 4316 CPU @ 2.30GHz, instruction set [SSE2|AVX|AVX2|AVX512]
+Thread count: 40 physical cores, 80 logical processors, using up to 4 threads
+
+Non-default parameters:
+LogToConsole  0
+Threads  4
+LazyConstraints  1
+PoolSolutions  40
+PoolSearchMode  2
+PoolGap  0.1
+
+Academic license 2876160 - for non-commercial use only - registered to ym___@princeton.edu
+Optimize a model with 662 rows, 302 columns and 1908 nonzeros (Min)
+Model fingerprint: 0x79d6cf36
+Model has 130 linear objective coefficients
+Variable types: 126 continuous, 176 integer (172 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 8e+00]
+  Objective range  [1e-04, 1e+00]
+  Bounds range     [1e+00, 8e+00]
+  RHS range        [3e+00, 8e+00]
+
+Found heuristic solution: objective 96.9598400
+Presolve removed 256 rows and 144 columns
+Presolve time: 0.01s
+Presolved: 406 rows, 158 columns, 1266 nonzeros
+Variable types: 126 continuous, 32 integer (28 binary)
+
+Root relaxation: objective 1.001400e+00, 151 iterations, 0.00 seconds (0.00 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0    1.00140    0    4   96.95984    1.00140  99.0%     -    0s
+H    0     0                      87.8410400    1.00140  98.9%     -    0s
+     0     0    1.16853    0   22   87.84104    1.16853  98.7%     -    0s
+H    0     0                      69.7207200    1.16853  98.3%     -    0s
+     0     0    1.43415    0   27   69.72072    1.43415  97.9%     -    0s
+H    0     0                      41.4808000    1.53438  96.3%     -    0s
+H    0     0                      19.1838000    1.53438  92.0%     -    0s
+     0     0    1.53438    0   27   19.18380    1.53438  92.0%     -    0s
+     0     0    1.53438    0   27   19.18380    1.53438  92.0%     -    0s
+     0     0    2.00140    0    8   19.18380    2.00140  89.6%     -    0s
+H    0     0                      17.1253600    2.00140  88.3%     -    0s
+H    0     0                      16.1213600    2.00140  87.6%     -    0s
+H    0     0                       2.0014000    2.00140  0.00%     -    0s
+     0     0    2.00140    0    9    2.00140    2.00140  0.00%     -    0s
+
+Optimal solution found at node 0 - now completing solution pool...
+
+    Nodes    |    Current Node    |      Pool Obj. Bounds     |     Work
+             |                    |   Worst                   |
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0    2.00140    0    9          -    2.00140      -     -    0s
+     0     0          -    0               -    2.00140      -     -    0s
+     0     0          -    0               -    2.00140      -     -    0s
+     0     0          -    0               -    2.00140      -     -    0s
+     0     0          -    0               -    2.00140      -     -    0s
+     0     2          -    0               -    2.00140      -     -    0s
+
+Explored 27 nodes (545 simplex iterations) in 0.07 seconds (0.03 work units)
+Thread count was 4 (of 80 available processors)
+
+Solution count 6: 2.0014 2.0014 2.002 ... 2.0028
+No other solutions better than 2.0028
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 2.001400000000e+00, best bound 2.001400000000e+00, gap 0.0000%
+
+User-callback calls 453, time in user-callback 0.00 sec

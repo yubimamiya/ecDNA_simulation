@@ -1,0 +1,44 @@
+target_chromosomes: chr3
+Final Trimmed Nodes: 94 / 96
+Final Trimmed Edges: 146 / 148
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 94
+Chromosomes Present (1): chr3
+
+Nodes per Chromosome:
+#CHR
+chr3    94
+
+Total Edges: 146
+
+Edge Types:
+EDGE_TYPE
+extremity          47
+reference          46
+imputed_variant    33
+variant            20
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 26.46 Megabases
+
+Candidate regions:
+  chr3:155670001-156781999
+  chr3:180194001-182180999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr3:156: 0/1 -> FLIPPED
+    chr3:180: 0/3 -> FLIPPED
+    chr3:181: 0/7 -> FLIPPED
+  segment haplotype calls (reference edges): AB=14, B=8, unknown=7, A=3
+  junction read labels: mixed=10, B=8, A=2
+  expected from flanking BAF: ambiguous=13, B=3, crossing=2, unknown=2
+  consistent: 5 (2 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 23
+>= 80.0% covered: 23 (100.0%)
+partial: 0
+missing: 0

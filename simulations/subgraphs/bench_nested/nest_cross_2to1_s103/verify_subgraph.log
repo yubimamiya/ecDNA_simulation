@@ -1,0 +1,23 @@
+discovered_amplicons.json: 4 amplicon(s)
+  rank 0: 10 nodes, max #NOV 146, chr22
+  rank 1: 10 nodes, max #NOV 82, chr22
+  rank 2: 8 nodes, max #NOV 10, chr4
+  rank 3: 5 nodes, max #NOV 8, chr11
+========================================================================
+TRUTH
+  ecdna1: 8 segments, 3.00 Mb on chr22; 6 junctions (#NOV 113-143); haplotype mixed
+  ecdna2: 8 segments, 1.50 Mb on chr22; 6 junctions (#NOV 61-76); haplotype mixed
+  background junctions: 17 (#NOV max 10)
+========================================================================
+union: main species = ecdna1
+  subgraph span 4.67 Mb: ecdna1 3.00 Mb, ecdna2 1.50 Mb, not in any ecDNA 1.67 Mb
+  ecdna1: segments >= 80% covered 8/8, junctions 6/6
+  ecdna2: segments >= 80% covered 8/8, junctions 6/6
+  NOTE: also contains parts of ecdna2 (shared chromosomes)
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 12, wrong 0, unphased 0
+  phase blocks: 7/7 oriented correctly, 1 undetermined
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder union: segments 8/8, junctions 6/6
+  ecdna2: OK   best folder union: segments 8/8, junctions 6/6
+  overall: PASS

@@ -1,0 +1,56 @@
+[windows] 274375 bins after aggregation x10; depth sample = sim_tumor1; mode = tumor
+[alleles] 1735395 het SNPs indexed on 22 chromosomes
+[phase1] 9 adjacencies with #NOV >= 5, 50 path links; 26 breakpoint clusters (snap 1000 bp); 1 components with >= 5 nodes
+  rank 0 | nodes 10 | max #NOV 372 | chr16:57756000-62101999
+
+[rck-inputs] fitting depth per copy (purity / ploidy) from genome-wide depth and SNPs
+[rck-inputs] sim_tumor1: 55 segments; ploidy~2: score 0.103 gamma 13.640 purity 0.62; ploidy~4: score 0.128 gamma 6.811 purity 1.00; ploidy~6: score 0.150 gamma 5.732 purity 0.69
+[rck-inputs] sim_tumor1: depth per copy 13.640, junction reads per copy 6.500
+
+##### union: ['chr16']
+  chr16: 7 segments, 4 amplified (threshold 37.01, median 27.00)
+Final Trimmed Nodes: 28 / 30
+Final Trimmed Edges: 43 / 45
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 28
+Chromosomes Present (1): chr16
+
+Nodes per Chromosome:
+#CHR
+chr16    28
+
+Total Edges: 43
+
+Edge Types:
+EDGE_TYPE
+extremity          14
+reference          13
+imputed_variant    10
+variant             6
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 4.35 Megabases
+
+Candidate regions:
+  chr16:57731001-58799999
+  chr16:60097001-62126999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr16:57: 0/2 -> FLIPPED
+    chr16:61: 0/3 -> FLIPPED
+    chr16:62: 0/1 -> FLIPPED
+  segment haplotype calls (reference edges): unknown=5, A=3, AB=2
+  junction read labels: mixed=3, A=2, B=1
+  expected from flanking BAF: ambiguous=3, A=2, B=1
+  consistent: 3 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 8
+>= 80.0% covered: 8 (100.0%)
+partial: 0
+missing: 0
+  RCK inputs: depth per copy 13.640, junction reads per copy 6.5, purity 0.62, tumor ploidy 1.93, 3 paths
+  -> wrote /n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis/simulations/subgraphs/bench_nested/ctrl_dup_s702/union

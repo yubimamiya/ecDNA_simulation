@@ -1,0 +1,15 @@
+========================================================================
+TRUTH
+  ecdna1: 8 segments, 3.00 Mb on chr16; 6 junctions (#NOV 157-372); haplotype mixed
+  background junctions: 12 (#NOV max 8)
+========================================================================
+union: main species = ecdna1
+  subgraph span 4.35 Mb: ecdna1 3.00 Mb, not in any ecDNA 1.35 Mb
+  ecdna1: segments >= 80% covered 8/8, junctions 6/6
+  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 5, wrong 1, unphased 0
+    ! sim00014 (ecdna1) labelled mixed, truth BB
+  phase blocks: 3/3 oriented correctly, 3 undetermined
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder union: segments 8/8, junctions 6/6
+  overall: CHECK ABOVE

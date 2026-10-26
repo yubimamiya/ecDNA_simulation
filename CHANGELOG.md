@@ -49,6 +49,61 @@ This file covers the `yubi_dev` branch relative to `main`.
   seed: baseline, shared, chromothripsis, foldback, lowcn, highcn, lowcov, shortreads,
   phasing, subclonal and negative.
 - `simulations/configs/bench/`: the generated benchmark configs.
+- **bench_nested**, a minimum benchmark of `subgraph_construct.py` → RCK `rck-ecdna` on nested
+  ecDNA species and haplotype-crossing junctions, also for choosing RCK's `--step-penalty`.
+  Documented in `simulations/README.md` (Nested-ecDNA benchmark). The RCK runs and summaries are
+  in RCK `results/bench_nested/`. The old `configs/bench/` and `subgraphs/bench/` are unchanged.
+  - `simulations/make_scenarios.py --set nested`: seven scenarios from the demo7 config (3
+    clones, 1 tumor sample, long-read counts, no reads; library size, read model and bin size
+    unchanged, so junction reads per copy stay 6.5): `nest_cross_2to1`, `nest_samehap_2to1`,
+    `nest_samehap_3to1`, `nest_cross_3sp` (two species nested in the first),
+    `nest_cross_1to1` (0.55 / 0.45), and the controls `ctrl_separate` (no shared base, 1:1)
+    and `ctrl_dup` (one species with duplications and fold-backs).
+    - Each scenario has its own block of candidate seeds (`NESTED_SEEDS`, 101–110 to 701–710),
+      because the walks depend only on the seed: with shared seeds, every nested scenario would
+      have the same geometry.
+    - The bulk copy ratio of two species equals their `ecdna_proportions` ratio whatever the
+      clone weights: ψ<sub>s,k</sub> = scale × share<sub>s</sub> × w<sub>k</sub>.
+  - `simulations/bench_nested.py`:
+    - simulates a scenario's seeds in order and checks each from `truth/`: nested species ≥ 80%
+      inside the outer one, crossings, one haplotype, no shared base or a duplicated segment
+      as the scenario intends, bulk ratio within 10% of the target, and ≥ 20 reads per ecDNA
+      junction;
+    - rejects a seed that misses and tries the next, at most 5 per accepted seed, until 2
+      pass, and records every seed in `configs/bench_nested/seeds.tsv`;
+    - builds a union subgraph per accepted seed with the demo8 flags and runs
+      `check_segment_blocks.py` and `verify_subgraph.py`;
+    - writes `subgraph_check.json` and `subgraphs/bench_nested/subgraph_checks.tsv` with the
+      segments and junctions recovered, phase blocks oriented right, wrong or not at all, and
+      the junction reads per copy `rck_inputs.py` would have fitted next to the 6.5 used. On
+      demo7 this gives the 4.55 recorded below.
+    - Every step is skipped when its outputs exist. `subgraph_check.json` is written to a
+      temporary file and renamed, and the report skips a file it cannot read. Concurrent tasks
+      had read one another's half-written files.
+  - `simulations/bench_nested.sbatch`: one Slurm array task per scenario, without Gurobi. It
+    logs the driver's exit code, with unbuffered output.
+  - Run on ionic (Slurm jobs 31981877 and 31981888). All 7 scenarios have 2 accepted seeds (14
+    simulations), after 8 rejections recorded in `configs/bench_nested/seeds.tsv`:
+    - `nest_cross_2to1_s102`: no crossing junction;
+    - `nest_samehap_3to1_s302` and `s303`: nested species 74% and 61% inside the outer one;
+    - `nest_cross_3sp_s401`, `s403`, `s404` and `s405`: a junction of the 0.2 species with
+      16–18 reads. The 0.2 share at 30 copies per positive cell is borderline for the 20-read
+      check.
+  - Subgraph stage (`subgraphs/bench_nested/subgraph_checks.tsv`):
+    - 12 of the 14 subgraphs cover every true segment and include every true junction.
+    - `check_segment_blocks.py` passes on all 14.
+    - No ecDNA phase block is oriented wrongly. Blocks left unoriented: 2 in
+      `nest_cross_3sp_s406`, `ctrl_dup_s701` and `ctrl_dup_s702`.
+    - Junction reads per copy that `rck_inputs.py` would fit: 2.6–5.9, against the 6.5 used.
+    - **Subgraph-stage failures:** in `ctrl_separate_s601` and `s602`, the union subgraph
+      includes all of `ecdna2`'s junctions but drops 3 of its 8 segments (s601: chr1
+      210.98–212.42 Mb, 1.4 Mb, 0% covered).
+    - `verify_subgraph.py` also flags one ecDNA junction labelled `mixed` where the truth is
+      pure, in `nest_cross_3sp_s402` and in `ctrl_dup_s702`.
+  - Simulation outputs (`runs/bench_nested/`, about 70 MB per seed) do not fit the 5 GB home
+    quota. The first array filled it, and every task was killed while writing. On ionic,
+    `runs/bench_nested` is a symlink to `/n/fs/scratch/$USER/bench_nested/sim_runs`. It is
+    git-ignored like every run, and scratch is not backed up.
 - `simulations/analyze_ecsim.py`: summary of a simulator run's observations.
 - `simulations/plot_rck_solution.py`: plots an RCK solution.
 - `simulations/fix_scnt.py`: converts RCK `.scnt` coordinates.
@@ -387,6 +442,9 @@ This file covers the `yubi_dev` branch relative to `main`.
   - simulator runs stay ignored, except the demo3, demo4, demo5, demo6, demo7 and demo8 fixtures;
   - the GRCh38 reference files are tracked.
 - `simulations/README.md`: documents the kept demo run and the RCK coordinate convention.
+- `simulations/make_scenarios.py`: `--set bench|nested` (default `bench`, whose configs are
+  byte-identical to before). `--base`, `--out` and `--seeds` default to the set's own.
+- `simulations/.gitignore`: `logs/` (Slurm logs).
 
 ### Fixed
 

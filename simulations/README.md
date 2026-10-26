@@ -607,6 +607,71 @@ Summed over an edge's pieces, `n_snps`, `A_count` and `B_count` equal the edge's
 A/B labelling of the blocks left with orientation 0. `python check_segment_blocks.py
 <subgraph folder>` checks the tiling and the counts.
 
+## Nested-ecDNA benchmark (`bench_nested`)
+
+A minimum benchmark of `subgraph_construct.py` → RCK `rck-ecdna` on nested ecDNA species and
+haplotype-crossing junctions, also used to choose RCK's `--step-penalty`. It sits alongside the
+older `configs/bench/` and `subgraphs/bench/`, which are unchanged.
+
+`python make_scenarios.py --set nested` writes its configs: demo7's `simulation.yaml` (3 clones,
+1 tumor sample, long-read counts, `emit_reads: false`) with one or two keys changed. Library size,
+read model and bin size stay demo7's, so junction reads per copy stay 6.5.
+
+| scenario | change from demo7 | purpose |
+|---|---|---|
+| `nest_cross_2to1` | `ecdna_proportions` [2, 1] | demo7-like, new seeds |
+| `nest_samehap_2to1` | `p_cross` 0, `nest_same_haplotype`, [2, 1] | merging saves a species |
+| `nest_samehap_3to1` | `p_cross` 0, `nest_same_haplotype`, [3, 1] | demo8-like, a tie decided by λ |
+| `nest_cross_3sp` | `num_species` 3, [0.5, 0.3, 0.2] | two species nested inside the first |
+| `nest_cross_1to1` | [0.55, 0.45] | close, non-integer copy numbers |
+| `ctrl_separate` | `nest_species` false, `allow_interval_reuse` false, [1, 1] | demo6-like control, no shared base |
+| `ctrl_dup` | 1 species, `sv_probs` del 0, dup 0.8, inv 0.3, trans 0.2, fback 0.3 | duplications and fold-backs, not to be split |
+
+With `per_positive_cell` abundance and no per-cell sampling, ψ<sub>s,k</sub> = scale ×
+share<sub>s</sub> × w<sub>k</sub>, so the bulk copy ratio of two species equals the
+`ecdna_proportions` ratio whatever `ecdna_clone_weights` are (demo7's [1.0, 0.5] are kept).
+
+The walks depend only on the seed: the proportions do not change them. Each scenario
+therefore takes its seeds from its own block (`NESTED_SEEDS`: 101–110, 201–210, …, 701–710).
+`bench_nested.py scenario <name>` takes them in order: it simulates a seed (`--no-plots`), checks
+it from `truth/` (`check-seed`), and moves to the next seed if it is rejected, at most 5 tries per
+accepted seed, until 2 pass. The checks:
+
+- nested scenarios: every nested species has ≥ 80% of its bases inside the first species;
+- `p_cross` 0.2 scenarios: ≥ 1 haplotype-crossing ecDNA junction;
+- same-haplotype scenarios: no crossing, and every species on one haplotype;
+- `ctrl_separate`: no shared base; `ctrl_dup`: a segment traversed at least twice;
+- every scenario: bulk copies within 10% of the target ratio, every ecDNA junction ≥ 20 reads.
+
+Every seed tried, accepted or not and why, goes to `configs/bench_nested/seeds.tsv`.
+
+For each accepted seed it then builds one union subgraph in
+`subgraphs/bench_nested/<scenario>_s<seed>/` with demo8's flags (`--union --observed-seeds-only
+--strong-sv-support 20 --jump-sv-support 20 --rck-junction-reads-per-copy 6.5`, `--truth-segments`
+written from `truth/aa`, and `--no-plot`) and checks it:
+
+- `check_segment_blocks.txt` (`check_segment_blocks.py`);
+- `verify_report.txt` and `verify_segments.tsv` (`verify_subgraph.py`);
+- `subgraph_check.json`: true segments covered (≥ 80%) and true junctions included, allele calls,
+  phase blocks over ecDNA segments oriented correctly, wrongly or left unoriented, the junction
+  reads per copy `rck_inputs.py` would have fitted (same extremities and excluded spans) next to
+  the 6.5 used, and `subgraph_fail` when a true junction is missing or a true segment is covered
+  under 80%.
+
+`subgraphs/bench_nested/subgraph_checks.tsv` has one row per accepted seed. Every step is
+skipped when its outputs exist. Simulation outputs (`runs/bench_nested/`) stay untracked; the
+configs, `seeds.tsv` and the subgraphs are tracked. Each seed's output is about 70 MB, which a
+5 GB home quota cannot hold for 22 seeds. On ionic, make `runs/bench_nested` a symlink to
+scratch first: `ln -s /n/fs/scratch/$USER/bench_nested/sim_runs runs/bench_nested`.
+
+```bash
+cd simulations
+python bench_nested.py scenario nest_samehap_3to1     # one scenario, locally
+mkdir -p logs && sbatch bench_nested.sbatch           # all 7 as a Slurm array (no Gurobi)
+```
+
+The RCK runs, the offline λ sweep and the summaries are in RCK `results/bench_nested/`.
+
 ## Module layout
 
 ```

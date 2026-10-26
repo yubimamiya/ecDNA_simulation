@@ -1,0 +1,3 @@
+/n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis/simulations/subgraphs/bench_nested/nest_cross_3sp_s402/union: 40 edges, 158 pieces, 39 edges entirely in oriented blocks, 119 phase blocks (114 unoriented)
+OK
+exit code 0

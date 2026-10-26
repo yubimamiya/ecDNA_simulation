@@ -1,0 +1,426 @@
+#!/usr/bin/env python3
+"""bench_nested: simulate the nested-ecDNA scenarios, check each seed, build and check subgraphs.
+
+The scenarios are make_scenarios.py's `--set nested` (NESTED_SCENARIOS, demo7-based). For one
+scenario, `scenario` takes its candidate seeds (NESTED_SEEDS) in order. Each seed is simulated,
+then checked against the scenario's intent from truth/ alone:
+
+  nested    every nested species has >= 80% of its bases inside the first (outer) species
+  cross     at least one haplotype-crossing ecDNA junction
+  samehap   no crossing ecDNA junction, and every species on one and the same haplotype
+  separate  the species share no reference base (control)
+  dup       the species traverses some segment at least twice (control)
+  always    bulk copies per species within 10% of the ecdna_proportions target, and every
+            ecDNA junction with at least 20 reads
+
+A rejected seed is recorded and the next one tried, at most --max-tries per accepted seed,
+until --accept seeds pass. Each accepted run gets one union subgraph, built with the demo7 /
+demo8 flags and truth_segments.bed from truth/aa, then check_segment_blocks.py,
+verify_subgraph.py, and subgraph_check.json (truth segments and junctions recovered, phase
+blocks oriented right / wrong / not at all, the junction reads per copy rck_inputs.py would have
+fitted). Every step is skipped when its outputs exist, so a task can be resubmitted.
+
+    python bench_nested.py scenario nest_samehap_3to1     # simulate, check seeds, subgraphs
+    python bench_nested.py check-seed runs/bench_nested/nest_samehap_3to1_s301 nest_samehap_3to1
+    python bench_nested.py seeds                          # configs/bench_nested/seeds.tsv
+    python bench_nested.py report                         # subgraphs/bench_nested/subgraph_checks.tsv
+
+Layout (relative to simulations/):
+    configs/bench_nested/<scenario>_s<seed>.yaml    configs of every seed tried (tracked)
+    configs/bench_nested/seeds.tsv                  accepted and rejected seeds (tracked)
+    runs/bench_nested/<scenario>_s<seed>/           simulator output (ignored)
+    runs/bench_nested/<scenario>.seeds.tsv          per-scenario seed records, merged into seeds.tsv
+    subgraphs/bench_nested/<scenario>_s<seed>/      union/ subgraph and its checks (tracked)
+"""
+
+import argparse
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+from argparse import Namespace
+from collections import Counter
+
+import numpy as np
+import pandas as pd
+import yaml
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import make_scenarios  # noqa: E402
+import verify_subgraph  # noqa: E402
+
+REF = os.path.join(HERE, "..", "data", "COLO320", "COLO320DM_0911", "GRCh38_reference")
+CONFIGS = os.path.join(HERE, "configs", "bench_nested")
+RUNS = os.path.join(HERE, "runs", "bench_nested")
+SUBGRAPHS = os.path.join(HERE, "subgraphs", "bench_nested")
+SUBGRAPH_FLAGS = ["--union", "--observed-seeds-only", "--strong-sv-support", "20", "--jump-sv-support", "20",
+                  "--rck-junction-reads-per-copy", "6.5", "--no-plot"]
+THETA_USED = 6.5
+MIN_INSIDE, MIN_READS, MAX_RATIO_ERR, COVERAGE = 0.80, 20, 0.10, 80.0
+SEED_COLUMNS = ["scenario", "slot", "try", "seed", "run", "accepted", "reasons", "n_species", "nested_inside_min",
+                "n_crossing", "haplotypes", "bulk", "bulk_target", "bulk_ratio_err_max", "junction_reads_min",
+                "n_junctions", "segment_max_traversals", "shared_bp"]
+
+
+def run_name(scenario, seed):
+    return "{n}_s{s}".format(n=scenario, s=seed)
+
+
+def log(msg):
+    print("[bench_nested] " + msg, flush=True)
+
+
+# ---------------------------------------------------------------------------------------------- #
+# simulation
+# ---------------------------------------------------------------------------------------------- #
+
+def config_path(scenario, seed):
+    path = os.path.join(CONFIGS, run_name(scenario, seed) + ".yaml")
+    if not os.path.exists(path):
+        default = make_scenarios.load_base(make_scenarios.NESTED_BASE_CONFIG)
+        make_scenarios.write_config(make_scenarios.scenario_config(default, "nested", scenario, seed), CONFIGS, scenario, seed)
+    return path
+
+
+def simulated(run_dir):
+    return os.path.exists(os.path.join(run_dir, ".sim_ok"))
+
+
+def simulate(scenario, seed):
+    run_dir = os.path.join(RUNS, run_name(scenario, seed))
+    if simulated(run_dir):
+        log("simulated already: " + run_dir)
+        return run_dir
+    cmd = [sys.executable, os.path.join(HERE, "src", "simulation.py"), "-c", config_path(scenario, seed),
+           "-g", os.path.join(REF, "hg38.sizes"), "-b", os.path.join(REF, "hg38.regions.bed"),
+           "-o", run_dir, "--no-plots", "-v"]
+    log("simulate: " + " ".join(cmd))
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+    if not glob.glob(os.path.join(run_dir, "truth", "aa", "*_cycles.txt")):
+        raise RuntimeError("{r}: no truth/aa cycles written (is third_party/ecSimulator checked out?)".format(r=run_dir))
+    open(os.path.join(run_dir, ".sim_ok"), "w").close()
+    return run_dir
+
+
+# ---------------------------------------------------------------------------------------------- #
+# seed check (truth/ and the config only)
+# ---------------------------------------------------------------------------------------------- #
+
+def merged_intervals(frame):
+    out = {}
+    for chrom, g in frame.groupby("chrom"):
+        out[chrom] = verify_subgraph.merge(list(zip(g["start"], g["end"])))
+    return out
+
+
+def bases(intervals):
+    return sum(b - a for v in intervals.values() for a, b in v)
+
+
+def overlap_bp(a, b):
+    return sum(verify_subgraph.overlap(b.get(c, []), s, e) for c, v in a.items() for s, e in v)
+
+
+def max_traversals(run_dir, species):
+    """Largest number of times the species' AA cycle lists one segment."""
+    path = os.path.join(run_dir, "truth", "aa", species + "_cycles.txt")
+    text = open(path).read() if os.path.exists(path) else ""
+    m = re.search(r"Segments=([^;\n]+)", text)
+    if not m:
+        return 0
+    counts = Counter(tok.strip().rstrip("+-") for tok in m.group(1).split(",") if tok.strip().rstrip("+-") not in ("", "0"))
+    return max(counts.values()) if counts else 0
+
+
+def bulk_copies(run_dir, sample="tumor1"):
+    p = pd.read_csv(os.path.join(run_dir, "truth", "proportions.tsv"), sep="\t")
+    p = p[(p["SAMPLE"] == sample) & (p["KIND"] == "ecdna_burden")]
+    return {str(r.ID): float(r.PHI) for r in p.itertuples()}
+
+
+def target_shares(run_dir, species):
+    path = os.path.join(run_dir, "simulation.yaml")  # the demo fixtures keep their config
+    if not os.path.exists(path):
+        path = os.path.join(CONFIGS, os.path.basename(run_dir.rstrip("/")) + ".yaml")
+    cfg = yaml.safe_load(open(path))
+    given = cfg["l3_mixture"].get("ecdna_proportions")
+    shares = np.full(len(species), 1.0) if given is None else np.asarray(given[:len(species)], dtype=float)
+    return dict(zip(species, shares / shares.sum()))
+
+
+def check_seed(run_dir, scenario):
+    """Intent checks of one simulated seed (module docstring). Returns a seeds.tsv row."""
+    intent = make_scenarios.NESTED_INTENT[scenario]
+    segs = verify_subgraph.load_truth_segments(run_dir, 0.0)
+    junc = verify_subgraph.load_truth_junctions(run_dir)
+    ec = junc[junc["IS_ECDNA"]]
+    species = sorted(segs["species"].unique(), key=lambda s: int(re.sub(r"\D", "", s) or 0))
+    iv = {sp: merged_intervals(segs[segs["species"] == sp]) for sp in species}
+    reasons = []
+
+    inside = [overlap_bp(iv[sp], iv[species[0]]) / max(1, bases(iv[sp])) for sp in species[1:]]
+    if "nested" in intent and (not inside or min(inside) < MIN_INSIDE):
+        reasons.append("nested species {f} inside the outer one (< {m:.0%})".format(
+            f=", ".join("%.2f" % x for x in inside) or "missing", m=MIN_INSIDE))
+    crossing = int(ec["PHASING"].astype(str).isin(["AB", "BA"]).sum())
+    if "cross" in intent and crossing < 1:
+        reasons.append("no haplotype-crossing ecDNA junction")
+    haps = verify_subgraph.species_haplotype(junc)
+    hap_text = ",".join("{s}={h}".format(s=sp, h=haps.get(sp, "?")) for sp in species)
+    if "samehap" in intent and (crossing or len({haps.get(sp) for sp in species}) != 1 or haps.get(species[0]) not in ("A", "B")):
+        reasons.append("species not on one haplotype ({h}; {c} crossing)".format(h=hap_text, c=crossing))
+    shared = sum(overlap_bp(iv[a], iv[b]) for i, a in enumerate(species) for b in species[i + 1:])
+    if "separate" in intent and shared > 0:
+        reasons.append("species share {b} bp".format(b=shared))
+    traversals = max(max_traversals(run_dir, sp) for sp in species)
+    if "dup" in intent and traversals < 2:
+        reasons.append("no segment traversed twice")
+
+    bulk = bulk_copies(run_dir)
+    target = target_shares(run_dir, species)
+    total = sum(bulk.get(sp, 0.0) for sp in species)
+    errors = [abs(bulk.get(sp, 0.0) / total - target[sp]) / target[sp] for sp in species] if total > 0 else [1.0]
+    if max(errors) > MAX_RATIO_ERR:
+        reasons.append("bulk ratio off target by {e:.0%}".format(e=max(errors)))
+    reads = ec["#NOV"].astype(float) if "#NOV" in ec else pd.Series(dtype=float)
+    if not len(ec):
+        reasons.append("no ecDNA junctions in truth")
+    elif reads.isna().any() or reads.min() < MIN_READS:
+        reasons.append("junction with {r:.0f} reads (< {m})".format(r=reads.min(), m=MIN_READS))
+    seed = re.search(r"_s(\d+)$", run_dir.rstrip("/"))
+    return {"scenario": scenario, "seed": int(seed.group(1)) if seed else None,
+            "run": os.path.basename(run_dir.rstrip("/")), "accepted": not reasons, "reasons": "; ".join(reasons),
+            "n_species": len(species), "nested_inside_min": round(min(inside), 4) if inside else None,
+            "n_crossing": crossing, "haplotypes": hap_text,
+            "bulk": ",".join("%.2f" % bulk.get(sp, 0.0) for sp in species),
+            "bulk_target": ",".join("%.3f" % target[sp] for sp in species),
+            "bulk_ratio_err_max": round(max(errors), 4), "junction_reads_min": float(reads.min()) if len(reads) else None,
+            "n_junctions": len(ec), "segment_max_traversals": traversals, "shared_bp": shared}
+
+
+# ---------------------------------------------------------------------------------------------- #
+# subgraph and its checks
+# ---------------------------------------------------------------------------------------------- #
+
+def write_truth_segments(run_dir, path):
+    segs = verify_subgraph.load_truth_segments(run_dir, 0.0)
+    segs[["chrom", "start", "end"]].to_csv(path, sep="\t", index=False)
+
+
+def build_subgraph(run_dir, out_dir):
+    union = os.path.join(out_dir, "union")
+    os.makedirs(out_dir, exist_ok=True)
+    bed = os.path.join(out_dir, "truth_segments.bed")
+    if not os.path.exists(bed):
+        write_truth_segments(run_dir, bed)
+    if all(os.path.exists(os.path.join(union, f)) for f in ("edges.tsv", "segment_blocks.tsv", "scale.json")):
+        log("subgraph built already: " + union)
+    else:
+        cmd = [sys.executable, os.path.join(HERE, "subgraph_construct.py"), "--sim-dir", run_dir, "--out-dir", out_dir,
+               "--truth-segments", bed] + SUBGRAPH_FLAGS
+        log("subgraph: " + " ".join(cmd))
+        with open(os.path.join(out_dir, "subgraph_construct.log"), "w") as handle:
+            subprocess.run(cmd, check=True, stdout=handle, stderr=subprocess.STDOUT)
+    report = os.path.join(out_dir, "check_segment_blocks.txt")
+    if not os.path.exists(report):
+        with open(report, "w") as handle:
+            code = subprocess.run([sys.executable, os.path.join(HERE, "check_segment_blocks.py"), union],
+                                  stdout=handle, stderr=subprocess.STDOUT).returncode
+            handle.write("exit code {c}\n".format(c=code))
+    if not os.path.exists(os.path.join(out_dir, "verify_report.txt")):
+        with open(os.path.join(out_dir, "verify_subgraph.log"), "w") as handle:
+            subprocess.run([sys.executable, os.path.join(HERE, "verify_subgraph.py"), "--run-dir", run_dir, "--out-dir", out_dir],
+                           stdout=handle, stderr=subprocess.STDOUT)  # exit 1 = a check failed; recorded below
+    check = os.path.join(out_dir, "subgraph_check.json")
+    if not os.path.exists(check):  # written whole, then renamed: other tasks' reports read it
+        tmp = "{c}.tmp{p}".format(c=check, p=os.getpid())
+        with open(tmp, "w") as handle:
+            json.dump(subgraph_check(run_dir, out_dir), handle, indent=2, default=str)
+        os.replace(tmp, check)
+    return union
+
+
+def fitted_theta(run_dir, out_dir):
+    """The junction reads per copy rck_inputs.py fits when it is not set by hand: the same
+    background extremities, depth per copy and excluded amplicon spans."""
+    import rck_inputs
+    from subgraph_construct import load_svs
+
+    obs_dir = os.path.join(run_dir, "obs")
+    scale = json.load(open(os.path.join(out_dir, "union", "scale.json")))
+    amps = json.load(open(os.path.join(out_dir, "discovered_amplicons.json")))
+    exclude = [(c, int(s0), int(e0)) for a in amps for c, (s0, e0) in a["breakpoint_spans"].items()]
+    obs = rck_inputs.Observations(obs_dir)
+    primary = obs.tumors[0] if obs.tumors else 0
+    gamma = float(scale["all_samples"][obs.names[primary]]["depth_per_copy"])
+    _, ext = load_svs(obs_dir)
+    theta, n = rck_inputs.junction_scale(obs, ext, primary, gamma, exclude)
+    return theta, n
+
+
+def block_overlaps(block, iv):
+    chrom, index = block.rsplit(":", 1)
+    lo, hi = int(index) * 1_000_000, (int(index) + 1) * 1_000_000
+    return verify_subgraph.overlap(iv.get(chrom, []), lo, hi) > 0
+
+
+def subgraph_check(run_dir, out_dir):
+    """Truth segments and junctions in the union subgraph, allele calls, phase blocks, theta."""
+    folder = os.path.join(out_dir, "union")
+    segs = verify_subgraph.load_truth_segments(run_dir, 0.0)
+    junc = verify_subgraph.load_truth_junctions(run_dir)
+    sp_hap = verify_subgraph.species_haplotype(junc)
+    blocks_truth = verify_subgraph.truth_block_orientation(run_dir, 1_000_000)
+    R, scored = verify_subgraph.score_folder("union", folder, segs, junc, sp_hap, blocks_truth,
+                                             Namespace(coverage_threshold=COVERAGE))
+    jt = R["junctions"]
+    ec = jt[jt["IS_ECDNA"]]
+    out = {"run": os.path.basename(run_dir.rstrip("/")),
+           "segments_total": int(len(scored)), "segments_covered": int((scored["coverage_percent"] >= COVERAGE).sum()),
+           "segment_coverage_min": round(float(scored["coverage_percent"].min()), 2),
+           "junctions_total": int(len(ec)), "junctions_included": int(ec["in_subgraph"].sum()),
+           "junctions_missing": ",".join(ec.loc[~ec["in_subgraph"], "AID"]),
+           "background_junctions": int(len(R["background_junctions"])),
+           "subgraph_bp": int(R["total_bp"]), "non_ecdna_bp": int(R["non_ecdna_bp"])}
+    out["subgraph_fail"] = bool(out["junctions_included"] < out["junctions_total"] or out["segment_coverage_min"] < COVERAGE)
+    a = R["allele"]
+    out.update({"seg_calls_ok": a["seg_ok"], "seg_calls_wrong": len(a["seg_wrong"]), "seg_calls_unknown": a["seg_unknown"],
+                "junction_labels_ok": a["j_ok"], "junction_labels_wrong": len(a["j_wrong"]), "junction_labels_unphased": a["j_other"]})
+    b = R["blocks"]
+    if b is not None:
+        iv = merged_intervals(segs)
+        b = b.assign(ecdna=[block_overlaps(x, iv) for x in b["phase_block"]])
+        for label, sub in (("blocks", b), ("ecdna_blocks", b[b["ecdna"]])):
+            called = sub[sub["orientation"] != 0]
+            out[label + "_correct"] = int((called["orientation"] == called["truth_orientation"]).sum())
+            out[label + "_wrong"] = int((called["orientation"] != called["truth_orientation"]).sum())
+            out[label + "_unoriented"] = int((sub["orientation"] == 0).sum())
+        out["ecdna_blocks_unoriented_ids"] = ",".join(b.loc[b["ecdna"] & (b["orientation"] == 0), "phase_block"])
+    scale = json.load(open(os.path.join(folder, "scale.json")))
+    theta, n = fitted_theta(run_dir, out_dir)
+    out.update({"theta_used": scale.get("junction_reads_per_copy", THETA_USED),
+                "theta_fitted": None if theta is None else round(theta, 3), "theta_fit_extremities": n,
+                "depth_per_copy": round(float(scale["depth_per_copy"]), 3), "purity": round(float(scale["purity"]), 3)})
+    report = os.path.join(out_dir, "check_segment_blocks.txt")
+    code = open(report).read().strip().rsplit(" ", 1)[-1] if os.path.exists(report) else None
+    out["check_segment_blocks"] = None if code is None else ("pass" if code == "0" else "FAIL")
+    verdict = open(os.path.join(out_dir, "verify_report.txt")).read() if os.path.exists(os.path.join(out_dir, "verify_report.txt")) else ""
+    out["verify_verdict"] = "PASS" if "overall: PASS" in verdict else "CHECK"
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- #
+# commands
+# ---------------------------------------------------------------------------------------------- #
+
+def seed_record_path(scenario):
+    return os.path.join(RUNS, scenario + ".seeds.tsv")
+
+
+def write_atomic(frame, path):
+    tmp = "{p}.tmp{pid}".format(p=path, pid=os.getpid())
+    frame.to_csv(tmp, sep="\t", index=False)
+    os.replace(tmp, path)
+
+
+def cmd_scenario(args):
+    """Simulate seeds until --accept pass, then build and check their subgraphs."""
+    scenario = args.name
+    candidates = list(make_scenarios.NESTED_SEEDS[scenario])
+    os.makedirs(RUNS, exist_ok=True)
+    rows, accepted = [], []
+    for slot in range(1, args.accept + 1):
+        for attempt in range(1, args.max_tries + 1):
+            if not candidates:
+                log("{s}: out of candidate seeds".format(s=scenario))
+                break
+            seed = candidates.pop(0)
+            run_dir = simulate(scenario, seed)
+            row = check_seed(run_dir, scenario)
+            row.update({"slot": slot, "try": attempt})
+            rows.append(row)
+            log("{r}: {v}{why}".format(r=row["run"], v="accepted" if row["accepted"] else "REJECTED",
+                                       why="" if row["accepted"] else " (" + row["reasons"] + ")"))
+            write_atomic(pd.DataFrame(rows, columns=SEED_COLUMNS), seed_record_path(scenario))
+            if row["accepted"]:
+                accepted.append(run_dir)
+                break
+        else:
+            log("{s}: slot {k} has no accepted seed after {n} tries".format(s=scenario, k=slot, n=args.max_tries))
+    cmd_seeds(args)
+    for run_dir in accepted:
+        build_subgraph(run_dir, os.path.join(SUBGRAPHS, os.path.basename(run_dir)))
+    cmd_report(args)
+    return 0 if len(accepted) == args.accept else 1
+
+
+def cmd_check_seed(args):
+    row = check_seed(args.run_dir, args.name)
+    print(json.dumps(row, indent=2, default=str))
+    return 0 if row["accepted"] else 1
+
+
+def cmd_seeds(args):
+    """Merge the per-scenario records into configs/bench_nested/seeds.tsv."""
+    frames = [pd.read_csv(seed_record_path(s), sep="\t") for s in make_scenarios.NESTED_SCENARIOS if os.path.exists(seed_record_path(s))]
+    if frames:
+        os.makedirs(CONFIGS, exist_ok=True)
+        write_atomic(pd.concat(frames, ignore_index=True)[SEED_COLUMNS], os.path.join(CONFIGS, "seeds.tsv"))
+    return 0
+
+
+def accepted_runs():
+    """(scenario, run name) of every accepted seed, in scenario and slot order."""
+    path = os.path.join(CONFIGS, "seeds.tsv")
+    if not os.path.exists(path):
+        return []
+    seeds = pd.read_csv(path, sep="\t")
+    seeds = seeds[seeds["accepted"].astype(str).str.lower() == "true"]
+    order = {s: i for i, s in enumerate(make_scenarios.NESTED_SCENARIOS)}
+    seeds = seeds.assign(o=seeds["scenario"].map(order)).sort_values(["o", "slot"])
+    return list(zip(seeds["scenario"], seeds["run"]))
+
+
+def cmd_report(args):
+    """subgraphs/bench_nested/subgraph_checks.tsv: one row per accepted run with a checked subgraph."""
+    rows = []
+    for scenario, run in accepted_runs():
+        path = os.path.join(SUBGRAPHS, run, "subgraph_check.json")
+        try:
+            rows.append(dict(scenario=scenario, **json.load(open(path))))
+        except (OSError, ValueError):  # not built yet, or another task is still writing it
+            continue
+    if rows:
+        os.makedirs(SUBGRAPHS, exist_ok=True)
+        write_atomic(pd.DataFrame(rows), os.path.join(SUBGRAPHS, "subgraph_checks.tsv"))
+        failed = [r["run"] for r in rows if r["subgraph_fail"]]
+        log("subgraph checks: {n} runs, subgraph-stage failures: {f}".format(n=len(rows), f=", ".join(failed) or "none"))
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("scenario", help="simulate, check seeds, build and check subgraphs for one scenario")
+    p.add_argument("name", choices=list(make_scenarios.NESTED_SCENARIOS))
+    p.add_argument("--accept", type=int, default=2, help="accepted seeds wanted (default 2)")
+    p.add_argument("--max-tries", type=int, default=5, help="seeds tried per accepted seed (default 5)")
+    p.set_defaults(func=cmd_scenario)
+    p = sub.add_parser("check-seed", help="intent checks of one simulated run")
+    p.add_argument("run_dir")
+    p.add_argument("name", choices=list(make_scenarios.NESTED_SCENARIOS))
+    p.set_defaults(func=cmd_check_seed)
+    p = sub.add_parser("seeds", help="merge the per-scenario seed records into configs/bench_nested/seeds.tsv")
+    p.set_defaults(func=cmd_seeds)
+    p = sub.add_parser("report", help="write subgraphs/bench_nested/subgraph_checks.tsv")
+    p.set_defaults(func=cmd_report)
+    args = parser.parse_args()
+    sys.exit(args.func(args))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,15 @@
+scenario	run	segments_total	segments_covered	segment_coverage_min	junctions_total	junctions_included	junctions_missing	background_junctions	subgraph_bp	non_ecdna_bp	subgraph_fail	seg_calls_ok	seg_calls_wrong	seg_calls_unknown	junction_labels_ok	junction_labels_wrong	junction_labels_unphased	blocks_correct	blocks_wrong	blocks_unoriented	ecdna_blocks_correct	ecdna_blocks_wrong	ecdna_blocks_unoriented	ecdna_blocks_unoriented_ids	theta_used	theta_fitted	theta_fit_extremities	depth_per_copy	purity	check_segment_blocks	verify_verdict
+nest_cross_2to1	nest_cross_2to1_s101	16	16	100.0	12	12		0	3013001	14001	False	0	0	0	12	0	0	5	0	0	5	0	0		6.5	4.116	32	14.194	0.8	pass	PASS
+nest_cross_2to1	nest_cross_2to1_s103	16	16	100.0	12	12		0	4670000	1671000	False	0	0	0	12	0	0	7	0	1	5	0	0		6.5	4.912	19	13.71	0.77	pass	PASS
+nest_samehap_2to1	nest_samehap_2to1_s201	16	16	100.0	10	10		0	24429001	21430001	False	15	0	3	10	0	0	5	0	20	5	0	0		6.5	5.143	22	13.868	0.7	pass	PASS
+nest_samehap_2to1	nest_samehap_2to1_s202	14	14	100.0	8	8		0	37850001	34851001	False	13	0	4	8	0	0	5	0	34	5	0	0		6.5	5.916	24	13.715	0.75	pass	PASS
+nest_samehap_3to1	nest_samehap_3to1_s301	15	15	100.0	8	8		0	3004001	5001	False	12	0	0	8	0	0	5	0	0	5	0	0		6.5	5.085	38	13.417	0.8	pass	PASS
+nest_samehap_3to1	nest_samehap_3to1_s304	16	16	100.0	9	9		0	38719000	35720000	False	16	0	2	9	0	0	5	0	35	5	0	0		6.5	4.519	18	13.784	0.52	pass	PASS
+nest_cross_3sp	nest_cross_3sp_s402	23	23	100.0	17	17		0	117930001	114931001	False	0	0	0	16	1	0	5	0	114	5	0	0		6.5	4.599	21	13.833	0.8	pass	CHECK
+nest_cross_3sp	nest_cross_3sp_s406	23	23	100.0	20	20		0	26461000	23462000	False	0	0	0	20	0	0	3	0	25	3	0	2	chr3:155,chr3:182	6.5	2.782	49	7.917	0.72	pass	PASS
+nest_cross_1to1	nest_cross_1to1_s501	16	16	100.0	12	12		0	58400001	55401001	False	0	0	0	12	0	0	5	0	54	5	0	0		6.5	2.749	25	7.739	0.8	pass	PASS
+nest_cross_1to1	nest_cross_1to1_s502	16	16	100.0	12	12		0	3006002	7002	False	0	0	0	12	0	0	4	0	0	4	0	0		6.5	2.579	26	7.453	0.9	pass	PASS
+ctrl_separate	ctrl_separate_s601	16	13	0.0	11	11		0	37872003	33311001	True	0	0	0	11	0	0	10	0	33	10	0	0		6.5	5.115	45	13.767	0.8	pass	CHECK
+ctrl_separate	ctrl_separate_s602	16	12	0.0	10	10		0	3870004	16002	True	0	0	0	10	0	0	8	0	0	8	0	0		6.5	4.997	38	13.824	0.55	pass	CHECK
+ctrl_dup	ctrl_dup_s701	8	8	100.0	7	7		0	47953000	44954000	False	0	0	0	7	0	0	3	0	46	3	0	2	chr13:108,chr13:110	6.5	4.028	22	14.076	0.62	pass	PASS
+ctrl_dup	ctrl_dup_s702	8	8	100.0	6	6		0	4346000	1347000	False	0	0	0	5	1	0	3	0	3	3	0	2	chr16:58,chr16:60	6.5	4.722	24	13.64	0.62	pass	CHECK

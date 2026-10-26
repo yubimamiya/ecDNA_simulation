@@ -1,0 +1,59 @@
+[windows] 274375 bins after aggregation x10; depth sample = sim_tumor1; mode = tumor
+[alleles] 1736259 het SNPs indexed on 22 chromosomes
+[phase1] 15 adjacencies with #NOV >= 5, 47 path links; 29 breakpoint clusters (snap 1000 bp); 2 components with >= 5 nodes
+  rank 0 | nodes 10 | max #NOV 97 | chr3:136398000-194791999
+  rank 1 | nodes 10 | max #NOV 83 | chr3:192783000-194520999
+
+[rck-inputs] fitting depth per copy (purity / ploidy) from genome-wide depth and SNPs
+[rck-inputs] sim_tumor1: 46 segments; ploidy~2: score 0.104 gamma 13.958 purity 0.45; ploidy~4: score 0.103 gamma 7.739 purity 0.80; ploidy~6: score 0.162 gamma 4.621 purity 1.00
+[rck-inputs] sim_tumor1: depth per copy 7.739, junction reads per copy 6.500
+
+##### union: ['chr3']
+  chr3: 13 segments, 9 amplified (threshold 37.01, median 27.00)
+Final Trimmed Nodes: 62 / 64
+Final Trimmed Edges: 97 / 99
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 62
+Chromosomes Present (1): chr3
+
+Nodes per Chromosome:
+#CHR
+chr3    62
+
+Total Edges: 97
+
+Edge Types:
+EDGE_TYPE
+extremity          31
+reference          30
+imputed_variant    24
+variant            12
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 58.40 Megabases
+
+Candidate regions:
+  chr3:136373001-137208999
+  chr3:192554001-194816999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr3:136: 1/0 -> as observed
+    chr3:137: 1/0 -> as observed
+    chr3:192: 3/0 -> as observed
+    chr3:193: 5/0 -> as observed
+    chr3:194: 0/1 -> FLIPPED
+  segment haplotype calls (reference edges): A=8, AB=6, B=5, unknown=3
+  junction read labels: B=5, mixed=4, A=3
+  expected from flanking BAF: ambiguous=8, A=3, crossing=1
+  consistent: 4 (1 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 16
+>= 80.0% covered: 16 (100.0%)
+partial: 0
+missing: 0
+  RCK inputs: depth per copy 7.739, junction reads per copy 6.5, purity 0.80, tumor ploidy 3.88, 7 paths
+  -> wrote /n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis/simulations/subgraphs/bench_nested/nest_cross_1to1_s501/union

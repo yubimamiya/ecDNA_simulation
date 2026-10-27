@@ -607,6 +607,21 @@ Summed over an edge's pieces, `n_snps`, `A_count` and `B_count` equal the edge's
 A/B labelling of the blocks left with orientation 0. `python check_segment_blocks.py
 <subgraph folder>` checks the tiling and the counts.
 
+### Subgraph candidate regions (`--max-extend`)
+
+The subgraph keeps the reference sequence of its candidate regions: an interval of
+±`--local-buffer` (25 kb) around each strong junction end, merged with its neighbours within
+`--max-merge-gap` (1 Mb). Each junction end's interval also grows along the contiguous amplified
+reference sequence it touches (reference edges above the chromosome's amplification threshold,
+`--mad-mult` / `--cn-mult`) and stops where the depth drops back to background, at most
+`--max-extend` (default 5 Mb) on each side. Without it (`--max-extend 0`), an amplified stretch
+more than about 1 Mb from every junction end was dropped: in bench_nested `ctrl_separate`, two
+junction ends of one ecDNA lay 1.03 Mb apart and the segments between them were lost. Runs that
+growth added sequence on are listed in `summary.txt` (`Extended along amplified runs`), with
+`CAP` when one is longer than `--max-extend`. Details are in
+[subgraph_construct.md](subgraph_construct.md) (section 3, steps 10–11). The unit tests run with
+`python -m unittest tests/test_subgraph_construct.py` from `simulations/`.
+
 ## Nested-ecDNA benchmark (`bench_nested`)
 
 A minimum benchmark of `subgraph_construct.py` → RCK `rck-ecdna` on nested ecDNA species and
@@ -657,6 +672,10 @@ written from `truth/aa`, and `--no-plot`) and checks it:
   reads per copy `rck_inputs.py` would have fitted (same extremities and excluded spans) next to
   the 6.5 used, and `subgraph_fail` when a true junction is missing or a true segment is covered
   under 80%.
+
+The committed subgraphs were built before `--max-extend` existed. Rebuilt with it, the two
+`ctrl_separate` subgraphs cover all 16 true segments (13 and 12 before), and the other 12 are
+unchanged except for the region bounds in `summary.txt`.
 
 `subgraphs/bench_nested/subgraph_checks.tsv` has one row per accepted seed. Every step is
 skipped when its outputs exist. Simulation outputs (`runs/bench_nested/`) stay untracked; the

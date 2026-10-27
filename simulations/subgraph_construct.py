@@ -344,6 +344,7 @@ def build_full_graph(target_chrs, adjacencies, extremities, win_df, p):
     win_t = win_df[win_df['#CHR'].isin(target_chrs)]
 
     imputed_adj, edges = [], []
+    amp_threshold = {}
 
     def imp_adj(kind, chrom, e1, s1, o1, e2, s2, o2, w):
         counters['adj'] += 1
@@ -370,6 +371,7 @@ def build_full_graph(target_chrs, adjacencies, extremities, win_df, p):
 
         mad = median_abs_deviation(w_depths, scale='normal')
         threshold = min(med + p.mad_mult * mad, med * p.cn_mult)
+        amp_threshold[chrom] = threshold
 
         # ruptures binary segmentation
         if len(signal) >= 2 and np.var(signal) > 0:
@@ -468,7 +470,7 @@ def build_full_graph(target_chrs, adjacencies, extremities, win_df, p):
             edges_df[c] = pd.to_numeric(edges_df[c], errors='coerce')
     if not nodes_df.empty:
         nodes_df['POS'] = pd.to_numeric(nodes_df['POS'], errors='coerce')
-    return nodes_df, edges_df
+    return nodes_df, edges_df, amp_threshold
 
 
 # ---------------------------------------------------------------------------
@@ -878,7 +880,48 @@ def node_statistics(nodes_df, edges_df):
     return nd
 
 
-def trim_graph(nodes_df, edges_df, p):
+def amplified_runs(edges_df, chrom, threshold):
+    """Maximal runs of consecutive reference edges on chrom with depth above threshold.
+
+    Consecutive reference edges are joined by one extremity edge, so a run is contiguous
+    reference sequence. Each run is a list of (lo, hi) edge spans, sorted.
+    """
+    ref = edges_df[(edges_df['EDGE_TYPE'] == 'reference') & (edges_df['CHROM_1'] == chrom)]
+    lo = np.minimum(ref['POS_1'].values, ref['POS_2'].values)
+    hi = np.maximum(ref['POS_1'].values, ref['POS_2'].values)
+    w = ref['WEIGHT'].values
+    runs, cur = [], []
+    for k in np.argsort(lo, kind='stable'):
+        if w[k] > threshold:
+            cur.append((float(lo[k]), float(hi[k])))
+        elif cur:
+            runs.append(cur)
+            cur = []
+    if cur:
+        runs.append(cur)
+    return runs
+
+
+def grow_interval(s, e, runs, p):
+    """Grow a seed interval [s, e] along every amplified run it touches, at most
+    p.max_extend bp on each side. Returns (s, e, [(run_lo, run_hi), ...]) with the runs it grew along."""
+    new_s, new_e, touched = s, e, []
+    for run in runs:
+        rl, rh = run[0][0], max(h for _, h in run)
+        if rl > e or rh < s:
+            continue
+        right = [h for _, h in run if e < h <= e + p.max_extend]
+        left = [l for l, _ in run if s - p.max_extend <= l < s]
+        if right:
+            new_e = max(new_e, max(right) + p.local_buffer)
+        if left:
+            new_s = min(new_s, min(left) - p.local_buffer)
+        if right or left:
+            touched.append((rl, rh))
+    return new_s, new_e, touched
+
+
+def trim_graph(nodes_df, edges_df, p, amp_threshold=None):
     diploid_median = nodes_df['node_depth'].quantile(0.5)
 
     sv_mask = edges_df['EDGE_TYPE'].isin(SV_TYPES)
@@ -891,24 +934,37 @@ def trim_graph(nodes_df, edges_df, p):
     seeds = structural_seeds | (deep & sig)
     seed_df = nodes_df[nodes_df['NODE_ID'].isin(seeds)].dropna(subset=['POS']).sort_values('POS')
 
-    intervals = defaultdict(list)
-    for chrom, pos in zip(seed_df['#CHR'], seed_df['POS']):
-        intervals[chrom].append([pos - p.local_buffer, pos + p.local_buffer])
+    # junction anchors grow along contiguous amplified reference sequence (--max-extend)
+    max_extend = getattr(p, 'max_extend', 0)
+    runs = {c: amplified_runs(edges_df, c, t) for c, t in (amp_threshold or {}).items()} if max_extend > 0 else {}
+    grown = set()
+    fixed, intervals = defaultdict(list), defaultdict(list)
+    for nid, chrom, pos in zip(seed_df['NODE_ID'], seed_df['#CHR'], seed_df['POS']):
+        s, e = pos - p.local_buffer, pos + p.local_buffer
+        fixed[chrom].append([s, e])
+        if nid in structural_seeds and runs.get(chrom):
+            s, e, touched = grow_interval(s, e, runs[chrom], p)
+            grown.update((chrom, rl, rh) for rl, rh in touched)
+        intervals[chrom].append([s, e])
     struct_df = nodes_df[nodes_df['NODE_ID'].isin(structural_seeds)]
 
-    valid = defaultdict(list)
-    for chrom, ivs in intervals.items():
-        ivs.sort(key=lambda x: x[0])
-        merged = []
-        for cur in ivs:
-            if merged and cur[0] <= merged[-1][1] + p.max_merge_gap:
-                merged[-1][1] = max(merged[-1][1], cur[1])
-            else:
-                merged.append(list(cur))
-        sv_pos = struct_df.loc[struct_df['#CHR'] == chrom, 'POS'].values
-        for s, e in merged:
-            if np.any((sv_pos >= s) & (sv_pos <= e)):
-                valid[chrom].append([s, e])
+    def regions(intervals):
+        valid = defaultdict(list)
+        for chrom, ivs in intervals.items():
+            ivs.sort(key=lambda x: x[0])
+            merged = []
+            for cur in ivs:
+                if merged and cur[0] <= merged[-1][1] + p.max_merge_gap:
+                    merged[-1][1] = max(merged[-1][1], cur[1])
+                else:
+                    merged.append(list(cur))
+            sv_pos = struct_df.loc[struct_df['#CHR'] == chrom, 'POS'].values
+            for s, e in merged:
+                if np.any((sv_pos >= s) & (sv_pos <= e)):
+                    valid[chrom].append([s, e])
+        return valid
+
+    valid = regions(intervals)
 
     cand = set()
     for nid, chrom, pos in zip(nodes_df['NODE_ID'], nodes_df['#CHR'], nodes_df['POS']):
@@ -928,14 +984,24 @@ def trim_graph(nodes_df, edges_df, p):
             keep |= comp
     te = te[te['NODE_1'].isin(keep) & te['NODE_2'].isin(keep)].copy()
     tn = nodes_df[nodes_df['NODE_ID'].isin(set(te['NODE_1']) | set(te['NODE_2']))].copy()
-    return tn, te, valid
+    # report the runs growth added sequence on (not covered whole by the fixed-buffer regions);
+    # a run is capped when no final region covers it whole
+    def covers(regs, c, rl, rh):
+        return any(s <= rl and rh <= e for s, e in regs.get(c, []))
+    fixed = regions(fixed) if grown else {}
+    grown = [(c, rl, rh, not covers(valid, c, rl, rh), amp_threshold[c])
+             for c, rl, rh in sorted(grown) if not covers(fixed, c, rl, rh)]
+    for c, rl, rh, capped, t in grown:
+        print(f"  [extend] {c}:{int(rl)}-{int(rh)} amplified run (depth > {t:.2f})"
+              + (f" CAP: not covered whole within --max-extend {max_extend} bp" if capped else ""))
+    return tn, te, valid, grown
 
 
 # ---------------------------------------------------------------------------
 # Reporting
 # ---------------------------------------------------------------------------
 
-def summarize(tn, te, n_all, e_all, valid):
+def summarize(tn, te, n_all, e_all, valid, grown=()):
     L = []
     L.append(f"Final Trimmed Nodes: {len(tn)} / {n_all}")
     L.append(f"Final Trimmed Edges: {len(te)} / {e_all}")
@@ -957,6 +1023,10 @@ def summarize(tn, te, n_all, e_all, valid):
     for c, ivs in valid.items():
         for s, e in ivs:
             L.append(f"  {c}:{int(max(s, 0))}-{int(e)}")
+    if grown:
+        L.append("\nExtended along amplified runs:")
+        for c, rl, rh, capped, t in grown:
+            L.append(f"  {c}:{int(rl)}-{int(rh)} (depth > {t:.2f})" + (" CAP" if capped else ""))
     L.append("=" * 50)
     return "\n".join(L)
 
@@ -1096,6 +1166,10 @@ def parse_args():
     g.add_argument('--seed-cn-mult', type=float, default=2.5, help="Depth seeds need node depth >= SEED_CN_MULT * median node depth (default 2.5)")
     g.add_argument('--local-buffer', type=int, default=25000, help="bp added on each side of every seed (default 25000)")
     g.add_argument('--max-merge-gap', type=int, default=1000000, help="Merge seed intervals closer than this many bp (default 1000000)")
+    g.add_argument('--max-extend', type=int, default=5000000,
+                   help="Grow each junction seed's interval along contiguous reference edges whose depth is "
+                        "amplified (the segment threshold of --mad-mult / --cn-mult), at most this many bp on "
+                        "each side; 0 = fixed --local-buffer only (default 5000000)")
     g.add_argument('--min-island-nodes', type=int, default=5, help="Drop connected pieces of the trimmed graph with fewer nodes (default 5)")
     al = ap.add_argument_group('allele annotation')
     al.add_argument('--no-alleles', action='store_true',
@@ -1134,21 +1208,21 @@ def run_one(name, target_chrs, adj, ext, win, args):
     os.makedirs(out, exist_ok=True)
     print(f"\n##### {name}: {target_chrs}")
 
-    nodes_df, edges_df = build_full_graph(target_chrs, adj, ext, win, args)
+    nodes_df, edges_df, amp_threshold = build_full_graph(target_chrs, adj, ext, win, args)
     if edges_df.empty:
         print("  no edges built; skipping")
         return
     nodes_df = node_statistics(nodes_df, edges_df)
     if not args.no_alleles:
         edges_df, blocks_df, spans = annotate_alleles(nodes_df, edges_df, args.snp_idx, args.adj_allele, args)
-    tn, te, valid = trim_graph(nodes_df, edges_df, args)
+    tn, te, valid, grown = trim_graph(nodes_df, edges_df, args, amp_threshold)
     if not args.no_alleles:
         # every block of the trimmed subgraph, voted or not (votes come from the whole graph)
         all_blocks = phase_block_table([sp for i in te.index for sp in spans.get(i, [])], blocks_df,
                                        args.snp_idx, args.phase_block_size)
         all_blocks.to_csv(os.path.join(out, 'phase_blocks.tsv'), sep='\t', index=False)
 
-    summary = summarize(tn, te, len(nodes_df), len(edges_df), valid)
+    summary = summarize(tn, te, len(nodes_df), len(edges_df), valid, grown)
     if not args.no_alleles:
         summary += allele_summary(te, blocks_df)
     if args.truth_segments:

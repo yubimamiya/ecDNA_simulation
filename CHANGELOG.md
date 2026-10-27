@@ -98,12 +98,18 @@ This file covers the `yubi_dev` branch relative to `main`.
     - **Subgraph-stage failures:** in `ctrl_separate_s601` and `s602`, the union subgraph
       includes all of `ecdna2`'s junctions but drops 3 of its 8 segments (s601: chr1
       210.98–212.42 Mb, 1.4 Mb, 0% covered).
+      Fixed by `--max-extend` (see Fixed); the committed subgraphs predate it.
     - `verify_subgraph.py` also flags one ecDNA junction labelled `mixed` where the truth is
       pure, in `nest_cross_3sp_s402` and in `ctrl_dup_s702`.
   - Simulation outputs (`runs/bench_nested/`, about 70 MB per seed) do not fit the 5 GB home
     quota. The first array filled it, and every task was killed while writing. On ionic,
     `runs/bench_nested` is a symlink to `/n/fs/scratch/$USER/bench_nested/sim_runs`. It is
     git-ignored like every run, and scratch is not backed up.
+- `simulations/tests/test_subgraph_construct.py` (stdlib `unittest`, `python -m unittest
+  tests/test_subgraph_construct.py` from `simulations/`): `trim_graph` on a synthetic chromosome
+  with a 1.6 Mb amplified stretch between two junction ends. The whole stretch is included and the
+  background on either side is not; `--max-extend 0` gives the old ±25 kb regions; a 400 kb cap
+  stops each end after one segment and reports `CAP`.
 - `simulations/analyze_ecsim.py`: summary of a simulator run's observations.
 - `simulations/plot_rck_solution.py`: plots an RCK solution.
 - `simulations/fix_scnt.py`: converts RCK `.scnt` coordinates.
@@ -448,6 +454,42 @@ This file covers the `yubi_dev` branch relative to `main`.
 
 ### Fixed
 
+- `simulations/subgraph_construct.py` dropped amplified segments that lay more than about 1 Mb
+  from every junction end, so a whole ecDNA species could be truncated while all its junctions
+  were kept (bench_nested `ctrl_separate_s601` and `s602`, the two bench subgraph failures).
+  - Cause: candidate regions were only ±`--local-buffer` (25 kb) around each seed, merged across
+    gaps ≤ `--max-merge-gap` (1 Mb). In s602, `ecdna2`'s chr7 junction ends at 55.536, 56.620,
+    56.656, 56.906 and 57.975 Mb left gaps of 1.034 Mb (55.561–56.595) and 1.019 Mb
+    (56.931–57.950), and 4 of its 8 segments were lost. In s601 a 1.387 Mb gap on chr1
+    (211.003–212.390) lost 3 segments. The 129.4 Mb part of s602's `ecdna2` was kept.
+  - Depth seeds did not fill the gaps. `--seed-cn-mult` multiplies the median node depth, and the
+    nodes sit at breakpoints, mostly inside the amplicons: the median is 129 (s602) and 176 (s601)
+    against a chr7 background of 27. No node in either graph is a depth seed. This is unchanged
+    and documented in `subgraph_construct.md` (step 10).
+  - Fix: each structural seed's interval now grows along the contiguous run of reference edges
+    whose depth is above the chromosome's amplification threshold (`--mad-mult` / `--cn-mult`, as
+    for segments), to the run's ends plus `--local-buffer`, at most `--max-extend` bp on each side
+    (new option, default 5,000,000; 0 gives the old regions). Merging and the structural-seed
+    filter follow, unchanged. `summary.txt` gains an `Extended along amplified runs` block listing
+    every run growth added sequence on, with `CAP` when no final region covers it whole, and the
+    log an `[extend]` line per run. `build_full_graph` now also returns the per-chromosome
+    threshold, and `trim_graph` returns the runs.
+  - Rebuilt on ionic with the recorded flags, in scratch (the committed subgraphs are unchanged):
+    - `ctrl_separate_s601`: segments 13/16 → 16/16, junctions 11/11, 39.31 Mb (37.87 before;
+      the 33.31 Mb outside any ecDNA is unchanged, a reference edge across the unamplified
+      chr5 42.8–76.1 Mb gap), 70 nodes and 109 edges (66 and 99). `verify_subgraph.py` PASS,
+      `check_segment_blocks.py` passes.
+    - `ctrl_separate_s602`: segments 12/16 → 16/16, junctions 10/10, 6.05 Mb (3.87), 0.05 Mb
+      outside any ecDNA (0.02), 84 nodes and 141 edges (76 and 122). `verify_subgraph.py` PASS,
+      `check_segment_blocks.py` passes.
+    - The other 12 bench_nested subgraphs and demo5, demo6 (both amplicons and the union), demo7
+      and demo8 union: `edges.tsv`, `nodes.tsv`, `phase_blocks.tsv`, `segment_blocks.tsv`,
+      `scale.json`, `cn_profile.tsv`, `paths.tsv` and `truth_coverage.tsv` are byte-identical. In
+      14 of these 18 folders `summary.txt` differs: candidate-region bounds move by a few kb, or
+      two regions merge over a stretch whose nodes and edges were already kept, and growth is
+      listed.
+    - No region hit the cap. `--max-extend 0` reproduces every committed `edges.tsv` and
+      `nodes.tsv`.
 - `simulations/src/writers.py`: ecSimulator is now looked up in the repository's own
   `third_party/` folder (`parents[2]`). It was previously looked up one directory above the
   repository (`parents[3]`). Without the fix, `truth/aa/` was left empty, and

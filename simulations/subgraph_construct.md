@@ -147,9 +147,24 @@ Then for all target chromosomes together:
     - Structural seeds are both ends of every SV edge with weight
       `>= --strong-sv-support`.
     - Depth seeds have `node_depth >= SEED_CN_MULT × median` and `strat1_pval < --seed-pval`.
-11. **Candidate regions.** Each seed gets ±`--local-buffer` bp. Intervals closer than
-    `--max-merge-gap` are merged, and only merged intervals containing a structural seed
-    are kept.
+      The median is over the graph's nodes, which sit at breakpoints and so mostly inside the
+      amplicons. It is then near the amplified depth, not the background: in bench_nested
+      `ctrl_separate` (median 129–176 against a background of about 27) no node is a depth seed.
+11. **Candidate regions.** Each seed gets ±`--local-buffer` bp.
+    - A structural seed's interval then grows along contiguous amplified reference sequence:
+      the run of consecutive reference edges whose depth is above the chromosome's segment
+      threshold (step 2, `--mad-mult` / `--cn-mult`) that touches the interval. It grows to the
+      run's ends plus `--local-buffer`, at most `--max-extend` bp on each side, and stops where
+      the depth drops back to background. Depth seeds do not grow.
+    - Intervals closer than `--max-merge-gap` are merged, and only merged intervals containing
+      a structural seed are kept.
+    - Without growth (`--max-extend 0`), an amplified stretch more than about `--max-merge-gap`
+      from every junction end is dropped, even when its depth is clearly amplified. Two
+      junction ends 1.03 Mb apart on one ecDNA lost the segments between them in bench_nested
+      `ctrl_separate`.
+    - `summary.txt` lists, under `Extended along amplified runs`, every run that growth added
+      sequence on, marked `CAP` when no final region covers it whole. The log prints the same
+      lines as `[extend]`.
 12. **Trimming.**
     - Keep edges with both nodes inside a candidate region.
     - Also keep SV edges with weight `>= --jump-sv-support`, even when they leave the regions.
@@ -295,6 +310,7 @@ Folder numbers are **ranks** (0 = largest). The `amplicon_id` field in
 | `--seed-cn-mult X` | `2.5` | Depth seeds need `node_depth >= X × median` |
 | `--local-buffer BP` | `25000` | Padding around each seed |
 | `--max-merge-gap BP` | `1000000` | Merge seed intervals closer than this |
+| `--max-extend BP` | `5000000` | Grow each structural seed's interval along contiguous amplified reference edges, at most this far on each side (see step 11); `0` keeps the fixed `--local-buffer` |
 | `--jump-sv-support N` | `2` | Minimum weight to keep an SV edge that leaves the regions |
 | `--min-island-nodes N` | `5` | Drop graph pieces smaller than this |
 
@@ -549,6 +565,7 @@ done
 | `normal-corrected needs a normal sample` | No row with `sample_type` = normal | Use `--depth-mode tumor` |
 | Total length is many Mb larger than the ecDNA | Background seeds, or long reference edges between distant regions | `--observed-seeds-only` plus higher `--strong-sv-support` / `--jump-sv-support` |
 | Background amplicons ranked near the top | Discovery ranks by size, not support | Check `max #NOV` in the console or JSON, and build only the ones you want with `--amplicons` |
+| A true segment far from every junction end is missing, though its depth is amplified | `--max-extend 0`, or the amplified run is longer than `--max-extend` (`CAP` in `summary.txt`) or broken by a background-depth edge | Raise `--max-extend`; check the run's depth against the chromosome threshold in the log |
 | Plot edge count is lower than `edges.tsv` | The plot merges parallel edges between the same two nodes | Use `edges.tsv` for counts |
 | Many `seg_hap = unknown` | Short segments with few SNPs | Lower `--min-snps`; segments with no SNPs need junction evidence instead |
 | A block shows votes both ways | Switch error inside the block, or a mislabelled junction | Check `phase_blocks.tsv` and the junctions touching that block |
@@ -566,6 +583,8 @@ done
 - **Discovery fixed.** Nearby breakpoints are merged and `path.tsv` links are used.
   Amplicons report their strongest junction and the span on each chromosome.
 - **`--observed-seeds-only` added** (off by default).
+- **Candidate regions grow along amplified sequence** (`--max-extend`, on by default) instead
+  of being only a fixed buffer around each seed.
 - **Allele annotation added**: segment BAF and haplotype-specific depth, junction allele
   labels, phase-block orientation and consistency checks.
 - **The AmpliconArchitect comparison is replaced** by the generic `--truth-segments` check.

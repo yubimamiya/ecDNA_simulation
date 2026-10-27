@@ -1,37 +1,39 @@
 target_chromosomes: chr1, chr7
-Final Trimmed Nodes: 76 / 108
-Final Trimmed Edges: 122 / 171
+Final Trimmed Nodes: 84 / 108
+Final Trimmed Edges: 141 / 171
 ==================================================
 FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
 ==================================================
-Total Nodes: 76
+Total Nodes: 84
 Chromosomes Present (2): chr1, chr7
 
 Nodes per Chromosome:
 #CHR
 chr1    42
-chr7    34
+chr7    42
 
-Total Edges: 122
+Total Edges: 141
 
 Edge Types:
 EDGE_TYPE
-imputed_variant    42
-extremity          38
-reference          32
+imputed_variant    51
+extremity          42
+reference          38
 variant            10
 
 Inter-chromosomal SVs: 0
 
-Total Genomic Length (Reference Edges): 3.87 Megabases
+Total Genomic Length (Reference Edges): 6.05 Megabases
 
 Candidate regions:
-  chr1:28155001-28800999
-  chr1:82392001-84844999
-  chr7:55511001-55561001
-  chr7:56594999-56930999
-  chr7:57949999-57999999
-  chr7:129352001-129961999
+  chr1:28155001-28805000
+  chr1:82385001-84844999
+  chr7:55511001-58005000
+  chr7:129352001-129995000
+
+Extended along amplified runs:
+  chr7:55536001-57980000 (depth > 37.01)
+  chr7:129377001-129970000 (depth > 37.01)
 ==================================================
 Allele annotation:
   phase blocks (votes same/flip -> orientation):
@@ -43,12 +45,12 @@ Allele annotation:
     chr7:55: 0/1 -> FLIPPED
     chr7:56: 0/1 -> FLIPPED
     chr7:57: 1/0 -> as observed
-  segment haplotype calls (reference edges): A=11, B=8, AB=5, unknown=3
+  segment haplotype calls (reference edges): A=16, B=8, AB=6, unknown=3
   junction read labels: mixed=4, A=4, B=2
   expected from flanking BAF: A=4, crossing=3, B=2, ambiguous=1
   consistent: 9 (3 not used to orient blocks), inconsistent: 0
 === Truth Coverage ===
 segments: 16
->= 80.0% covered: 12 (75.0%)
-partial: 2
-missing: 2
+>= 80.0% covered: 16 (100.0%)
+partial: 0
+missing: 0

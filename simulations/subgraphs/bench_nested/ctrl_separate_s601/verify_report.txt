@@ -5,14 +5,14 @@ TRUTH
   background junctions: 23 (#NOV max 9)
 ========================================================================
 union: main species = ecdna1
-  subgraph span 37.87 Mb: ecdna1 3.00 Mb, ecdna2 1.56 Mb, not in any ecDNA 33.31 Mb
+  subgraph span 39.31 Mb: ecdna1 3.00 Mb, ecdna2 3.00 Mb, not in any ecDNA 33.31 Mb
   ecdna1: segments >= 80% covered 8/8, junctions 6/6
-  ecdna2: segments >= 80% covered 5/8, junctions 5/5
+  ecdna2: segments >= 80% covered 8/8, junctions 5/5
   NOTE: also contains parts of ecdna2 (shared chromosomes)
   allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 11, wrong 0, unphased 0
   phase blocks: 10/10 oriented correctly, 33 undetermined
 ========================================================================
 VERDICT (best folder per species)
   ecdna1: OK   best folder union: segments 8/8, junctions 6/6
-  ecdna2: FAIL best folder union: segments 5/8, junctions 5/5
-  overall: CHECK ABOVE
+  ecdna2: OK   best folder union: segments 8/8, junctions 5/5
+  overall: PASS

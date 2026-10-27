@@ -1,15 +1,15 @@
 {
   "run": "ctrl_separate_s601",
   "segments_total": 16,
-  "segments_covered": 13,
-  "segment_coverage_min": 0.0,
+  "segments_covered": 16,
+  "segment_coverage_min": 100.0,
   "junctions_total": 11,
   "junctions_included": 11,
   "junctions_missing": "",
   "background_junctions": 0,
-  "subgraph_bp": 37872003,
+  "subgraph_bp": 39309001,
   "non_ecdna_bp": 33311001,
-  "subgraph_fail": true,
+  "subgraph_fail": false,
   "seg_calls_ok": 0,
   "seg_calls_wrong": 0,
   "seg_calls_unknown": 0,
@@ -29,5 +29,5 @@
   "depth_per_copy": 13.767,
   "purity": 0.8,
   "check_segment_blocks": "pass",
-  "verify_verdict": "CHECK"
+  "verify_verdict": "PASS"
 }

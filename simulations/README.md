@@ -136,7 +136,7 @@ inline.
 | S2 constraints | RCK | extremity exclusivity, its generalized infinite-sites assumption | a used-locus set with rejection; irreversible LOH needs no code, the walk representation gives it |
 | S3 intervals | ecSimulator | `ecSim_sv_gen.compute_interval_sizes` and `select_interval_regions` | bin coordinates, confined to one whitelist region, on the same grid as S2 |
 | S3 breakpoints | ecSimulator | `ecSim_sv_gen.assign_bps` | ported as is |
-| S3 rearrangement | ecSimulator | `ecSim_sv_gen.conduct_EC_SV`, its run selection, its three deletion guards and the duplication length gate | a haplotype per step, flipped at a junction with probability `p_cross`, which is what assigns an RCK Phasing |
+| S3 rearrangement | ecSimulator | `ecSim_sv_gen.conduct_EC_SV`, its run selection, its three deletion guards and the duplication length gate | a haplotype per source interval, switched between intervals with probability `p_cross` and inherited by every copy a rearrangement makes, which is what assigns an RCK Phasing |
 | S3 masks | ecSimulator | `low_comp_regions/GRCh38_centromere.bed`, `GRCh38_wgMapabilityExcludable.bed` | passed in as `--blacklist-bed`, used as data |
 | S4 segmentation | RCK | `docs/Segments.md`, segments versus fragments; `rck-scnt-process refine` is the inverse | one common refinement over clone CNAs and ecDNA breakpoints at once |
 | S5 mixture | HATCHet | the clone proportion vector `u` | the ecDNA term `psi_s`, restricted to a clone subset |
@@ -226,10 +226,23 @@ from a piece end; circularise into a walk `W`; then iterate `ceil(num_breakpoint
 each time taking a contiguous run (uniform start, length `1 + Poisson(ceil(log2 |W|) - 1)`)
 and applying a deletion under the three `del_*` guards, or an independent Bernoulli
 combination of `trans`, `dup` (gated by `dup_max_length_factor`) and `inv`, with `fback`
-forcing `dup + inv`. Then label the walk: draw the opening haplotype uniformly and flip it at
-each novel join with probability `p_cross`, which assigns every novel adjacency a `Phasing` in
-`{AA, AB, BA, BB}`. The same infinite-sites locus set as S2 applies, so a clone CNA boundary
-and an ecDNA breakpoint can never collide.
+forcing `dup + inv`. Then label the walk, which assigns every novel adjacency a `Phasing` in
+`{AA, AB, BA, BB}`. With `hap_labels: inherit` (the default in `simulation.yaml`), the
+haplotype belongs to the source interval: draw the first interval's haplotype uniformly and
+switch it between consecutive intervals with probability `p_cross`; every step then takes the
+haplotype of the original segment it copies. A molecule is cut from one haplotype per piece,
+and a duplication, inversion or fold-back copies a segment together with its SNPs, so each
+junction has one phasing however often the walk traverses it, and a fold-back joins a
+segment to its own inverted copy (AA or BB). Crossings come from the switches between
+intervals and from rearrangements that join pieces of different haplotypes. With
+`hap_labels: per_step`, the labels of runs made before this key existed (a config without it
+reads as `per_step`), the opening haplotype is flipped at every step of the rearranged walk
+with probability `p_cross`. A duplicated or folded copy is then labelled afresh, which gives
+one junction several phasings (AA on one copy, BB on another) and fold-backs across the
+haplotypes (AB): both need the same breakpoint to arise twice, independently, which a cell
+almost never does. Both modes make the same random draws, so a seed gives the same walks
+under either and only the haplotypes differ. The same infinite-sites locus set as S2 applies,
+so a clone CNA boundary and an ecDNA breakpoint can never collide.
 
 **S4. Segmentation** (`l2b_segments`). Cut the grid at the union of every S2 and S3 event
 boundary; merge pieces shorter than `min_segment_bins`. This gives segments `j = 1..J` with
@@ -531,7 +544,10 @@ discordant  chr1:5000+->chr1:1000-    2.0    2    None    None
 
 `adjacency_clone.tsv` is the join key the plots use: it maps every `AID` in `obs/adjacency.tsv`
 to the clone the junction arose in, so an arc can be coloured by its true origin and an
-adjacency with `N_CLONES > 1` can be drawn in the shared hue.
+adjacency with `N_CLONES > 1` can be drawn in the shared hue. `PHASING` is the junction's most
+common phasing. A run made with `hap_labels: per_step` can traverse one junction with several
+phasings; `truth/rck/rck.acnt.tsv` has all of them, per clone, and `verify_subgraph.py` and RCK's
+evaluation read them from there.
 
 One row per event, keyed by the tree edge `VERTEX_S -> VERTEX_T` it sits on and ordered within
 that edge, so this table is the complete record the tree figure deliberately does not try to
@@ -630,7 +646,15 @@ older `configs/bench/` and `subgraphs/bench/`, which are unchanged.
 
 `python make_scenarios.py --set nested` writes its configs: demo7's `simulation.yaml` (3 clones,
 1 tumor sample, long-read counts, `emit_reads: false`) with one or two keys changed. Library size,
-read model and bin size stay demo7's, so junction reads per copy stay 6.5.
+read model and bin size stay demo7's, so junction reads per copy stay 6.5. Every scenario also
+sets `hap_labels: inherit` and `p_cross` 0.5 (0 for the same-haplotype ones). The first
+bench_nested, whose configs and subgraphs are committed, used demo7's `per_step` labels at
+`p_cross` 0.2, and 3 of its 22 seeds (`ctrl_dup_s702`, `nest_cross_3sp_s402` and the rejected
+`s403`) have junctions with several phasings or a fold-back across the haplotypes, both artifacts
+of those labels (see `CHANGELOG.md`). With inherited labels the
+haplotype switches only between source intervals, about once per species, so at 0.2 most cross
+scenarios' seeds would have no crossing: over each scenario's 10 candidate seeds, 2–6 species
+crossed at 0.2 and 6–12 at 0.5.
 
 | scenario | change from demo7 | purpose |
 |---|---|---|
@@ -653,7 +677,8 @@ it from `truth/` (`check-seed`), and moves to the next seed if it is rejected, a
 accepted seed, until 2 pass. The checks:
 
 - nested scenarios: every nested species has ≥ 80% of its bases inside the first species;
-- `p_cross` 0.2 scenarios: ≥ 1 haplotype-crossing ecDNA junction;
+- crossing scenarios: ≥ 1 haplotype-crossing ecDNA junction, counting every phasing a junction
+  is traversed with;
 - same-haplotype scenarios: no crossing, and every species on one haplotype;
 - `ctrl_separate`: no shared base; `ctrl_dup`: a segment traversed at least twice;
 - every scenario: bulk copies within 10% of the target ratio, every ecDNA junction ≥ 20 reads.
@@ -666,7 +691,9 @@ For each accepted seed it then builds one union subgraph in
 written from `truth/aa`, and `--no-plot`) and checks it:
 
 - `check_segment_blocks.txt` (`check_segment_blocks.py`);
-- `verify_report.txt` and `verify_segments.tsv` (`verify_subgraph.py`);
+- `verify_report.txt` and `verify_segments.tsv` (`verify_subgraph.py`). A junction's read label
+  is scored against the B share of all its truth phasings (`truth/rck/rck.acnt.tsv`), so `mixed`
+  is correct for a junction traversed as AA and BB; the report lists such junctions;
 - `subgraph_check.json`: true segments covered (≥ 80%) and true junctions included, allele calls,
   phase blocks over ecDNA segments oriented correctly, wrongly or left unoriented, the junction
   reads per copy `rck_inputs.py` would have fitted (same extremities and excluded spans) next to
@@ -688,6 +715,10 @@ cd simulations
 python bench_nested.py scenario nest_samehap_3to1     # one scenario, locally
 mkdir -p logs && sbatch bench_nested.sbatch           # all 7 as a Slurm array (no Gurobi)
 ```
+
+`BENCH_NESTED_ROOT=<dir>` builds a benchmark elsewhere, with `configs/`, `runs/` and `subgraphs/`
+under `<dir>` instead of the tracked folders. RCK's `run_case.py` and `collect.py` read the same
+variable.
 
 The RCK runs, the offline λ sweep and the summaries are in RCK `results/bench_nested/`.
 

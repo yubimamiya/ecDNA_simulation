@@ -362,6 +362,54 @@ def label_haplotypes(steps, haplotypes, p_cross, rng, start=None) -> list[Step]:
     return out
 
 
+def inherit_haplotypes(
+    steps, segments, intervals, haplotypes, p_cross, rng, start=None
+) -> list[Step]:
+    """Assign one haplotype per source interval; every copy of a segment inherits it.
+
+    The molecule is cut from one haplotype per reference interval, switching with
+    probability p_cross where the original walk passes from one interval to the next.
+    A duplication, inversion or fold-back copies a segment together with its SNPs, so
+    each step takes the haplotype of the original segment it copies, and a junction
+    keeps one phasing however often the walk traverses it. label_haplotypes instead
+    draws every step afresh, which gives copies of one junction different phasings and
+    fold-backs that join the two haplotypes: neither arises from one physical join.
+
+    Args:
+        steps: The rearranged walk; each step's hap is the index (as a string) of the
+            original segment it copies, as build_structures tags them.
+        segments: The original segments, in walk order.
+        intervals: The reference intervals the segments were cut from.
+        haplotypes: Haplotype labels.
+        p_cross: Probability the haplotype switches between consecutive intervals.
+        rng: Source of randomness.
+        start: Haplotype of the first segment, or None to draw it.
+
+    Returns:
+        The same walk with haplotypes assigned.
+    """
+    current = int(rng.integers(0, len(haplotypes)))
+    if start is not None:
+        current = haplotypes.index(start)
+    # NB: the same draws label_haplotypes makes on this walk, so the random stream (every
+    # later species, clone and count) is unchanged and only the haplotypes differ.
+    draws = [rng.random() for _ in range(len(steps) - 1)]
+    interval_of = [
+        next(i for i, (first, last) in enumerate(intervals) if first <= lo and hi <= last)
+        for lo, hi in segments
+    ]
+    labels, join = [], 0
+    for index, owner in enumerate(interval_of):
+        if index and owner != interval_of[index - 1]:
+            # NB: a walk with fewer steps than interval joins has lost whole intervals;
+            # the joins past its draws keep the haplotype.
+            if join < len(draws) and draws[join] < p_cross:
+                current = (current + 1) % len(haplotypes)
+            join += 1
+        labels.append(haplotypes[current])
+    return [replace(step, hap=labels[int(step.hap)]) for step in steps]
+
+
 def build_structures(
     cfg: dict,
     grid,
@@ -462,7 +510,12 @@ def build_structures(
             intervals, num_bp, max(1, int(block["min_segment_size"]) // bin_size), rng
         )
 
-        steps = [Step(first, last, haplotypes[0], 1) for first, last in segments]
+        # NB: .get keeps configs written before hap_labels existed on per_step labels.
+        inherit = str(block.get("hap_labels", "per_step")) == "inherit"
+        steps = [
+            Step(first, last, str(k) if inherit else haplotypes[0], 1)
+            for k, (first, last) in enumerate(segments)
+        ]
         if origin == "two-foldback":
             steps = steps + [step.flipped() for step in reversed(steps)]
         ops: list[str] = []
@@ -470,7 +523,14 @@ def build_structures(
         start = None
         if nested and block.get("nest_same_haplotype", False):
             start = species[0].walk.steps[0].hap
-        steps = label_haplotypes(steps, haplotypes, float(block["p_cross"]), rng, start=start)
+        if inherit:
+            steps = inherit_haplotypes(
+                steps, segments, intervals, haplotypes, float(block["p_cross"]), rng, start=start
+            )
+        else:
+            steps = label_haplotypes(
+                steps, haplotypes, float(block["p_cross"]), rng, start=start
+            )
 
         sid = f"ecdna{index + 1}"
         walk = Walk(sid, steps, circular=True)

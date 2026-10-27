@@ -9,6 +9,10 @@ Score subgraph_construct.py output against a simulation's truth/ folder.
 Truth used
     truth/aa/<species>_graph.txt   ecDNA segments (sequence edges with PredictedCopyCount > 0)
     truth/adjacency_clone.tsv      which junctions are ecDNA (IS_ECDNA), their SPECIES and PHASING
+    truth/rck/rck.acnt.tsv         copies of every junction per phasing and clone: a junction the walk
+                                   traverses with several phasings (PHASING keeps only the most
+                                   common) is scored against all of them
+    truth/proportions.tsv          clone shares of the tumor sample the junction reads come from
     truth/phasing.tsv              true phase orientation XI per SNP (+1 = observed matches truth)
     obs/adjacency.tsv              junction coordinates and #NOV (for reporting)
 
@@ -16,7 +20,9 @@ Checked, for every output folder (<out-dir>/amplicon_k, union, custom):
     1. Segment recall      truth segments covered by reference/extremity edges (>= --coverage-threshold %)
     2. Junction recall     truth ecDNA junctions present as variant edges (matched by AID)
     3. Precision           bp and junctions in the subgraph that belong to another species or to no ecDNA
-    4. Allele calls        seg_hap on reference edges and junction_hap on variant edges vs truth haplotype
+    4. Allele calls        seg_hap on reference edges vs truth haplotype; junction_hap on variant edges
+                           vs the label the truth phasings predict for the reads (B share of the
+                           junction's copies, --junction-purity)
     5. Phase blocks        phase_blocks.tsv orientation vs the majority XI of truth/phasing.tsv
 
 Writes <out-dir>/verify_segments.tsv (per truth segment x output folder) and prints a report.
@@ -24,6 +30,7 @@ Exit code 0 if every species is fully recovered by some output folder with no al
 errors, 1 otherwise.
 """
 import argparse
+import ast
 import glob
 import json
 import os
@@ -67,10 +74,68 @@ def load_truth_segments(run_dir, min_cn):
     return df
 
 
+PHASINGS = ('AA', 'AB', 'BA', 'BB')
+
+
+def tumor_clone_shares(run_dir):
+    """Clone shares (U) of the first tumor sample in truth/proportions.tsv: the sample the simulator
+    writes the junction reads for. {} when the file is missing."""
+    f = os.path.join(run_dir, 'truth', 'proportions.tsv')
+    if not os.path.exists(f):
+        return {}
+    p = pd.read_csv(f, sep='\t')
+    p = p[p['KIND'] == 'clone']
+    for sample, g in p.groupby('SAMPLE', sort=False):
+        u = dict(zip(g['ID'].astype(str), g['U'].astype(float)))
+        if u.get('normal', 0.0) < 1.0:
+            return u
+    return {}
+
+
+def truth_phasing_copies(run_dir):
+    """{AID: {phasing: bulk copies}} from truth/rck/rck.acnt.tsv: each clone's copies per phasing,
+    weighted by the clone's share of the tumor sample. A junction the walk traverses with several
+    phasings has several entries. {} when the file is missing (older runs)."""
+    f = os.path.join(run_dir, 'truth', 'rck', 'rck.acnt.tsv')
+    if not os.path.exists(f):
+        return {}
+    u = tumor_clone_shares(run_dir)
+    out = {}
+    for r in pd.read_csv(f, sep='\t').itertuples(index=False):
+        m = re.search(r'cn=(\{.*\})', str(r.extra))
+        if not m:
+            continue
+        copies = {}
+        for clone, by_phasing in ast.literal_eval(m.group(1)).items():
+            for ph, cn in by_phasing.items():
+                copies[ph] = copies.get(ph, 0.0) + u.get(clone, 0.0) * float(cn)
+        out[str(r.aid)] = {ph: c for ph, c in copies.items() if c > 0}
+    return out
+
+
+def b_share(copies):
+    """Expected share of B among a junction's phased reads: a same-haplotype copy reports its
+    haplotype, a crossing copy either end's with equal probability (as the simulator draws them)."""
+    total = sum(copies.values())
+    return sum(c * ph.count('B') / 2 for ph, c in copies.items()) / total if total else np.nan
+
+
+def read_label(share, purity):
+    """junction_hap of subgraph_construct.py for a B share of the phased reads."""
+    if not np.isfinite(share):
+        return '?'
+    return 'B' if share >= purity else 'A' if share <= 1 - purity else 'mixed'
+
+
 def load_truth_junctions(run_dir):
     ac = pd.read_csv(os.path.join(run_dir, 'truth', 'adjacency_clone.tsv'), sep='\t')
     ac['AID'] = ac['AID'].astype(str)
     ac['IS_ECDNA'] = ac['IS_ECDNA'].astype(str).str.lower() == 'true'
+    # PHASINGS: every phasing the junction is traversed with (PHASING alone without rck.acnt.tsv)
+    copies = truth_phasing_copies(run_dir)
+    full = [copies.get(aid) or {str(ph): 1.0} for aid, ph in zip(ac['AID'], ac['PHASING'])]
+    ac['PHASINGS'] = [tuple(ph for ph in PHASINGS if ph in c) or tuple(c) for c in full]
+    ac['B_SHARE'] = [b_share(c) for c in full]
     adj_f = os.path.join(run_dir, 'obs', 'adjacency.tsv')
     if os.path.exists(adj_f):
         adj = pd.read_csv(adj_f, sep='\t')
@@ -83,7 +148,7 @@ def species_haplotype(junctions):
     """Single haplotype per species if all its junctions are AA or all BB, else 'mixed'."""
     out = {}
     for sp, g in junctions[junctions['IS_ECDNA']].groupby('SPECIES'):
-        letters = set(''.join(g['PHASING'].astype(str)))
+        letters = set(''.join(''.join(p) for p in g['PHASINGS']))
         out[sp] = letters.pop() if len(letters) == 1 else 'mixed'
     return out
 
@@ -119,9 +184,6 @@ def merge(iv):
 
 def overlap(intervals, s, e):
     return sum(max(0, min(e, b) - max(s, a)) for a, b in intervals)
-
-
-HAP_OF_PHASING = {'AA': 'A', 'BB': 'B', 'AB': 'mixed', 'BA': 'mixed'}
 
 
 # ---------------------------------------------------------------------------
@@ -198,13 +260,13 @@ def score_folder(name, folder, segs, junc, sp_hap, blocks_truth, args):
         if have_aid and 'junction_hap' in var.columns:
             lab = dict(zip(var['AID'].astype(str), var['junction_hap'].astype(str)))
             for r in jt[jt['IS_ECDNA'] & jt['in_subgraph']].itertuples(index=False):
-                want, got = HAP_OF_PHASING.get(str(r.PHASING), '?'), lab.get(r.AID, '')
+                want, got = read_label(r.B_SHARE, getattr(args, 'junction_purity', 0.8)), lab.get(r.AID, '')
                 if got in ('unphased', 'no_data', ''):
                     allele['j_other'] += 1
                 elif got == want:
                     allele['j_ok'] += 1
                 else:
-                    allele['j_wrong'].append(f"{r.AID} ({r.SPECIES}) labelled {got}, truth {r.PHASING}")
+                    allele['j_wrong'].append(f"{r.AID} ({r.SPECIES}) labelled {got}, truth {'+'.join(r.PHASINGS)}")
     R['allele'] = allele
     R['has_alleles'] = 'seg_hap' in e.columns
 
@@ -237,6 +299,10 @@ def report(results, segs_scored, segs, junc, sp_hap, args):
         L.append(f"  {sp}: {len(s)} segments, {(s['end'] - s['start']).sum() / 1e6:.2f} Mb on "
                  f"{', '.join(sorted(s['chrom'].unique()))}; {len(j)} junctions "
                  f"(#NOV {j['#NOV'].min():.0f}-{j['#NOV'].max():.0f}); haplotype {sp_hap.get(sp, '?')}")
+    multi = junc[junc['IS_ECDNA'] & (junc['PHASINGS'].map(len) > 1)]
+    for r in multi.itertuples(index=False):
+        L.append(f"  NOTE: {r.AID} ({r.SPECIES}) is traversed with several phasings, "
+                 f"{'+'.join(r.PHASINGS)} (truth PHASING keeps {r.PHASING}; scored against all)")
     bg = junc[~junc['IS_ECDNA']]
     if '#NOV' in bg.columns and len(bg):
         L.append(f"  background junctions: {len(bg)} (#NOV max {bg['#NOV'].max():.0f})")
@@ -316,6 +382,8 @@ def main():
     ap.add_argument('--run-dir', required=True, help="Simulation run folder (contains truth/ and obs/)")
     ap.add_argument('--out-dir', required=True, help="subgraph_construct.py --out-dir")
     ap.add_argument('--coverage-threshold', type=float, default=80.0)
+    ap.add_argument('--junction-purity', type=float, default=0.8,
+                    help="Must match the value given to subgraph_construct.py (default 0.8)")
     ap.add_argument('--phase-block-size', type=int, default=1000000,
                     help="Must match the value given to subgraph_construct.py (default 1000000)")
     ap.add_argument('--min-cn', type=float, default=0.0,

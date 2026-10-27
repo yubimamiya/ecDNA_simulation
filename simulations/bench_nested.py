@@ -31,6 +31,8 @@ Layout (relative to simulations/):
     runs/bench_nested/<scenario>_s<seed>/           simulator output (ignored)
     runs/bench_nested/<scenario>.seeds.tsv          per-scenario seed records, merged into seeds.tsv
     subgraphs/bench_nested/<scenario>_s<seed>/      union/ subgraph and its checks (tracked)
+
+With BENCH_NESTED_ROOT set, these are $BENCH_NESTED_ROOT/configs, runs and subgraphs instead.
 """
 
 import argparse
@@ -54,9 +56,12 @@ import make_scenarios  # noqa: E402
 import verify_subgraph  # noqa: E402
 
 REF = os.path.join(HERE, "..", "data", "COLO320", "COLO320DM_0911", "GRCh38_reference")
-CONFIGS = os.path.join(HERE, "configs", "bench_nested")
-RUNS = os.path.join(HERE, "runs", "bench_nested")
-SUBGRAPHS = os.path.join(HERE, "subgraphs", "bench_nested")
+# BENCH_NESTED_ROOT relocates the three folders below (configs/, runs/, subgraphs/ under it), so a
+# new benchmark can be built on scratch without touching the tracked configs and subgraphs
+ROOT = os.environ.get("BENCH_NESTED_ROOT")
+CONFIGS = os.path.join(ROOT, "configs") if ROOT else os.path.join(HERE, "configs", "bench_nested")
+RUNS = os.path.join(ROOT, "runs") if ROOT else os.path.join(HERE, "runs", "bench_nested")
+SUBGRAPHS = os.path.join(ROOT, "subgraphs") if ROOT else os.path.join(HERE, "subgraphs", "bench_nested")
 SUBGRAPH_FLAGS = ["--union", "--observed-seeds-only", "--strong-sv-support", "20", "--jump-sv-support", "20",
                   "--rck-junction-reads-per-copy", "6.5", "--no-plot"]
 THETA_USED = 6.5
@@ -166,7 +171,8 @@ def check_seed(run_dir, scenario):
     if "nested" in intent and (not inside or min(inside) < MIN_INSIDE):
         reasons.append("nested species {f} inside the outer one (< {m:.0%})".format(
             f=", ".join("%.2f" % x for x in inside) or "missing", m=MIN_INSIDE))
-    crossing = int(ec["PHASING"].astype(str).isin(["AB", "BA"]).sum())
+    # every phasing a junction is traversed with (PHASINGS), not only its most common one
+    crossing = int(ec["PHASINGS"].map(lambda p: bool(set(p) & {"AB", "BA"})).sum())
     if "cross" in intent and crossing < 1:
         reasons.append("no haplotype-crossing ecDNA junction")
     haps = verify_subgraph.species_haplotype(junc)

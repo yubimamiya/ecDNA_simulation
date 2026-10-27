@@ -60,12 +60,16 @@ SCENARIOS = {
 }
 
 
-# bench_nested: demo7 (two nested species, p_cross 0.2, 0.65 / 0.35) with one or two keys changed.
+# bench_nested: demo7 (two nested species, 0.65 / 0.35) with one or two keys changed.
 # With per_positive_cell abundance and no per-cell sampling, psi[s][k] = scale * share_s * w_k, so
 # the bulk copy ratio between species equals the ecdna_proportions ratio whatever the clone weights.
 HERE = os.path.dirname(os.path.abspath(__file__))
 NESTED_BASE_CONFIG = os.path.join(HERE, "runs", "demo7_nestedcycles_ecdna", "simulation.yaml")
-NESTED_BASE = {"emit_reads": False}
+# hap_labels inherit: one haplotype per source interval, kept by every copy a rearrangement makes, so
+# a junction has one phasing (structures.inherit_haplotypes). p_cross then switches the haplotype only
+# between source intervals (once per species with two intervals). At 0.2 only 2-6 of a scenario's 10-30
+# candidate species crossed; at 0.5, 6-12 (11 of 20 for nest_cross_2to1). The samehap scenarios set it to 0.
+NESTED_BASE = {"emit_reads": False, "l2_structures": {"hap_labels": "inherit", "p_cross": 0.5}}
 SAME_HAPLOTYPE = {"p_cross": 0.0, "nest_same_haplotype": True}
 NESTED_SCENARIOS = {
     # demo7-like, new seeds: the nested species is told apart by haplotype-crossing junctions

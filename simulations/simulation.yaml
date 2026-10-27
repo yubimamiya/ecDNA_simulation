@@ -126,7 +126,11 @@ l2_structures:
   flanking_length: 100000      # bp; padding around raw intervals in the background FASTA
   num_breakpoints: 6           # integer, or auto: U{1..ceil(target_size/mean_segment_size)} - num_intervals
   require_oncogene_overlap: false  # reject amplicons that miss the oncogene target set
-  p_cross: 0.2                 # probability a novel adjacency is haplotype-crossing (Phasing AB or BA)
+  p_cross: 0.2                 # hap_labels inherit: probability the haplotype switches between consecutive
+                               # source intervals; per_step: at every step of the rearranged walk
+  hap_labels: "inherit"        # inherit: one haplotype per source interval, kept by every duplicated,
+                               # inverted or folded copy, so a junction has one phasing; per_step: the
+                               # labels of runs made before this key (copies drawn afresh). Missing = per_step
   sv_probs:
     del: 0.2
     dup: 0.3

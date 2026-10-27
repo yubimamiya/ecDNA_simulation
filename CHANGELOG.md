@@ -101,10 +101,47 @@ This file covers the `yubi_dev` branch relative to `main`.
       Fixed by `--max-extend` (see Fixed); the committed subgraphs predate it.
     - `verify_subgraph.py` also flags one ecDNA junction labelled `mixed` where the truth is
       pure, in `nest_cross_3sp_s402` and in `ctrl_dup_s702`.
+  - **bench_nested with inherited haplotype labels** (`hap_labels: inherit`, `p_cross` 0.5; see
+    Changed), built with `BENCH_NESTED_ROOT=/n/fs/scratch/$USER/bench_nested_v2` on spin (7
+    scenarios in parallel, about 4 minutes in all). It is not committed: the tracked configs,
+    `seeds.tsv` and subgraphs are still those of the first benchmark.
+    - 14 accepted seeds out of 24 tried:
+      - the same as before for `nest_samehap_2to1` (201, 202) and `nest_samehap_3to1` (301, 304),
+        whose labels do not change at `p_cross` 0;
+      - new for the others:
+        - `nest_cross_2to1` 103, 104;
+        - `nest_cross_3sp` 402, 403;
+        - `nest_cross_1to1` 502, 505;
+        - `ctrl_separate` 601, 603;
+        - `ctrl_dup` 702, 703.
+    - Rejections:
+      - 6 seeds with no crossing: 101, 102, 501, 504, 602 and 701;
+      - the 3 nesting or read-count rejections of before: 302, 303 and 401, plus 503 nested 72%.
+    - No truth junction has several phasings and no fold-back crosses haplotypes, in any of the
+      24 runs.
+    - Every subgraph covers all true segments and includes all true junctions.
+      `check_segment_blocks.py` passes, and no junction label and no oriented phase block is
+      wrong.
+    - `verify_subgraph.py` still reports 34 wrong segment calls, in 6 runs of the cross scenarios. They are
+      limits of the check, not of the subgraph:
+      - 33 lie in sequence shared by a nested species on one haplotype and an outer one on the
+        other, scored against the nested species' haplotype alone (`nest_cross_2to1_s104`:
+        BAF 0.66 for `ecdna2` on B inside `ecdna1` on A);
+      - one lies in a phase block left unoriented by tied votes (`nest_cross_3sp_s402`
+        chr7:133, 4 / 4).
+      - The first benchmark showed none because its species were nearly all `mixed`, which the
+        check skips.
+    - The RCK runs of these 14 cases are not done yet. See RCK `results/bench_nested/README.md`.
   - Simulation outputs (`runs/bench_nested/`, about 70 MB per seed) do not fit the 5 GB home
     quota. The first array filled it, and every task was killed while writing. On ionic,
     `runs/bench_nested` is a symlink to `/n/fs/scratch/$USER/bench_nested/sim_runs`. It is
     git-ignored like every run, and scratch is not backed up.
+- `simulations/tests/test_hap_labels.py`: inherited haplotype labels keep one haplotype per
+  segment and one phasing per junction, never cross at a fold-back, switch only between source
+  intervals, and draw what `per_step` labels draw; `per_step` labels break both for some seed.
+- `simulations/tests/test_verify_subgraph.py`: `PHASINGS` and `B_SHARE` from `rck.acnt.tsv` and
+  the clone shares, the fallback to `PHASING`, and a `mixed` label scored correct on AA + BB and
+  AA + BA junctions.
 - `simulations/tests/test_subgraph_construct.py` (stdlib `unittest`, `python -m unittest
   tests/test_subgraph_construct.py` from `simulations/`): `trim_graph` on a synthetic chromosome
   with a 1.6 Mb amplified stretch between two junction ends. The whole stretch is included and the
@@ -375,6 +412,47 @@ This file covers the `yubi_dev` branch relative to `main`.
 
 ### Changed
 
+- **ecDNA haplotype labels** (`src/structures.py`, new `l2_structures.hap_labels`): with
+  `inherit`, the default in `simulation.yaml`, each source interval of a species gets one
+  haplotype, switched between consecutive intervals with probability `p_cross`, and every step
+  takes the haplotype of the original segment it copies (`inherit_haplotypes`).
+  - Why: `per_step` labels (`label_haplotypes`, the only mode before) drew a haplotype for every
+    step of the rearranged walk, so a duplicated or folded copy was labelled independently of
+    its source.
+    - One junction could then carry several phasings (AA on one copy, BB or BA on another), and a
+      fold-back could join the two haplotypes (AB).
+    - In a cell a junction forms once, and a duplication, inversion or fold-back copies it with
+      its SNPs. A fold-back joins a sequence to its own inverted copy, from one haplotype. Both
+      patterns would need one breakpoint to arise twice, independently, on both homologs.
+    - The first bench_nested shows them in 3 of its 22 seeds:
+      - `ctrl_dup_s702` `sim00014`, AA + BB;
+      - `nest_cross_3sp_s402` `sim00008`, AA + BA, and fold-back `sim00009`, AB;
+      - the rejected `s403`, two AB + BB junctions and an AB fold-back.
+    - Over the 70 candidate seeds of the nested scenarios, `per_step` labels give 14 such
+      junctions and 8 crossing fold-backs. `ctrl_dup` alone has 7 of the junctions.
+    - These caused two of the RCK failures:
+      - in s702 and s402, the junction's reads are about 50/50, so it is labelled `mixed`, and
+        RCK allows one labelling per junction, AB or BA;
+      - RCK also, rightly, never lets a fold-back cross haplotypes.
+  - Both modes make the same random draws, so a seed gives the same walks, and only the
+    haplotypes differ. Checked on all 70 candidate seeds (`tests/test_hap_labels.py` checks the
+    draws).
+  - A config without the key reads as `per_step`, so every committed run, including demo3–demo8
+    and the first bench_nested, still reproduces.
+  - Crossings now come from the switches between intervals and from rearrangements that join
+    pieces of different haplotypes. A junction between reference neighbours never crosses.
+  - Documented in `simulations/README.md` (S3).
+- bench_nested scenarios (`make_scenarios.py`): every scenario sets `hap_labels: inherit` and
+  `p_cross` 0.5 (the same-haplotype ones keep 0).
+  - With inherited labels the haplotype switches only between source intervals, about once per
+    species.
+  - Over each scenario's 10 candidate seeds, 2–6 species crossed at 0.2 and 6–12 at 0.5. At 0.2
+    most cross scenarios would run out of seeds.
+  - The committed configs keep their `per_step` labels.
+- `bench_nested.py`:
+  - `BENCH_NESTED_ROOT` puts `configs/`, `runs/` and `subgraphs/` under another folder, so a new
+    benchmark is built without touching the tracked ones;
+  - the crossing check counts every phasing of a junction (`PHASINGS`, below).
 - `simulations/subgraph_construct.py`: `phase_blocks.tsv` lists every phase block touched by a
   segment edge or junction-end flank of the trimmed subgraph, not only the voted ones. Blocks
   without votes have votes 0 / 0 and orientation 0. New columns `n_snps` (SNPs of the block
@@ -454,6 +532,21 @@ This file covers the `yubi_dev` branch relative to `main`.
 
 ### Fixed
 
+- `simulations/verify_subgraph.py`: junctions the truth walk traverses with several phasings.
+  - `load_truth_junctions` adds `PHASINGS`, every phasing with copies in some clone, from
+    `truth/rck/rck.acnt.tsv`, and `B_SHARE`, the expected B share of the junction's phased reads,
+    weighted by the tumor clone shares in `truth/proportions.tsv`. A crossing copy reports either
+    end's haplotype, as the simulator draws them.
+  - Without `rck.acnt.tsv`, `PHASING` is used alone, as before.
+  - The junction read label is scored against the label `B_SHARE` predicts (`read_label`, new
+    `--junction-purity`, default 0.8), not against `PHASING`. `PHASING` keeps only the most
+    common phasing, broken by dictionary order on a tie.
+  - The report lists every junction with several phasings.
+  - On the first bench_nested, the two `mixed` junctions flagged wrong are now correct:
+    `ctrl_dup_s702` `sim00014` (AA + BB, reads 183 / 188) and `nest_cross_3sp_s402` `sim00008`
+    (AA + BA, 135 / 47, against 133 / 44 expected). No other label changes.
+  - `species_haplotype` reads `PHASINGS`.
+  - Tests: `simulations/tests/test_verify_subgraph.py`.
 - `simulations/subgraph_construct.py` dropped amplified segments that lay more than about 1 Mb
   from every junction end, so a whole ecDNA species could be truncated while all its junctions
   were kept (bench_nested `ctrl_separate_s601` and `s602`, the two bench subgraph failures).

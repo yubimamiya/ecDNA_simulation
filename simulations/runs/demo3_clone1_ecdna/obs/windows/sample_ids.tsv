@@ -1,3 +1,0 @@
-SAMPLE	sample_id	dataset_id	sample_type	assay_type	rdr_base_dataset_id
-sim_normal	sim	normal	normal	bulkWGS	normal
-sim_tumor1	sim	tumor1	tumor	bulkWGS	normal

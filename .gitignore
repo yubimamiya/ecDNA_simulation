@@ -48,15 +48,9 @@ notebooks/
 # run outputs from any pipeline or the simulator; regenerate, never track
 runs/
 
-# Allow the complete demo run; simulations/.gitignore keeps other runs ignored.
+# Allow the demo runs; simulations/.gitignore keeps other runs ignored.
 !simulations/
 !simulations/runs/
-!simulations/runs/demo3_clone1_ecdna/
-!simulations/runs/demo3_clone1_ecdna/**
-simulations/runs/demo3_clone1_ecdna/**/.DS_Store
-!simulations/runs/demo4_clone3_ecdna/
-!simulations/runs/demo4_clone3_ecdna/**
-simulations/runs/demo4_clone3_ecdna/**/.DS_Store
 !simulations/runs/demo5_cycle1_ecdna/
 !simulations/runs/demo5_cycle1_ecdna/**
 simulations/runs/demo5_cycle1_ecdna/**/.DS_Store

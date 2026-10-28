@@ -131,7 +131,24 @@ This file covers the `yubi_dev` branch relative to `main`.
         chr7:133, 4 / 4).
       - The first benchmark showed none because its species were nearly all `mixed`, which the
         check skips.
-    - The RCK runs of these 14 cases are not done yet. See RCK `results/bench_nested/README.md`.
+    - RCK results of this new benchmark (ionic, Slurm 32000320; tables and `comparison.md` in
+      `/n/fs/scratch/$USER/bench_nested_v2/rck_results/`, next to the committed RCK
+      `results/bench_nested/` tables of the first benchmark, which are unchanged; see RCK
+      `results/bench_nested/README.md`):
+      - `ctrl_dup_s702`, one of the two cases with a simulator artifact, is fixed: composite
+        0.744 → 0.997.
+      - `nest_cross_3sp_s402`, the other, has clean junction labels. It is still merged at
+        `--step-penalty` ≤ 0.1, and recovered at ≥ 0.2 (0.978).
+      - `ctrl_separate_s601` is fixed by `--max-extend`: 0.759 → 0.982.
+      - **Subgraph-stage scale error:** `rck_inputs.py` fits ploidy ≈ 6 for `nest_cross_3sp_s403`
+        (purity 0.57, depth per copy 6.51; the others are about 13.8, and truth purity is 0.80).
+        The scores are 0.114 against 0.122 for ploidy 2. Segment copy numbers come out about 2×
+        the truth. The first benchmark's `nest_cross_1to1_s501`, `s502` and `nest_cross_3sp_s406`
+        had the same error (ploidy ≈ 4, depth per copy 7.4–7.9). That explains s501's failure
+        and the slow s406 and s502 runs. Rebuilt with `--rck-ploidy 2`, s403's copy numbers match
+        the truth (0.93×), but RCK still fails on it (0.545; see RCK `results/bench_nested/README.md`,
+        Follow-up checks). The ploidy fit needs a better tie-break: the scores were 0.114 against
+        0.122, and s502's correct fit won by 0.002.
   - Simulation outputs (`runs/bench_nested/`, about 70 MB per seed) do not fit the 5 GB home
     quota. The first array filled it, and every task was killed while writing. On ionic,
     `runs/bench_nested` is a symlink to `/n/fs/scratch/$USER/bench_nested/sim_runs`. It is
@@ -409,6 +426,15 @@ This file covers the `yubi_dev` branch relative to `main`.
     haplotype-specific flow, and the decomposition returns the two cycles. The merge seen in
     `rck_out_union_totalonly/` came from having no allele data. A repeat penalty may still be
     needed for nested species on the same haplotype, which demo7 does not test.
+
+### Removed
+
+- `simulations/runs/demo3_clone1_ecdna` and `simulations/runs/demo4_clone3_ecdna`, the first two
+  validation fixtures, and their exceptions in `.gitignore` and `simulations/.gitignore`. Nothing
+  in the pipeline reads them. RCK's tests and `results/bench_nested/` regression cases use RCK's own
+  copies (`tests/ecdna/data/demo3_truth`, `amplicon_0`, `demo4`, `demo4_truth`).
+  `simulations/plot_rck_solution.py` still defaults to `runs/demo3_clone1_ecdna`, and the
+  "Results on `demo3_clone1_ecdna`" section of `subgraph_construct.md` describes the removed run.
 
 ### Changed
 

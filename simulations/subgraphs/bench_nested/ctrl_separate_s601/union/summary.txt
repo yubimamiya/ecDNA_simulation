@@ -1,6 +1,6 @@
-target_chromosomes: chr1, chr5
-Final Trimmed Nodes: 70 / 86
-Final Trimmed Edges: 109 / 129
+target_chromosomes: chr1, chr5, chr8
+Final Trimmed Nodes: 70 / 132
+Final Trimmed Edges: 109 / 192
 ==================================================
 FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
 ==================================================
@@ -30,26 +30,19 @@ Candidate regions:
   chr5:76065001-76264999
   chr1:55035001-56185000
   chr1:210953001-212911999
-
-Extended along amplified runs:
-  chr1:210978001-212886999 (depth > 37.01)
 ==================================================
 Allele annotation:
   phase blocks (votes same/flip -> orientation):
-    chr1:210: 1/0 -> as observed
-    chr1:211: 1/0 -> as observed
-    chr1:212: 2/0 -> as observed
-    chr1:55: 2/0 -> as observed
+    chr1:55: 1/0 -> as observed
     chr1:56: 1/0 -> as observed
-    chr5:39: 0/1 -> FLIPPED
-    chr5:40: 3/0 -> as observed
+    chr5:40: 4/0 -> as observed
     chr5:41: 1/0 -> as observed
-    chr5:42: 0/2 -> FLIPPED
-    chr5:76: 1/0 -> as observed
-  segment haplotype calls (reference edges): B=14, unknown=5, A=4, AB=2
-  junction read labels: B=6, mixed=4, A=1
-  expected from flanking BAF: B=6, crossing=4, A=1
-  consistent: 11 (4 not used to orient blocks), inconsistent: 0
+    chr5:42: 0/3 -> FLIPPED
+  segment haplotype calls (reference edges): B=11, unknown=8, A=5, AB=1
+  junction read labels: mixed=6, B=5
+  expected from flanking BAF: B=5, crossing=4, unknown=1, A=1
+  consistent: 9 (4 not used to orient blocks), inconsistent: 1
+    ! sim00012: reads A/B=55/57 but ends look A/A (BAF 0.06/0.01)
 === Truth Coverage ===
 segments: 16
 >= 80.0% covered: 16 (100.0%)

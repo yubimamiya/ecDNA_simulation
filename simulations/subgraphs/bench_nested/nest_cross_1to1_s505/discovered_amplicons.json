@@ -1,0 +1,58 @@
+[
+  {
+    "amplicon_id": 4,
+    "node_count": 10,
+    "max_support": 222.0,
+    "target_chromosomes": [
+      "chr3"
+    ],
+    "breakpoint_spans": {
+      "chr3": [
+        63940000,
+        122428999
+      ]
+    }
+  },
+  {
+    "amplicon_id": 5,
+    "node_count": 10,
+    "max_support": 106.0,
+    "target_chromosomes": [
+      "chr3"
+    ],
+    "breakpoint_spans": {
+      "chr3": [
+        64367000,
+        122415999
+      ]
+    }
+  },
+  {
+    "amplicon_id": 0,
+    "node_count": 7,
+    "max_support": 9.0,
+    "target_chromosomes": [
+      "chr1"
+    ],
+    "breakpoint_spans": {
+      "chr1": [
+        10000,
+        248945999
+      ]
+    }
+  },
+  {
+    "amplicon_id": 3,
+    "node_count": 5,
+    "max_support": 7.0,
+    "target_chromosomes": [
+      "chr3"
+    ],
+    "breakpoint_spans": {
+      "chr3": [
+        7784999,
+        198284999
+      ]
+    }
+  }
+]

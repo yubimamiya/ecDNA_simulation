@@ -20,7 +20,8 @@ Written next to ``nodes.tsv`` / ``edges.tsv``:
     cell-averaged copy number in 100 kb bins along every chromosome of the subgraph; RCK
     reads the background copy number next to each amplified region from it.
 ``paths.tsv``
-    the long-read paths of ``obs/path.tsv`` whose extremities are all in the subgraph.
+    the long-read paths of ``obs/path.tsv`` whose joins are all between subgraph nodes, with
+    reference continuations that are not subgraph nodes merged away (``clip_path``).
 
 How gamma is found (no truth, no fixed ploidy)
 ----------------------------------------------
@@ -307,8 +308,50 @@ def annotate_edges(edges, obs, cols, gamma, theta, min_snps=MIN_SNPS_ALLELE):
     return edges
 
 
+def _reference_join(x, y):
+    """True if extremity tokens ``x`` then ``y`` (``chr:pos±@±``) are a plain reference
+    continuation: ``chr:p+`` and ``chr:(p+1)-`` in either order."""
+    def parse(t):
+        eid = t.rpartition('@')[0]
+        chrom, _, rest = eid.rpartition(':')
+        try:
+            return chrom, int(rest[:-1]), rest[-1:]
+        except ValueError:
+            return None
+    a, b = parse(x), parse(y)
+    if a is None or b is None or a[0] != b[0]:
+        return False
+    plus, minus = (a, b) if a[2] == '+' else (b, a)
+    return plus[2] == '+' and minus[2] == '-' and minus[1] == plus[1] + 1
+
+
+def clip_path(tokens, eids):
+    """A path's tokens at the subgraph's resolution, or None if it leaves the subgraph.
+
+    Tokens come in (entry, exit) pairs, one per segment traversal; each inner pair (exit,
+    entry) is a join. The simulator cuts paths at its own segment boundaries, which include
+    plain reference continuations that are no breakpoint of the subgraph (e.g. a haplotype
+    switch under per-step labels that is a reference adjacency under inherited labels). Such
+    joins are merged into one traversal. Every remaining join must be between subgraph
+    nodes, and at least one must remain; the outer tokens are read ends and are kept as they
+    are (RCK compares paths at junction resolution and ignores them).
+    """
+    if len(tokens) < 2 or len(tokens) % 2:
+        return None
+    out = [tokens[0]]
+    for i in range(1, len(tokens) - 1, 2):
+        x, y = tokens[i], tokens[i + 1]
+        if x.rpartition('@')[0] in eids and y.rpartition('@')[0] in eids:
+            out += [x, y]
+        elif not _reference_join(x, y):
+            return None
+    out.append(tokens[-1])
+    return out if len(out) >= 4 else None
+
+
 def subgraph_paths(obs_dir, nodes):
-    """obs/path.tsv rows whose every extremity is a node of the subgraph."""
+    """obs/path.tsv rows whose joins are all between nodes of the subgraph, after merging
+    reference continuations that are not subgraph nodes (``clip_path``)."""
     path = os.path.join(obs_dir, 'path.tsv')
     if not os.path.exists(path) or os.path.getsize(path) == 0:
         return None
@@ -316,11 +359,13 @@ def subgraph_paths(obs_dir, nodes):
     if paths.empty or 'PATH' not in paths:
         return paths
     eids = set(nodes['EID'].astype(str)) if 'EID' in nodes else set()
-
-    def inside(p):
-        toks = [t.strip() for t in str(p).split(',') if t.strip()]
-        return bool(toks) and all(t.rpartition('@')[0] in eids for t in toks)
-    return paths[paths['PATH'].map(inside)]
+    clipped = paths['PATH'].map(lambda p: clip_path([t.strip() for t in str(p).split(',') if t.strip()], eids))
+    keep = clipped.notna()
+    paths = paths[keep].copy()
+    paths['PATH'] = clipped[keep].map(','.join)
+    if 'NSTEP' in paths:
+        paths['NSTEP'] = clipped[keep].map(len)
+    return paths
 
 
 def regions_of(edges, max_gap=1_000_000):

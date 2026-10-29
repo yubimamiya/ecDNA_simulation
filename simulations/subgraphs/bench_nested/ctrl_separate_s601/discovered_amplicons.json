@@ -2,7 +2,7 @@
   {
     "amplicon_id": 2,
     "node_count": 10,
-    "max_support": 126.0,
+    "max_support": 121.0,
     "target_chromosomes": [
       "chr5"
     ],
@@ -16,7 +16,7 @@
   {
     "amplicon_id": 0,
     "node_count": 10,
-    "max_support": 122.0,
+    "max_support": 118.0,
     "target_chromosomes": [
       "chr1"
     ],
@@ -24,6 +24,20 @@
       "chr1": [
         55066000,
         212886999
+      ]
+    }
+  },
+  {
+    "amplicon_id": 3,
+    "node_count": 5,
+    "max_support": 6.0,
+    "target_chromosomes": [
+      "chr8"
+    ],
+    "breakpoint_spans": {
+      "chr8": [
+        10000,
+        145127999
       ]
     }
   }

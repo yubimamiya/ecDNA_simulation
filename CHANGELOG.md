@@ -556,6 +556,15 @@ This file covers the `yubi_dev` branch relative to `main`.
   byte-identical to before). `--base`, `--out` and `--seeds` default to the set's own.
 - `simulations/.gitignore`: `logs/` (Slurm logs).
 
+- **bench_nested_v2 replaces the first benchmark** (2026-10-29). `configs/bench_nested/` (with
+  `seeds.tsv`) and `subgraphs/bench_nested/` are now exactly the v2 ones from
+  `/n/fs/scratch/$USER/bench_nested_v2/`. The first benchmark's configs `nest_cross_3sp_s404`–`s406`
+  and subgraphs `ctrl_dup_s701`, `ctrl_separate_s602`, `nest_cross_1to1_s501`,
+  `nest_cross_2to1_s101` and `nest_cross_3sp_s406` are removed (they remain in history). The RCK
+  tables and the v1 / v2 comparison are in RCK `results/bench_nested/`.
+  - `git gc` packed 380 MB of loose objects (mostly the removed demo3/demo4 fixtures) into a
+    212 MB pack; history is unchanged.
+
 ### Fixed
 
 - `simulations/verify_subgraph.py`: junctions the truth walk traverses with several phasings.
@@ -613,5 +622,33 @@ This file covers the `yubi_dev` branch relative to `main`.
   `third_party/` folder (`parents[2]`). It was previously looked up one directory above the
   repository (`parents[3]`). Without the fix, `truth/aa/` was left empty, and
   `verify_subgraph.py` and the RCK evaluation could not read the truth.
+
+- `simulations/rck_inputs.py`: long-read paths are clipped to the subgraph's resolution
+  (`clip_path`). The simulator cuts paths at its own segment boundaries, and `subgraph_paths` dropped
+  a path unless every boundary, read ends included, was a subgraph node. Under inherited haplotype
+  labels the per-step labels' haplotype switches between adjacent bases are plain reference
+  continuations with no node, so `paths.tsv` came out empty for bench_nested_v2 `ctrl_dup_s702`
+  and `s703`, and most paths were dropped in every other case. Joins that are reference
+  continuations without a node now merge into one traversal; every remaining join must be between
+  subgraph nodes, and read ends need not be nodes (RCK compares paths junction by junction). NSTEP
+  follows the clipped path. On v2: 0–10 → 6–23 paths per case, and 0–2 → 0–3 spanning ≥ 2 junctions
+  (the ones RCK uses). Tests: `simulations/tests/test_rck_inputs.py`. The committed subgraphs
+  predate the fix; s702, s703 and s301 are rebuilt in
+  `/n/fs/scratch/$USER/bench_nested_v2/subgraphs_paths/` (graphs byte-identical, only
+  `paths.tsv` changes). RCK runs on the rebuilt s703 and s301 (RCK `results/bench_nested/diag/rck_noise/`)
+  are unchanged at `--path-weight` 0.5 and 2 and `--path-fraction 0.9`: their few multi-junction
+  paths (3 and 5 reads) are already explained by the wrong rank-1 answers. RCK Slurm array 32025976
+  (the step 2 diagnostic) was still running when this was committed: 5 of its 22 tasks, s403 and s505
+  runs on the unchanged subgraphs. See RCK `results/bench_nested/NEXT_STEPS.md`, "Check first".
+- `simulations/verify_subgraph.py`: segment calls are scored against the summed true A/B copies of
+  every species covering the segment (`truth/rck/rck.scnt.tsv`, clone-weighted; the species labels
+  without it), not the nested species' label alone. Truth B shares within 0.05 of the cutoff are
+  `borderline` and not scored, and A and B count as the same call on unoriented phase blocks. New
+  `--hap-baf-cutoff` (0.25). On v2: 34 → 0 wrong segment calls (the committed `verify_report.txt`
+  and `subgraph_checks.tsv` still hold the old counts). `bench_nested.py` records
+  `seg_calls_borderline`.
+- `simulations/plot_rck_solution.py`: the run folder is a required argument (it defaulted to the
+  removed `runs/demo3_clone1_ecdna`), and the `cn=` parser reads nested dicts (it dropped every row).
+  `subgraph_construct.md`: the quick start uses demo5, and "Results on demo3" is marked historical.
 
 [Unreleased]: https://github.com/RunpengLuo/amplicon-allele-analysis/compare/main...yubi_dev

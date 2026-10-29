@@ -1,3 +1,3 @@
-/n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis/simulations/subgraphs/bench_nested/ctrl_dup_s702/union: 10 edges, 15 pieces, 4 edges entirely in oriented blocks, 6 phase blocks (3 unoriented)
+/n/fs/scratch/ym3292/bench_nested_v2/subgraphs/ctrl_dup_s702/union: 8 edges, 13 pieces, 1 edges entirely in oriented blocks, 6 phase blocks (5 unoriented)
 OK
 exit code 0

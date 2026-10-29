@@ -114,7 +114,7 @@ chr7:128	0	0	0	624	no_votes
 chr7:129	0	0	0	624	no_votes
 chr7:130	0	0	0	634	no_votes
 chr7:131	0	0	0	656	no_votes
-chr7:132	0	4	-1	633	voted
-chr7:133	1	5	-1	609	voted
-chr7:134	0	2	-1	651	voted
-chr7:135	0	2	-1	289	voted
+chr7:132	0	5	-1	633	voted
+chr7:133	4	4	0	609	voted
+chr7:134	0	3	-1	651	voted
+chr7:135	0	3	-1	289	voted

@@ -25,7 +25,7 @@ Inter-chromosomal SVs: 0
 Total Genomic Length (Reference Edges): 38.72 Megabases
 
 Candidate regions:
-  chr4:59729001-60339999
+  chr4:59727001-60339999
   chr4:96008001-98495999
 ==================================================
 Allele annotation:

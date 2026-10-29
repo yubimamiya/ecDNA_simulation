@@ -26,7 +26,7 @@ Total Genomic Length (Reference Edges): 24.43 Megabases
 
 Candidate regions:
   chr5:128491001-130582999
-  chr5:151956001-152962999
+  chr5:151956001-152970000
 ==================================================
 Allele annotation:
   phase blocks (votes same/flip -> orientation):

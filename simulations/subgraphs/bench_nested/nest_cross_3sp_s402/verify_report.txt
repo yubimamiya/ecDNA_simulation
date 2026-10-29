@@ -1,22 +1,33 @@
 ========================================================================
 TRUTH
-  ecdna1: 8 segments, 3.00 Mb on chr7; 7 junctions (#NOV 83-182); haplotype mixed
-  ecdna2: 7 segments, 1.12 Mb on chr7; 4 junctions (#NOV 44-57); haplotype mixed
-  ecdna3: 8 segments, 1.50 Mb on chr7; 6 junctions (#NOV 29-42); haplotype mixed
+  ecdna1: 8 segments, 3.00 Mb on chr7; 7 junctions (#NOV 65-187); haplotype A
+  ecdna2: 7 segments, 1.12 Mb on chr7; 4 junctions (#NOV 45-62); haplotype mixed
+  ecdna3: 8 segments, 1.50 Mb on chr7; 5 junctions (#NOV 30-42); haplotype B
   background junctions: 11 (#NOV max 8)
 ========================================================================
 union: main species = ecdna1
   subgraph span 117.93 Mb: ecdna1 3.00 Mb, ecdna2 1.12 Mb, ecdna3 1.50 Mb, not in any ecDNA 114.93 Mb
   ecdna1: segments >= 80% covered 8/8, junctions 7/7
   ecdna2: segments >= 80% covered 7/7, junctions 4/4
-  ecdna3: segments >= 80% covered 8/8, junctions 6/6
+  ecdna3: segments >= 80% covered 8/8, junctions 5/5
   NOTE: also contains parts of ecdna2, ecdna3 (shared chromosomes)
-  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 16, wrong 1, unphased 0
-    ! sim00008 (ecdna1) labelled mixed, truth AA
-  phase blocks: 5/5 oriented correctly, 114 undetermined
+  allele: segment calls correct 12, wrong 12, unknown 9; junction labels correct 16, wrong 0, unphased 0
+    ! chr7:133073001-133143000 (ecdna1) called B, truth A, BAF 0.94, n_snps 43
+    ! chr7:133143001-133150000 (ecdna3) called AB, truth B, BAF 0.64, n_snps 5
+    ! chr7:133150001-133238000 (ecdna3) called AB, truth B, BAF 0.68, n_snps 56
+    ! chr7:133238001-133276999 (ecdna3) called AB, truth B, BAF 0.48, n_snps 29
+    ! chr7:133277000-133547000 (ecdna3) called AB, truth B, BAF 0.68, n_snps 158
+    ! chr7:134042001-134120000 (ecdna3) called A, truth B, BAF 0.18, n_snps 53
+    ! chr7:134120001-134127999 (ecdna3) called A, truth B, BAF 0.18, n_snps 5
+    ! chr7:134128000-134170000 (ecdna3) called A, truth B, BAF 0.24, n_snps 30
+    ! chr7:134174000-134182999 (ecdna3) called AB, truth B, BAF 0.29, n_snps 7
+    ! chr7:134183001-134463999 (ecdna3) called AB, truth B, BAF 0.32, n_snps 185
+    ! chr7:135047001-135220000 (ecdna3) called AB, truth B, BAF 0.31, n_snps 95
+    ! chr7:135220001-135224999 (ecdna3) called AB, truth B, BAF 0.34, n_snps 4
+  phase blocks: 4/4 oriented correctly, 115 undetermined
 ========================================================================
 VERDICT (best folder per species)
   ecdna1: OK   best folder union: segments 8/8, junctions 7/7
   ecdna2: OK   best folder union: segments 7/7, junctions 4/4
-  ecdna3: OK   best folder union: segments 8/8, junctions 6/6
+  ecdna3: OK   best folder union: segments 8/8, junctions 5/5
   overall: CHECK ABOVE

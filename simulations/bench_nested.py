@@ -282,7 +282,8 @@ def subgraph_check(run_dir, out_dir):
     sp_hap = verify_subgraph.species_haplotype(junc)
     blocks_truth = verify_subgraph.truth_block_orientation(run_dir, 1_000_000)
     R, scored = verify_subgraph.score_folder("union", folder, segs, junc, sp_hap, blocks_truth,
-                                             Namespace(coverage_threshold=COVERAGE))
+                                             Namespace(coverage_threshold=COVERAGE),
+                                             verify_subgraph.truth_segment_haplotypes(run_dir))
     jt = R["junctions"]
     ec = jt[jt["IS_ECDNA"]]
     out = {"run": os.path.basename(run_dir.rstrip("/")),
@@ -295,6 +296,7 @@ def subgraph_check(run_dir, out_dir):
     out["subgraph_fail"] = bool(out["junctions_included"] < out["junctions_total"] or out["segment_coverage_min"] < COVERAGE)
     a = R["allele"]
     out.update({"seg_calls_ok": a["seg_ok"], "seg_calls_wrong": len(a["seg_wrong"]), "seg_calls_unknown": a["seg_unknown"],
+                "seg_calls_borderline": a["seg_borderline"],
                 "junction_labels_ok": a["j_ok"], "junction_labels_wrong": len(a["j_wrong"]), "junction_labels_unphased": a["j_other"]})
     b = R["blocks"]
     if b is not None:

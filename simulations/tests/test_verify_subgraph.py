@@ -4,6 +4,9 @@ A junction the walk traverses with several phasings (runs simulated with hap_lab
 one PHASING in truth/adjacency_clone.tsv, the most common, and all of them, per clone, in
 truth/rck/rck.acnt.tsv. The read label is scored against the B share of all of them.
 
+Segment calls are scored against the summed A/B copies of every species covering a segment
+(truth/rck/rck.scnt.tsv), so a segment two species share on different haplotypes is AB.
+
 Run from simulations/: python -m unittest tests/test_verify_subgraph.py
 """
 import os
@@ -99,6 +102,79 @@ class TruthPhasings(unittest.TestCase):
                                Namespace(coverage_threshold=80.0, junction_purity=0.8))
         self.assertEqual(R['allele']['j_ok'], 3)
         self.assertEqual(R['allele']['j_wrong'], [])
+
+
+
+def scnt_row(chrom, start, end, **cn):
+    """rck.scnt.tsv row (1-based start); cn maps clone -> {'A': copies, 'B': copies}."""
+    return {'chr': chrom, 'start': start + 1, 'end': end, 'extra': f"cn={cn}"}
+
+
+class SegmentCalls(unittest.TestCase):
+    """ecdna1 (haplotype A, 20 copies) covers chr1:0-300; ecdna2, nested in it, covers chr1:100-200
+    with 20 B copies. Normal cells and the chromosomes add one A and one B everywhere."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.run = write_run(self.tmp.name)
+        norm = {'A': 1, 'B': 1}
+        pd.DataFrame([
+            scnt_row('chr1', 0, 100, normal=norm, clone1={'A': 21, 'B': 1}, clone2={'A': 21, 'B': 1}),
+            scnt_row('chr1', 100, 200, normal=norm, clone1={'A': 21, 'B': 21}, clone2={'A': 21, 'B': 21}),
+            scnt_row('chr1', 200, 300, normal=norm, clone1={'A': 21, 'B': 1}, clone2={'A': 21, 'B': 1}),
+        ]).to_csv(os.path.join(self.run, 'truth', 'rck', 'rck.scnt.tsv'), sep='\t', index=False)
+        self.segs = pd.DataFrame({'species': ['ecdna1', 'ecdna2'], 'chrom': 'chr1', 'start': [0, 100], 'end': [300, 200]})
+        self.junc = pd.DataFrame({'AID': ['x'], 'IS_ECDNA': [True], 'SPECIES': ['ecdna1'], 'PHASINGS': [('AA',)],
+                                  'B_SHARE': [0.0]})
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def score(self, calls, status='oriented', seg_truth=True):
+        sub = os.path.join(self.tmp.name, 'union')
+        os.makedirs(sub, exist_ok=True)
+        pd.DataFrame([{'NODE_1': f'n{a}', 'NODE_2': f'n{b}', 'EDGE_TYPE': 'reference', 'WEIGHT': 20, 'CHROM_1': 'chr1',
+                       'POS_1': a, 'CHROM_2': 'chr1', 'POS_2': b, 'seg_hap': call, 'BAF': 0.5, 'n_snps': 10,
+                       'phase_status': status} for (a, b), call in calls.items()]).to_csv(
+            os.path.join(sub, 'edges.tsv'), sep='\t', index=False)
+        sp_hap = {'ecdna1': 'A', 'ecdna2': 'B'}
+        truth = vs.truth_segment_haplotypes(self.run) if seg_truth else None
+        R, _ = vs.score_folder('union', sub, self.segs, self.junc, sp_hap, None,
+                               Namespace(coverage_threshold=80.0), truth)
+        return R['allele']
+
+    def test_bulk_copies_from_scnt(self):
+        t = vs.truth_segment_haplotypes(self.run)
+        self.assertEqual(list(t['start']), [0, 100, 200])
+        # 0.2 normal + 0.5 clone1 + 0.3 clone2
+        self.assertAlmostEqual(t['cn_A'].iloc[1], 0.2 + 0.8 * 21)
+        self.assertAlmostEqual(t['cn_B'].iloc[0], 1.0)
+
+    def test_expected_call_and_borderline(self):
+        self.assertEqual(vs.expected_seg_hap(0.05, 0.25), 'A')
+        self.assertEqual(vs.expected_seg_hap(0.5, 0.25), 'AB')
+        self.assertEqual(vs.expected_seg_hap(0.9, 0.25), 'B')
+        self.assertEqual(vs.expected_seg_hap(0.27, 0.25), 'borderline')
+        self.assertEqual(vs.expected_seg_hap(np.nan, 0.25), '?')
+
+    def test_shared_segment_is_scored_against_both_species(self):
+        """The nested segment carries A (ecdna1) and B (ecdna2) copies: AB is right, B is wrong."""
+        a = self.score({(0, 100): 'A', (100, 200): 'AB', (200, 300): 'A'})
+        self.assertEqual((a['seg_ok'], a['seg_wrong']), (3, []))
+        a = self.score({(100, 200): 'B'})
+        self.assertEqual(a['seg_ok'], 0)
+        self.assertIn('ecdna1+ecdna2', a['seg_wrong'][0])
+
+    def test_without_scnt_the_species_labels_are_summed(self):
+        a = self.score({(0, 100): 'A', (100, 200): 'AB'}, seg_truth=False)
+        self.assertEqual((a['seg_ok'], a['seg_wrong']), (2, []))
+
+    def test_unoriented_block_frame_is_free(self):
+        """On an unoriented block (phase_status observed) a pure call is right whichever letter."""
+        a = self.score({(0, 100): 'B'}, status='observed')
+        self.assertEqual(a['seg_ok'], 1)
+        a = self.score({(0, 100): 'AB'}, status='observed')
+        self.assertEqual(len(a['seg_wrong']), 1)
 
 
 if __name__ == '__main__':

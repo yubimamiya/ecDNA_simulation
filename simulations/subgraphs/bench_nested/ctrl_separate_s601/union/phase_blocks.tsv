@@ -1,13 +1,13 @@
 phase_block	votes_same	votes_flip	orientation	n_snps	status
-chr1:55	2	0	1	610	voted
+chr1:55	1	0	1	610	voted
 chr1:56	1	0	1	103	voted
-chr1:210	1	0	1	48	voted
-chr1:211	1	0	1	613	voted
-chr1:212	2	0	1	549	voted
-chr5:39	0	1	-1	62	voted
-chr5:40	3	0	1	666	voted
+chr1:210	0	0	0	48	no_votes
+chr1:211	0	0	0	613	no_votes
+chr1:212	0	0	0	549	no_votes
+chr5:39	0	0	0	62	no_votes
+chr5:40	4	0	1	666	voted
 chr5:41	1	0	1	622	voted
-chr5:42	0	2	-1	621	voted
+chr5:42	0	3	-1	621	voted
 chr5:43	0	0	0	628	no_votes
 chr5:44	0	0	0	650	no_votes
 chr5:45	0	0	0	617	no_votes
@@ -41,4 +41,4 @@ chr5:72	0	0	0	617	no_votes
 chr5:73	0	0	0	614	no_votes
 chr5:74	0	0	0	644	no_votes
 chr5:75	0	0	0	643	no_votes
-chr5:76	1	0	1	151	voted
+chr5:76	0	0	0	151	no_votes

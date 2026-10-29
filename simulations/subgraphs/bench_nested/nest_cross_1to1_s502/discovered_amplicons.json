@@ -2,7 +2,7 @@
   {
     "amplicon_id": 0,
     "node_count": 19,
-    "max_support": 108.0,
+    "max_support": 111.0,
     "target_chromosomes": [
       "chr1"
     ],

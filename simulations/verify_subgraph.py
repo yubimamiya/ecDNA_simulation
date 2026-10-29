@@ -12,7 +12,10 @@ Truth used
     truth/rck/rck.acnt.tsv         copies of every junction per phasing and clone: a junction the walk
                                    traverses with several phasings (PHASING keeps only the most
                                    common) is scored against all of them
-    truth/proportions.tsv          clone shares of the tumor sample the junction reads come from
+    truth/rck/rck.scnt.tsv         A and B copies of every reference segment per clone: the summed
+                                   haplotype composition of every ecDNA species (and chromosome)
+                                   covering it, which segment calls are scored against
+    truth/proportions.tsv          clone shares of the tumor sample the junction and SNP reads come from
     truth/phasing.tsv              true phase orientation XI per SNP (+1 = observed matches truth)
     obs/adjacency.tsv              junction coordinates and #NOV (for reporting)
 
@@ -20,7 +23,12 @@ Checked, for every output folder (<out-dir>/amplicon_k, union, custom):
     1. Segment recall      truth segments covered by reference/extremity edges (>= --coverage-threshold %)
     2. Junction recall     truth ecDNA junctions present as variant edges (matched by AID)
     3. Precision           bp and junctions in the subgraph that belong to another species or to no ecDNA
-    4. Allele calls        seg_hap on reference edges vs truth haplotype; junction_hap on variant edges
+    4. Allele calls        seg_hap on reference edges in an ecDNA vs the call the truth A/B copies
+                           predict (B share of the bulk copies, --hap-baf-cutoff as in
+                           subgraph_construct.py; shares within HAP_MARGIN of the cutoff are
+                           borderline, not scored; on an unoriented phase block, phase_status
+                           "observed", the A/B frame is arbitrary and A and B count as the same
+                           call); junction_hap on variant edges
                            vs the label the truth phasings predict for the reads (B share of the
                            junction's copies, --junction-purity)
     5. Phase blocks        phase_blocks.tsv orientation vs the majority XI of truth/phasing.tsv
@@ -113,6 +121,56 @@ def truth_phasing_copies(run_dir):
     return out
 
 
+def truth_segment_haplotypes(run_dir):
+    """Bulk A and B copies of the tumor sample per reference segment, from truth/rck/rck.scnt.tsv
+    (each clone's copies weighted by its share, normal cells included, as the SNP reads are).
+    Columns chrom, start (0-based), end, cn_A, cn_B; None when the file is missing (older runs)."""
+    f = os.path.join(run_dir, 'truth', 'rck', 'rck.scnt.tsv')
+    if not os.path.exists(f):
+        return None
+    u = tumor_clone_shares(run_dir)
+    rows = []
+    for r in pd.read_csv(f, sep='\t').itertuples(index=False):
+        m = re.search(r'cn=(\{.*\})', str(r.extra))
+        if not m:
+            continue
+        cn = ast.literal_eval(m.group(1))
+        rows.append({'chrom': r.chr, 'start': int(r.start) - 1, 'end': int(r.end),
+                     'cn_A': sum(u.get(c, 0.0) * float(h.get('A', 0)) for c, h in cn.items()),
+                     'cn_B': sum(u.get(c, 0.0) * float(h.get('B', 0)) for c, h in cn.items())})
+    df = pd.DataFrame(rows, columns=['chrom', 'start', 'end', 'cn_A', 'cn_B'])
+    df['chrom'] = std_chr(df['chrom']).values
+    return df
+
+
+HAP_MARGIN = 0.05  # truth B shares this close to --hap-baf-cutoff (either side) are borderline
+
+
+def expected_seg_hap(share, cutoff):
+    """seg_hap that subgraph_construct.py's hap_call gives for a B share of the copies: 'A', 'B',
+    'AB', or 'borderline' when the share is within HAP_MARGIN of a cutoff; '?' without a share."""
+    if not np.isfinite(share):
+        return '?'
+    if min(abs(share - cutoff), abs(share - (1 - cutoff))) < HAP_MARGIN:
+        return 'borderline'
+    return 'A' if share <= cutoff else 'B' if share >= 1 - cutoff else 'AB'
+
+
+def truth_seg_hap(seg_truth, owners, sp_hap, chrom, a, b, cutoff):
+    """Expected seg_hap of a reference edge chrom:a-b inside the ecDNA species ``owners``: from the
+    length-weighted truth A/B copies (seg_truth), or without them from the species' labels summed
+    over every owner (one label if all agree, 'AB' if they differ, '?' if any is mixed)."""
+    if seg_truth is not None:
+        t = seg_truth[(seg_truth['chrom'] == chrom) & (seg_truth['start'] < b) & (seg_truth['end'] > a)]
+        w = np.minimum(t['end'], b) - np.maximum(t['start'], a)
+        ca, cb = float((w * t['cn_A']).sum()), float((w * t['cn_B']).sum())
+        return expected_seg_hap(cb / (ca + cb) if ca + cb > 0 else np.nan, cutoff)
+    labels = {sp_hap.get(o) for o in owners}
+    if not labels <= {'A', 'B'}:
+        return '?'
+    return labels.pop() if len(labels) == 1 else 'AB'
+
+
 def b_share(copies):
     """Expected share of B among a junction's phased reads: a same-haplotype copy reports its
     haplotype, a crossing copy either end's with equal probability (as the simulator draws them)."""
@@ -190,7 +248,7 @@ def overlap(intervals, s, e):
 # scoring one output folder
 # ---------------------------------------------------------------------------
 
-def score_folder(name, folder, segs, junc, sp_hap, blocks_truth, args):
+def score_folder(name, folder, segs, junc, sp_hap, blocks_truth, args, seg_truth=None):
     e = pd.read_csv(os.path.join(folder, 'edges.tsv'), sep='\t', low_memory=False)
     R = {'folder': name}
     span = e[e['EDGE_TYPE'].isin(['reference', 'extremity']) & (e['CHROM_1'] == e['CHROM_2'])]
@@ -235,28 +293,34 @@ def score_folder(name, folder, segs, junc, sp_hap, blocks_truth, args):
     R['background_junctions'] = jt[(~jt['IS_ECDNA']) & jt['in_subgraph']]
 
     # 4. allele calls
-    allele = {'seg_ok': 0, 'seg_wrong': [], 'seg_unknown': 0, 'j_ok': 0, 'j_wrong': [], 'j_other': 0}
+    allele = {'seg_ok': 0, 'seg_wrong': [], 'seg_unknown': 0, 'seg_borderline': 0, 'j_ok': 0, 'j_wrong': [],
+              'j_other': 0}
+    cutoff = getattr(args, 'hap_baf_cutoff', 0.25)
     if 'seg_hap' in e.columns:
         ref = e[(e['EDGE_TYPE'] == 'reference') & (e['seg_hap'].astype(str) != 'no_span')]
         for r in ref.itertuples(index=False):
             a, b = int(min(r.POS_1, r.POS_2)), int(max(r.POS_1, r.POS_2))
             if b - a <= 1:
                 continue
-            # species this edge belongs to (>= 50% inside its truth segments)
-            owner = None
-            for sp, d in truth_iv.items():
-                if overlap(d.get(r.CHROM_1, []), a, b) >= 0.5 * (b - a):
-                    owner = sp
-            if owner is None or sp_hap.get(owner) not in ('A', 'B'):
+            # every species covering this edge (>= 50% inside its truth segments)
+            owners = [sp for sp, d in truth_iv.items() if overlap(d.get(r.CHROM_1, []), a, b) >= 0.5 * (b - a)]
+            if not owners:
+                continue
+            want = truth_seg_hap(seg_truth, owners, sp_hap, r.CHROM_1, a, b, cutoff)
+            if want == '?':
                 continue
             call = str(r.seg_hap)
+            if str(getattr(r, 'phase_status', '')) == 'observed' and call in ('A', 'B') and want in ('A', 'B'):
+                call = want  # unoriented block: the frame, not the call, decides A or B
             if call in ('unknown', 'nan', ''):
                 allele['seg_unknown'] += 1
-            elif call == sp_hap[owner]:
+            elif want == 'borderline':
+                allele['seg_borderline'] += 1
+            elif call == want:
                 allele['seg_ok'] += 1
             else:
-                allele['seg_wrong'].append(f"{r.CHROM_1}:{a}-{b} ({owner}) called {call}, "
-                                           f"truth {sp_hap[owner]}, BAF {r.BAF:.2f}, n_snps {r.n_snps:.0f}")
+                allele['seg_wrong'].append(f"{r.CHROM_1}:{a}-{b} ({'+'.join(owners)}) called {call}, "
+                                           f"truth {want}, BAF {r.BAF:.2f}, n_snps {r.n_snps:.0f}")
         if have_aid and 'junction_hap' in var.columns:
             lab = dict(zip(var['AID'].astype(str), var['junction_hap'].astype(str)))
             for r in jt[jt['IS_ECDNA'] & jt['in_subgraph']].itertuples(index=False):
@@ -342,7 +406,7 @@ def report(results, segs_scored, segs, junc, sp_hap, args):
         if R['has_alleles']:
             a = R['allele']
             L.append(f"  allele: segment calls correct {a['seg_ok']}, wrong {len(a['seg_wrong'])}, "
-                     f"unknown {a['seg_unknown']}; junction labels correct {a['j_ok']}, "
+                     f"unknown {a['seg_unknown']}, borderline {a['seg_borderline']}; junction labels correct {a['j_ok']}, "
                      f"wrong {len(a['j_wrong'])}, unphased {a['j_other']}")
             for w in a['seg_wrong'] + a['j_wrong']:
                 L.append(f"    ! {w}")
@@ -386,6 +450,8 @@ def main():
                     help="Must match the value given to subgraph_construct.py (default 0.8)")
     ap.add_argument('--phase-block-size', type=int, default=1000000,
                     help="Must match the value given to subgraph_construct.py (default 1000000)")
+    ap.add_argument('--hap-baf-cutoff', type=float, default=0.25,
+                    help="Must match the value given to subgraph_construct.py (default 0.25)")
     ap.add_argument('--min-cn', type=float, default=0.0,
                     help="Ignore truth AA segments with PredictedCopyCount <= this (default 0: "
                          "drops segments deleted from the ecDNA)")
@@ -395,6 +461,7 @@ def main():
     junc = load_truth_junctions(args.run_dir)
     sp_hap = species_haplotype(junc)
     blocks_truth = truth_block_orientation(args.run_dir, args.phase_block_size)
+    seg_truth = truth_segment_haplotypes(args.run_dir)
 
     folders = sorted(d for d in glob.glob(os.path.join(args.out_dir, '*'))
                      if os.path.exists(os.path.join(d, 'edges.tsv')))
@@ -410,7 +477,7 @@ def main():
 
     results, scored = [], []
     for f in folders:
-        R, s = score_folder(os.path.basename(f), f, segs, junc, sp_hap, blocks_truth, args)
+        R, s = score_folder(os.path.basename(f), f, segs, junc, sp_hap, blocks_truth, args, seg_truth)
         results.append(R)
         scored.append(s)
     scored = pd.concat(scored, ignore_index=True)

@@ -1,18 +1,24 @@
 ========================================================================
 TRUTH
-  ecdna1: 8 segments, 3.00 Mb on chr1; 7 junctions (#NOV 81-108); haplotype mixed
-  ecdna2: 8 segments, 1.50 Mb on chr1; 5 junctions (#NOV 62-72); haplotype mixed
-  background junctions: 14 (#NOV max 8)
+  ecdna1: 8 segments, 3.00 Mb on chr1; 7 junctions (#NOV 83-102); haplotype mixed
+  ecdna2: 8 segments, 1.50 Mb on chr1; 5 junctions (#NOV 67-94); haplotype A
+  background junctions: 14 (#NOV max 4)
 ========================================================================
 union: main species = ecdna1
   subgraph span 3.01 Mb: ecdna1 3.00 Mb, ecdna2 1.50 Mb, not in any ecDNA 0.01 Mb
   ecdna1: segments >= 80% covered 8/8, junctions 7/7
   ecdna2: segments >= 80% covered 8/8, junctions 5/5
   NOTE: also contains parts of ecdna2 (shared chromosomes)
-  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 12, wrong 0, unphased 0
-  phase blocks: 4/4 oriented correctly, 0 undetermined
+  allele: segment calls correct 4, wrong 6, unknown 1; junction labels correct 12, wrong 0, unphased 0
+    ! chr1:90495001-90601999 (ecdna2) called AB, truth A, BAF 0.54, n_snps 65
+    ! chr1:90602001-90631999 (ecdna2) called AB, truth A, BAF 0.54, n_snps 20
+    ! chr1:91020001-91070000 (ecdna2) called AB, truth A, BAF 0.46, n_snps 33
+    ! chr1:91070001-91493999 (ecdna2) called AB, truth A, BAF 0.45, n_snps 274
+    ! chr1:91494001-91640000 (ecdna2) called AB, truth A, BAF 0.45, n_snps 84
+    ! chr1:91640001-91646999 (ecdna2) called AB, truth A, BAF 0.45, n_snps 4
+  phase blocks: 2/2 oriented correctly, 2 undetermined
 ========================================================================
 VERDICT (best folder per species)
   ecdna1: OK   best folder union: segments 8/8, junctions 7/7
   ecdna2: OK   best folder union: segments 8/8, junctions 5/5
-  overall: PASS
+  overall: CHECK ABOVE

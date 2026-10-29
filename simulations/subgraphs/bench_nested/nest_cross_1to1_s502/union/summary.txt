@@ -25,20 +25,21 @@ Inter-chromosomal SVs: 0
 Total Genomic Length (Reference Edges): 3.01 Megabases
 
 Candidate regions:
-  chr1:1562001-1972999
-  chr1:89242001-89292001
-  chr1:90410999-91929999
+  chr1:1562001-1975000
+  chr1:89242001-91935000
+
+Extended along amplified runs:
+  chr1:89267001-91910000 (depth > 38.51)
 ==================================================
 Allele annotation:
   phase blocks (votes same/flip -> orientation):
-    chr1:1: 0/5 -> FLIPPED
+    chr1:1: 0/4 -> FLIPPED
     chr1:89: 1/0 -> as observed
-    chr1:90: 6/0 -> as observed
-    chr1:91: 0/2 -> FLIPPED
-  segment haplotype calls (reference edges): A=10, AB=6, unknown=5
-  junction read labels: A=8, mixed=4
-  expected from flanking BAF: A=6, ambiguous=5, unknown=1
-  consistent: 6 (0 not used to orient blocks), inconsistent: 0
+  segment haplotype calls (reference edges): unknown=7, AB=7, A=6, B=1
+  junction read labels: mixed=6, A=5, B=1
+  expected from flanking BAF: ambiguous=7, crossing=2, unknown=2, A=1
+  consistent: 2 (2 not used to orient blocks), inconsistent: 1
+    ! sim00001: reads A/B=57/45 but ends look A/A (BAF 0.07/0.07)
 === Truth Coverage ===
 segments: 16
 >= 80.0% covered: 16 (100.0%)

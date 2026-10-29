@@ -14,19 +14,19 @@
   "method": "segment lattice fit, ploidy class chosen jointly over 1 tumor sample(s)",
   "alternatives": {
     "2": {
-      "score": 0.07284801713758103,
+      "score": 0.07288597707580531,
       "depth_per_copy": 13.710231366948268,
       "purity": 0.7700000000000005,
       "tumor_ploidy": 1.9495060373216246
     },
     "4": {
-      "score": 0.11174503917753564,
+      "score": 0.11180685952491894,
       "depth_per_copy": 8.420790253156497,
       "purity": 0.6300000000000003,
       "tumor_ploidy": 3.903036955726308
     },
     "6": {
-      "score": 0.1500559602852163,
+      "score": 0.1501420512460919,
       "depth_per_copy": 6.646372818569318,
       "purity": 0.5300000000000002,
       "tumor_ploidy": 5.861690450054884
@@ -45,7 +45,7 @@
       "purity": 0.7700000000000005,
       "tumor_ploidy": 1.9495060373216246,
       "ploidy_class": 2,
-      "score": 0.07284801713758103
+      "score": 0.07288597707580531
     }
   },
   "region_flank_cn": [
@@ -58,5 +58,5 @@
     "cn_profile": "cn_profile.tsv",
     "paths": "paths.tsv"
   },
-  "n_paths": 10
+  "n_paths": 4
 }

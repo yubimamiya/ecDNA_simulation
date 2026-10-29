@@ -1,15 +1,20 @@
+"""Plot an RCK solution (rck.scnt.tsv and rck.acnt.tsv) for one clone and chromosome: the total
+copy-number profile and the adjacencies as arcs.
+
+    python plot_rck_solution.py RUN_DIR [--clone clone1] [--chrom chr8] [--out PNG]
+
+RUN_DIR is the run folder; the solution is read from RUN_DIR/rck_out/output/ unless --scnt and
+--acnt are given. The plot goes to RUN_DIR/<clone>_<chrom>_reconstruction.png by default.
+"""
+import argparse
+import os
+import sys
+
 import pandas as pd
 import ast
 import re
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
-
-# --- CONFIGURATION ---
-CLONE_ID = "clone1"
-RUN_DIR = "runs/demo3_clone1_ecdna"
-SCNT_PATH = f"{RUN_DIR}/rck_out/output/rck.scnt.tsv"
-ACNT_PATH = f"{RUN_DIR}/rck_out/output/rck.acnt.tsv"
-TARGET_CHR = "chr8"  # COLO320-DM typically has its MYC amplicon on chr8
 
 def parse_rck_scnt(filepath, clone_id):
     records = []
@@ -26,7 +31,7 @@ def parse_rck_scnt(filepath, clone_id):
                 continue
                 
             extra_str = parts[3]
-            match = re.search(r"cn=({.*?})", extra_str)
+            match = re.search(r"cn=(\{.*\})", extra_str)
             if match:
                 try:
                     cn_dict = ast.literal_eval(match.group(1))
@@ -54,7 +59,7 @@ def parse_rck_acnt(filepath, clone_id, min_cn=1):
                 continue
                 
             extra_str = parts[7]
-            match = re.search(r"cn=({.*?})", extra_str)
+            match = re.search(r"cn=(\{.*\})", extra_str)
             if match:
                 try:
                     cn_dict = ast.literal_eval(match.group(1))
@@ -67,59 +72,80 @@ def parse_rck_acnt(filepath, clone_id, min_cn=1):
                     pass
     return pd.DataFrame(records, columns=['aid', 'chr1', 'pos1', 'strand1', 'chr2', 'pos2', 'strand2', 'cn'])
 
-# --- DATA PROCESSING ---
-print(f"Parsing RCK solution for {CLONE_ID}...")
-scnt_df = parse_rck_scnt(SCNT_PATH, CLONE_ID)
-acnt_df = parse_rck_acnt(ACNT_PATH, CLONE_ID)
 
-# Filter for our target chromosome
-scnt_chr = scnt_df[scnt_df['chr'] == TARGET_CHR].sort_values('start')
-acnt_chr = acnt_df[(acnt_df['chr1'] == TARGET_CHR) & (acnt_df['chr2'] == TARGET_CHR)]
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("run_dir", help="run folder with the RCK solution under rck_out/output/")
+    ap.add_argument("--clone", default="clone1", help="clone to plot (default clone1)")
+    ap.add_argument("--chrom", default="chr8", help="chromosome to plot (default chr8)")
+    ap.add_argument("--scnt", help="segment copy numbers (default RUN_DIR/rck_out/output/rck.scnt.tsv)")
+    ap.add_argument("--acnt", help="adjacency copy numbers (default RUN_DIR/rck_out/output/rck.acnt.tsv)")
+    ap.add_argument("--out", help="output image (default RUN_DIR/<clone>_<chrom>_reconstruction.png)")
+    args = ap.parse_args()
+    CLONE_ID, TARGET_CHR = args.clone, args.chrom
+    SCNT_PATH = args.scnt or os.path.join(args.run_dir, "rck_out", "output", "rck.scnt.tsv")
+    ACNT_PATH = args.acnt or os.path.join(args.run_dir, "rck_out", "output", "rck.acnt.tsv")
+    for path in (SCNT_PATH, ACNT_PATH):
+        if not os.path.exists(path):
+            sys.exit(f"{path} not found")
 
-if scnt_chr.empty:
-    print(f"No segments found for {TARGET_CHR}. Check your chromosome naming.")
-    exit()
+    # --- DATA PROCESSING ---
+    print(f"Parsing RCK solution for {CLONE_ID}...")
+    scnt_df = parse_rck_scnt(SCNT_PATH, CLONE_ID)
+    acnt_df = parse_rck_acnt(ACNT_PATH, CLONE_ID)
 
-# --- PLOTTING ---
-fig, ax = plt.subplots(figsize=(12, 6))
+    # Filter for our target chromosome
+    scnt_chr = scnt_df[scnt_df['chr'] == TARGET_CHR].sort_values('start')
+    acnt_chr = acnt_df[(acnt_df['chr1'] == TARGET_CHR) & (acnt_df['chr2'] == TARGET_CHR)]
 
-# 1. Plot the Copy Number Profile (Step Plot)
-for _, row in scnt_chr.iterrows():
-    ax.hlines(y=row['total_cn'], xmin=row['start'], xmax=row['end'], 
-              color='black', linewidth=2, label='Total CN' if _ == 0 else "")
-    ax.vlines(x=row['end'], ymin=0, ymax=row['total_cn'], color='grey', linestyle='--', alpha=0.5)
+    if scnt_chr.empty:
+        print(f"No segments found for {TARGET_CHR}. Check your chromosome naming.")
+        sys.exit(1)
 
-# 2. Trace the high-copy SV adjacencies (Arcs)
-max_cn = scnt_chr['total_cn'].max() if not scnt_chr.empty else 10
+    # --- PLOTTING ---
+    fig, ax = plt.subplots(figsize=(12, 6))
 
-for _, row in acnt_chr.iterrows():
-    p1, p2 = row['pos1'], row['pos2']
-    cn = row['cn']
-    
-    # Calculate arc height dynamically
-    distance = abs(p2 - p1)
-    arc_height = max_cn + (distance / scnt_chr['end'].max()) * max_cn * 0.5
-    
-    style = "Simple,tail_width=1.5,head_width=6,head_length=8"
-    kw = dict(arrowstyle=style, color="red", alpha=0.6)
-    
-    rad = 0.3 if row['strand1'] != row['strand2'] else -0.3
-    
-    arc = patches.FancyArrowPatch((p1, row['cn']), (p2, row['cn']), 
-                                  connectionstyle=f"arc3,rad={rad}", **kw)
-    ax.add_patch(arc)
-    
-    mid_x = (p1 + p2) / 2
-    ax.text(mid_x, row['cn'] + (arc_height * 0.1), f"CN: {cn}", 
-            color='red', ha='center', fontsize=9, fontweight='bold')
+    # 1. Plot the Copy Number Profile (Step Plot)
+    for _, row in scnt_chr.iterrows():
+        ax.hlines(y=row['total_cn'], xmin=row['start'], xmax=row['end'], 
+                  color='black', linewidth=2, label='Total CN' if _ == 0 else "")
+        ax.vlines(x=row['end'], ymin=0, ymax=row['total_cn'], color='grey', linestyle='--', alpha=0.5)
 
-# Formatting
-ax.set_title(f"RCK Inferred Karyotype for {CLONE_ID} ({TARGET_CHR})", fontsize=14)
-ax.set_xlabel(f"Genomic Position on {TARGET_CHR} (bp)", fontsize=12)
-ax.set_ylabel("Inferred Copy Number", fontsize=12)
-ax.set_ylim(0, max_cn * 1.5)
+    # 2. Trace the high-copy SV adjacencies (Arcs)
+    max_cn = scnt_chr['total_cn'].max() if not scnt_chr.empty else 10
 
-plt.tight_layout()
-output_img = f"{RUN_DIR}/{CLONE_ID}_{TARGET_CHR}_reconstruction.png"
-plt.savefig(output_img, dpi=300)
-print(f"Plot saved successfully to: {output_img}")
+    for _, row in acnt_chr.iterrows():
+        p1, p2 = row['pos1'], row['pos2']
+        cn = row['cn']
+
+        # Calculate arc height dynamically
+        distance = abs(p2 - p1)
+        arc_height = max_cn + (distance / scnt_chr['end'].max()) * max_cn * 0.5
+
+        style = "Simple,tail_width=1.5,head_width=6,head_length=8"
+        kw = dict(arrowstyle=style, color="red", alpha=0.6)
+
+        rad = 0.3 if row['strand1'] != row['strand2'] else -0.3
+
+        arc = patches.FancyArrowPatch((p1, row['cn']), (p2, row['cn']), 
+                                      connectionstyle=f"arc3,rad={rad}", **kw)
+        ax.add_patch(arc)
+
+        mid_x = (p1 + p2) / 2
+        ax.text(mid_x, row['cn'] + (arc_height * 0.1), f"CN: {cn}", 
+                color='red', ha='center', fontsize=9, fontweight='bold')
+
+    # Formatting
+    ax.set_title(f"RCK Inferred Karyotype for {CLONE_ID} ({TARGET_CHR})", fontsize=14)
+    ax.set_xlabel(f"Genomic Position on {TARGET_CHR} (bp)", fontsize=12)
+    ax.set_ylabel("Inferred Copy Number", fontsize=12)
+    ax.set_ylim(0, max_cn * 1.5)
+
+    plt.tight_layout()
+    output_img = args.out or os.path.join(args.run_dir, f"{CLONE_ID}_{TARGET_CHR}_reconstruction.png")
+    plt.savefig(output_img, dpi=300)
+    print(f"Plot saved successfully to: {output_img}")
+
+
+if __name__ == "__main__":
+    main()

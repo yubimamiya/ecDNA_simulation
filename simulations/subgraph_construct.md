@@ -22,10 +22,10 @@ same format also work, because the simulator writes exactly those formats.
 # one-time setup
 pip install numpy pandas scipy networkx matplotlib ruptures tqdm
 
-# run with the settings that worked best on the demo3 simulation
+# run with the settings that worked best on the demo3 simulation (section 8), here on demo5
 python subgraph_construct.py \
-    --sim-dir simulations/runs/demo3_clone1_ecdna \
-    --out-dir subgraphs/demo3 \
+    --sim-dir simulations/runs/demo5_cycle1_ecdna \
+    --out-dir subgraphs/demo5 \
     --amplicons 0 \
     --observed-seeds-only --strong-sv-support 20 --jump-sv-support 20
 
@@ -33,7 +33,7 @@ python subgraph_construct.py \
 python subgraph_construct.py --help
 ```
 
-This writes `subgraphs/demo3/discovered_amplicons.json` and `subgraphs/demo3/amplicon_0/`,
+This writes `subgraphs/demo5/discovered_amplicons.json` and `subgraphs/demo5/amplicon_0/`,
 which holds the subgraph tables, a summary and a plot. Section 7 describes each output file.
 
 **Requirements:** Python 3.9 or later. `tqdm` is optional and only draws progress bars. On
@@ -490,7 +490,11 @@ for path in p.PATH:
 pd.DataFrame(sorted(segs), columns=["chrom", "start", "end"]).to_csv("ref.bed", sep="\t", index=False)
 ```
 
-### Results on `demo3_clone1_ecdna`
+### Results on `demo3_clone1_ecdna` (run folder since removed)
+
+These results are kept for reference. The `runs/demo3_clone1_ecdna` fixture was removed in
+commit a414945 (it stays in git history); its subgraph is still in `subgraphs/demo3/`. The
+current checks are the bench_nested subgraphs (`bench_nested.py`, `subgraph_check.json`).
 
 Discovery ranks the chr4 + chr6 ecDNA first, with 16 nodes and a strongest junction of 119
 reads. It also finds two small background components with at most 8–9 reads.

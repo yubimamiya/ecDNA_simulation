@@ -119,6 +119,7 @@ l2_structures:
   del_min_unique_retention: 0.4
   del_max_run_fraction: 0.4
   dup_max_length_factor: 1.3
+  hap_labels: inherit
   nest_same_haplotype: true
 l2b_segments:
   min_segment_bins: 1

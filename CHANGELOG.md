@@ -647,6 +647,29 @@ This file covers the `yubi_dev` branch relative to `main`.
   `--hap-baf-cutoff` (0.25). On v2: 34 → 0 wrong segment calls (the committed `verify_report.txt`
   and `subgraph_checks.tsv` still hold the old counts). `bench_nested.py` records
   `seg_calls_borderline`.
+- Note (2026-10-31, no code change here): RCK `results/bench_nested/NEXT_STEPS.md`, "Assessment
+  (2026-10-31)", recommends three changes for this repository; none is made yet.
+  - ~~Ploidy class from the paired normal in `rck_inputs.py`~~: withdrawn the same day. Depth per
+    copy × cell ploidy is the same for every ploidy class, so a matched normal cannot choose the
+    class; the rule only encodes "prefer ploidy 2". The bench uses an explicit `--rck-ploidy 2`
+    instead (below).
+  - **Rebuild the 14 bench subgraphs** with the `clip_path` fix, then rerun RCK (done on scratch;
+    below).
+  - **A σ = 0 control** of s301, s703, s505 and s502 (the same seeds, simulator depth bias off,
+    under `BENCH_NESTED_ROOT=/n/fs/scratch/$USER/bench_nested_sigma0`). More seeds for
+    nest_samehap_3to1, nest_cross_1to1 and ctrl_dup, and a `nest_samehap_6to1` scenario.
+- `simulations/bench_nested.py`, opt-in; defaults unchanged:
+  - `BENCH_NESTED_RCK_PLOIDY=N` adds `--rck-ploidy N` to the subgraph flags (unset: the class is
+    fitted, as before);
+  - a `rebuild [RUN ...]` command builds and checks the subgraphs of the accepted seeds from their
+    existing simulations, without re-simulating or re-checking seeds.
+
+  Used 2026-10-31 to rebuild the 14 bench subgraphs with the `clip_path` fix and ploidy class 2, into
+  `/n/fs/scratch/$USER/bench_nested_v2/rebuild/subgraphs/`:
+  - graphs byte-identical to the tracked ones, and 6–23 paths per case (0–10 before);
+  - `nest_cross_3sp_s403` gets segment copy numbers at ploidy 2 (auto fit: 6).
+
+  The tracked subgraphs are unchanged until the RCK reruns (RCK Slurm 32041913) are reviewed.
 - `simulations/plot_rck_solution.py`: the run folder is a required argument (it defaulted to the
   removed `runs/demo3_clone1_ecdna`), and the `cn=` parser reads nested dicts (it dropped every row).
   `subgraph_construct.md`: the quick start uses demo5, and "Results on demo3" is marked historical.

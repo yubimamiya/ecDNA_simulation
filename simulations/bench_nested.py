@@ -24,6 +24,9 @@ fitted). Every step is skipped when its outputs exist, so a task can be resubmit
     python bench_nested.py check-seed runs/bench_nested/nest_samehap_3to1_s301 nest_samehap_3to1
     python bench_nested.py seeds                          # configs/bench_nested/seeds.tsv
     python bench_nested.py report                         # subgraphs/bench_nested/subgraph_checks.tsv
+    python bench_nested.py rebuild [RUN ...]              # rebuild accepted seeds' subgraphs, no simulation
+
+BENCH_NESTED_RCK_PLOIDY=N adds --rck-ploidy N to the subgraph flags (unset: the class is fitted).
 
 Layout (relative to simulations/):
     configs/bench_nested/<scenario>_s<seed>.yaml    configs of every seed tried (tracked)
@@ -64,6 +67,10 @@ RUNS = os.path.join(ROOT, "runs") if ROOT else os.path.join(HERE, "runs", "bench
 SUBGRAPHS = os.path.join(ROOT, "subgraphs") if ROOT else os.path.join(HERE, "subgraphs", "bench_nested")
 SUBGRAPH_FLAGS = ["--union", "--observed-seeds-only", "--strong-sv-support", "20", "--jump-sv-support", "20",
                   "--rck-junction-reads-per-copy", "6.5", "--no-plot"]
+# BENCH_NESTED_RCK_PLOIDY fixes rck_inputs.py's ploidy class (--rck-ploidy); unset, the class is fitted
+RCK_PLOIDY = os.environ.get("BENCH_NESTED_RCK_PLOIDY")
+if RCK_PLOIDY:
+    SUBGRAPH_FLAGS = SUBGRAPH_FLAGS + ["--rck-ploidy", RCK_PLOIDY]
 THETA_USED = 6.5
 MIN_INSIDE, MIN_READS, MAX_RATIO_ERR, COVERAGE = 0.80, 20, 0.10, 80.0
 SEED_COLUMNS = ["scenario", "slot", "try", "seed", "run", "accepted", "reasons", "n_species", "nested_inside_min",
@@ -366,6 +373,20 @@ def cmd_scenario(args):
     return 0 if len(accepted) == args.accept else 1
 
 
+def cmd_rebuild(args):
+    """Build and check the subgraph of every accepted seed in configs/seeds.tsv from its existing
+    simulation (no simulation, no seed checks), into SUBGRAPHS; then the report."""
+    runs = [run for _scenario, run in accepted_runs() if not args.runs or run in args.runs]
+    missing = [run for run in runs if not simulated(os.path.join(RUNS, run))]
+    if missing:
+        log("not simulated: " + ", ".join(missing))
+        return 1
+    for run in runs:
+        build_subgraph(os.path.join(RUNS, run), os.path.join(SUBGRAPHS, run))
+    cmd_report(args)
+    return 0
+
+
 def cmd_check_seed(args):
     row = check_seed(args.run_dir, args.name)
     print(json.dumps(row, indent=2, default=str))
@@ -424,6 +445,9 @@ def main():
     p.set_defaults(func=cmd_check_seed)
     p = sub.add_parser("seeds", help="merge the per-scenario seed records into configs/bench_nested/seeds.tsv")
     p.set_defaults(func=cmd_seeds)
+    p = sub.add_parser("rebuild", help="build and check the subgraphs of the accepted seeds from their simulations")
+    p.add_argument("runs", nargs="*", help="only these runs (default: every accepted seed)")
+    p.set_defaults(func=cmd_rebuild)
     p = sub.add_parser("report", help="write subgraphs/bench_nested/subgraph_checks.tsv")
     p.set_defaults(func=cmd_report)
     args = parser.parse_args()

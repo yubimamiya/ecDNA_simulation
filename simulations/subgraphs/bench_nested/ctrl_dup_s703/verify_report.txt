@@ -6,7 +6,7 @@ TRUTH
 union: main species = ecdna1
   subgraph span 173.45 Mb: ecdna1 3.00 Mb, not in any ecDNA 170.45 Mb
   ecdna1: segments >= 80% covered 8/8, junctions 5/5
-  allele: segment calls correct 0, wrong 0, unknown 0; junction labels correct 5, wrong 0, unphased 0
+  allele: segment calls correct 4, wrong 0, unknown 4, borderline 0; junction labels correct 5, wrong 0, unphased 0
   phase blocks: 3/3 oriented correctly, 172 undetermined
 ========================================================================
 VERDICT (best folder per species)

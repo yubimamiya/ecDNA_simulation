@@ -89,6 +89,13 @@ NESTED_SCENARIOS = {
     "ctrl_dup": {"l2_structures": {"num_species": 1, "nest_species": False,
                                    "sv_probs": {"del": 0.0, "dup": 0.8, "inv": 0.3, "trans": 0.2, "fback": 0.3}},
                  "l3_mixture": {"ecdna_proportions": None}},
+    # a light true nested species, 6:1 on one haplotype (added 2026-11-01): what a leftover-type
+    # prior (drop species below a fraction of the heaviest) would kill. num_ecdna_units 60 (demo7: 30)
+    # keeps the light species near 5-9 copies; at 30 it would get 2.5-4.5 copies and its junctions fewer
+    # than the 20 reads every seed must have (about 6 reads per copy). Last in the dict, so the other
+    # scenarios keep their seed blocks; its block is 801-810.
+    "nest_samehap_6to1": {"l2_structures": SAME_HAPLOTYPE,
+                          "l3_mixture": {"ecdna_proportions": [6, 1], "num_ecdna_units": 60}},
 }
 # what bench_nested.py checks on each seed (besides the bulk ratio and >= 20 reads per junction):
 # nested: >= 80% of each nested species' bases inside the first species; cross: >= 1 crossing
@@ -102,6 +109,7 @@ NESTED_INTENT = {
     "nest_cross_1to1": {"nested", "cross"},
     "ctrl_separate": {"separate", "cross"},
     "ctrl_dup": {"dup", "cross"},
+    "nest_samehap_6to1": {"nested", "samehap"},
 }
 
 # each scenario has its own block of candidate seeds (the walks depend on the seed alone, so shared

@@ -13,7 +13,7 @@ union: main species = ecdna2
   ecdna1: segments >= 80% covered 6/6, junctions 5/5
   ecdna2: segments >= 80% covered 8/8, junctions 5/5
   NOTE: also contains parts of ecdna1 (shared chromosomes)
-  allele: segment calls correct 8, wrong 0, unknown 3; junction labels correct 10, wrong 0, unphased 0
+  allele: segment calls correct 16, wrong 0, unknown 6, borderline 0; junction labels correct 10, wrong 0, unphased 0
   phase blocks: 7/7 oriented correctly, 30 undetermined
 ========================================================================
 VERDICT (best folder per species)

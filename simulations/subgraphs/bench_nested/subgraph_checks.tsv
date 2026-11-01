@@ -1,15 +1,15 @@
-scenario	run	segments_total	segments_covered	segment_coverage_min	junctions_total	junctions_included	junctions_missing	background_junctions	subgraph_bp	non_ecdna_bp	subgraph_fail	seg_calls_ok	seg_calls_wrong	seg_calls_unknown	junction_labels_ok	junction_labels_wrong	junction_labels_unphased	blocks_correct	blocks_wrong	blocks_unoriented	ecdna_blocks_correct	ecdna_blocks_wrong	ecdna_blocks_unoriented	ecdna_blocks_unoriented_ids	theta_used	theta_fitted	theta_fit_extremities	depth_per_copy	purity	check_segment_blocks	verify_verdict
-nest_cross_2to1	nest_cross_2to1_s103	16	16	100.0	9	9		0	4670000	1671000	False	4	3	1	9	0	0	2	0	4	2	0	3	chr22:33,chr22:37,chr22:38	6.5	4.787	33	13.71	0.77	pass	CHECK
-nest_cross_2to1	nest_cross_2to1_s104	16	16	100.0	12	12		0	126262000	123263000	False	1	8	1	12	0	0	2	0	125	2	0	2	chr1:243,chr1:244	6.5	4.866	20	13.635	1.0	pass	CHECK
-nest_samehap_2to1	nest_samehap_2to1_s201	16	16	100.0	10	10		0	24429001	21430001	False	15	0	3	10	0	0	5	0	20	5	0	0		6.5	5.143	22	13.868	0.7	pass	PASS
-nest_samehap_2to1	nest_samehap_2to1_s202	14	14	100.0	8	8		0	37850001	34851001	False	13	0	4	8	0	0	5	0	34	5	0	0		6.5	5.916	24	13.715	0.75	pass	PASS
-nest_samehap_3to1	nest_samehap_3to1_s301	15	15	100.0	8	8		0	3004001	5001	False	12	0	0	8	0	0	5	0	0	5	0	0		6.5	5.085	38	13.417	0.8	pass	PASS
-nest_samehap_3to1	nest_samehap_3to1_s304	16	16	100.0	9	9		0	38719000	35720000	False	16	0	2	9	0	0	5	0	35	5	0	0		6.5	4.519	18	13.784	0.52	pass	PASS
-nest_cross_3sp	nest_cross_3sp_s402	23	23	100.0	16	16		0	117930001	114931001	False	12	12	9	16	0	0	4	0	115	4	0	1	chr7:133	6.5	4.759	15	13.833	0.8	pass	CHECK
-nest_cross_3sp	nest_cross_3sp_s403	24	24	100.0	17	17		0	54310000	51311000	False	17	4	4	17	0	0	5	0	50	5	0	0		6.5	2.121	15	6.506	0.57	pass	CHECK
-nest_cross_1to1	nest_cross_1to1_s502	16	16	100.0	12	12		0	3006002	7002	False	4	6	1	12	0	0	2	0	2	2	0	2	chr1:90,chr1:91	6.5	5.111	26	14.129	1.0	pass	CHECK
-nest_cross_1to1	nest_cross_1to1_s505	16	16	100.0	13	13		0	3004001	5001	False	11	1	1	13	0	0	4	0	4	2	0	4	chr3:63,chr3:64,chr3:65,chr3:66	6.5	4.93	19	13.757	0.8	pass	CHECK
-ctrl_separate	ctrl_separate_s601	16	16	100.0	11	11		0	39309001	33311001	False	0	0	0	11	0	0	5	0	38	5	0	5	chr1:210,chr1:211,chr1:212,chr5:39,chr5:76	6.5	5.082	37	13.767	0.8	pass	PASS
-ctrl_separate	ctrl_separate_s603	14	14	100.0	10	10		0	33956001	28461001	False	8	0	3	10	0	0	7	0	30	7	0	3	chr7:54,chr7:55,chr7:85	6.5	3.87	24	13.443	0.62	pass	PASS
-ctrl_dup	ctrl_dup_s702	8	8	100.0	4	4		0	4346000	1347000	False	0	0	0	4	0	0	1	0	5	1	0	4	chr16:57,chr16:58,chr16:60,chr16:62	6.5	5.29	24	13.64	0.62	pass	PASS
-ctrl_dup	ctrl_dup_s703	8	8	100.0	5	5		0	173449000	170450000	False	0	0	0	5	0	0	3	0	172	3	0	3	chr1:11,chr1:182,chr1:183	6.5	4.527	20	14.278	0.8	pass	PASS
+scenario	run	segments_total	segments_covered	segment_coverage_min	junctions_total	junctions_included	junctions_missing	background_junctions	subgraph_bp	non_ecdna_bp	subgraph_fail	seg_calls_ok	seg_calls_wrong	seg_calls_unknown	seg_calls_borderline	junction_labels_ok	junction_labels_wrong	junction_labels_unphased	blocks_correct	blocks_wrong	blocks_unoriented	ecdna_blocks_correct	ecdna_blocks_wrong	ecdna_blocks_unoriented	ecdna_blocks_unoriented_ids	theta_used	theta_fitted	theta_fit_extremities	depth_per_copy	purity	check_segment_blocks	verify_verdict
+nest_cross_2to1	nest_cross_2to1_s103	16	16	100.0	9	9		0	4670000	1671000	False	12	0	3	0	9	0	0	2	0	4	2	0	3	chr22:33,chr22:37,chr22:38	6.5	4.787	33	13.71	0.77	pass	PASS
+nest_cross_2to1	nest_cross_2to1_s104	16	16	100.0	12	12		0	126262000	123263000	False	18	0	4	0	12	0	0	2	0	125	2	0	2	chr1:243,chr1:244	6.5	4.866	20	13.635	1.0	pass	PASS
+nest_samehap_2to1	nest_samehap_2to1_s201	16	16	100.0	10	10		0	24429001	21430001	False	15	0	3	0	10	0	0	5	0	20	5	0	0		6.5	5.143	22	13.868	0.7	pass	PASS
+nest_samehap_2to1	nest_samehap_2to1_s202	14	14	100.0	8	8		0	37850001	34851001	False	13	0	4	0	8	0	0	5	0	34	5	0	0		6.5	5.916	24	13.715	0.75	pass	PASS
+nest_samehap_3to1	nest_samehap_3to1_s301	15	15	100.0	8	8		0	3004001	5001	False	12	0	0	0	8	0	0	5	0	0	5	0	0		6.5	5.085	38	13.417	0.8	pass	PASS
+nest_samehap_3to1	nest_samehap_3to1_s304	16	16	100.0	9	9		0	38719000	35720000	False	16	0	2	0	9	0	0	5	0	35	5	0	0		6.5	4.519	18	13.784	0.52	pass	PASS
+nest_cross_3sp	nest_cross_3sp_s402	23	23	100.0	16	16		0	117930001	114931001	False	21	0	9	4	16	0	0	4	0	115	4	0	1	chr7:133	6.5	4.759	15	13.833	0.8	pass	PASS
+nest_cross_3sp	nest_cross_3sp_s403	24	24	100.0	17	17		0	54310000	51311000	False	26	0	4	1	17	0	0	5	0	50	5	0	0		6.5	4.539	15	13.923	1.0	pass	PASS
+nest_cross_1to1	nest_cross_1to1_s502	16	16	100.0	12	12		0	3006002	7002	False	13	0	6	0	12	0	0	2	0	2	2	0	2	chr1:90,chr1:91	6.5	5.111	26	14.129	1.0	pass	PASS
+nest_cross_1to1	nest_cross_1to1_s505	16	16	100.0	13	13		0	3004001	5001	False	16	0	5	0	13	0	0	4	0	4	2	0	4	chr3:63,chr3:64,chr3:65,chr3:66	6.5	4.93	19	13.757	0.8	pass	PASS
+ctrl_separate	ctrl_separate_s601	16	16	100.0	11	11		0	39309001	33311001	False	15	0	5	0	11	0	0	5	0	38	5	0	5	chr1:210,chr1:211,chr1:212,chr5:39,chr5:76	6.5	5.082	37	13.767	0.8	pass	PASS
+ctrl_separate	ctrl_separate_s603	14	14	100.0	10	10		0	33956001	28461001	False	16	0	6	0	10	0	0	7	0	30	7	0	3	chr7:54,chr7:55,chr7:85	6.5	3.87	24	13.443	0.62	pass	PASS
+ctrl_dup	ctrl_dup_s702	8	8	100.0	4	4		0	4346000	1347000	False	2	0	5	0	4	0	0	1	0	5	1	0	4	chr16:57,chr16:58,chr16:60,chr16:62	6.5	5.29	24	13.64	0.62	pass	PASS
+ctrl_dup	ctrl_dup_s703	8	8	100.0	5	5		0	173449000	170450000	False	4	0	4	0	5	0	0	3	0	172	3	0	3	chr1:11,chr1:182,chr1:183	6.5	4.527	20	14.278	0.8	pass	PASS

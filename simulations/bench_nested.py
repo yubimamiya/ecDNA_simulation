@@ -21,6 +21,7 @@ blocks oriented right / wrong / not at all, the junction reads per copy rck_inpu
 fitted). Every step is skipped when its outputs exist, so a task can be resubmitted.
 
     python bench_nested.py scenario nest_samehap_3to1     # simulate, check seeds, subgraphs
+    python bench_nested.py scenario nest_cross_1to1 --accept 6 --candidates 30   # more seeds, from 501-530
     python bench_nested.py check-seed runs/bench_nested/nest_samehap_3to1_s301 nest_samehap_3to1
     python bench_nested.py seeds                          # configs/bench_nested/seeds.tsv
     python bench_nested.py report                         # subgraphs/bench_nested/subgraph_checks.tsv
@@ -345,7 +346,9 @@ def write_atomic(frame, path):
 def cmd_scenario(args):
     """Simulate seeds until --accept pass, then build and check their subgraphs."""
     scenario = args.name
-    candidates = list(make_scenarios.NESTED_SEEDS[scenario])
+    # --candidates N: the first N seeds of the scenario's block of 100 (default 10, NESTED_SEEDS)
+    first = make_scenarios.NESTED_SEEDS[scenario][0]
+    candidates = list(range(first, first + args.candidates))
     os.makedirs(RUNS, exist_ok=True)
     rows, accepted = [], []
     for slot in range(1, args.accept + 1):
@@ -438,6 +441,8 @@ def main():
     p.add_argument("name", choices=list(make_scenarios.NESTED_SCENARIOS))
     p.add_argument("--accept", type=int, default=2, help="accepted seeds wanted (default 2)")
     p.add_argument("--max-tries", type=int, default=5, help="seeds tried per accepted seed (default 5)")
+    p.add_argument("--candidates", type=int, default=10, choices=range(1, 100), metavar="{1..99}",
+                   help="candidate seeds, the first N of the scenario's block of 100 (default 10: s01-s10)")
     p.set_defaults(func=cmd_scenario)
     p = sub.add_parser("check-seed", help="intent checks of one simulated run")
     p.add_argument("run_dir")

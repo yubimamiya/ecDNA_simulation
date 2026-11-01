@@ -62,5 +62,5 @@ segments: 16
 >= 80.0% covered: 16 (100.0%)
 partial: 0
 missing: 0
-  RCK inputs: depth per copy 13.767, junction reads per copy 6.5, purity 0.80, tumor ploidy 1.94, 5 paths
-  -> wrote /n/fs/scratch/ym3292/bench_nested_v2/subgraphs/ctrl_separate_s601/union
+  RCK inputs: depth per copy 13.767, junction reads per copy 6.5, purity 0.80, tumor ploidy 1.94, 12 paths
+  -> wrote /n/fs/scratch/ym3292/bench_nested_v2/rebuild/subgraphs/ctrl_separate_s601/union

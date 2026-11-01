@@ -11,7 +11,7 @@
   "cell_ploidy": 1.9656473608423244,
   "background_cn": 1.9656473608423244,
   "ploidy_class": 2,
-  "method": "segment lattice fit, ploidy class chosen jointly over 1 tumor sample(s)",
+  "method": "ploidy class 2 (set with --rck-ploidy)",
   "alternatives": {
     "2": {
       "score": 0.07288597707580531,
@@ -58,5 +58,5 @@
     "cn_profile": "cn_profile.tsv",
     "paths": "paths.tsv"
   },
-  "n_paths": 4
+  "n_paths": 17
 }

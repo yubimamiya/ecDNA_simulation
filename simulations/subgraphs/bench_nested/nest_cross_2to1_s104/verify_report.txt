@@ -9,18 +9,10 @@ union: main species = ecdna1
   ecdna1: segments >= 80% covered 8/8, junctions 6/6
   ecdna2: segments >= 80% covered 8/8, junctions 6/6
   NOTE: also contains parts of ecdna2 (shared chromosomes)
-  allele: segment calls correct 1, wrong 8, unknown 1; junction labels correct 12, wrong 0, unphased 0
-    ! chr1:243297001-243350999 (ecdna2) called AB, truth B, BAF 0.66, n_snps 32
-    ! chr1:243351001-243583999 (ecdna2) called AB, truth B, BAF 0.66, n_snps 143
-    ! chr1:243584001-243597000 (ecdna2) called AB, truth B, BAF 0.65, n_snps 9
-    ! chr1:243597001-243711999 (ecdna2) called AB, truth B, BAF 0.65, n_snps 75
-    ! chr1:243712001-243810999 (ecdna2) called AB, truth B, BAF 0.66, n_snps 71
-    ! chr1:243811001-243897000 (ecdna2) called AB, truth B, BAF 0.65, n_snps 59
-    ! chr1:244402001-244715999 (ecdna2) called AB, truth B, BAF 0.65, n_snps 214
-    ! chr1:244716001-244743999 (ecdna2) called AB, truth B, BAF 0.66, n_snps 18
+  allele: segment calls correct 18, wrong 0, unknown 4, borderline 0; junction labels correct 12, wrong 0, unphased 0
   phase blocks: 2/2 oriented correctly, 125 undetermined
 ========================================================================
 VERDICT (best folder per species)
   ecdna1: OK   best folder union: segments 8/8, junctions 6/6
   ecdna2: OK   best folder union: segments 8/8, junctions 6/6
-  overall: CHECK ABOVE
+  overall: PASS

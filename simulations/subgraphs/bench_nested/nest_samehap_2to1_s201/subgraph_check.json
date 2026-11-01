@@ -13,6 +13,7 @@
   "seg_calls_ok": 15,
   "seg_calls_wrong": 0,
   "seg_calls_unknown": 3,
+  "seg_calls_borderline": 0,
   "junction_labels_ok": 10,
   "junction_labels_wrong": 0,
   "junction_labels_unphased": 0,

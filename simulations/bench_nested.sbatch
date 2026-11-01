@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=bench-nested-sim
-#SBATCH --array=0-6
+#SBATCH --array=0-7
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=4G
 #SBATCH --time=00:45:00
@@ -14,6 +14,9 @@
 #
 #   cd ~/amplicon-allele-analysis/simulations && mkdir -p logs && sbatch bench_nested.sbatch
 #
+# BENCH_NESTED_ARGS adds options to every task's `scenario` command (unset: none), e.g.
+#   BENCH_NESTED_ARGS="--accept 6 --candidates 30" sbatch --array=2,4,6,7 bench_nested.sbatch
+#
 # Then the RCK array: RCK results/bench_nested/bench_nested.sbatch. Finished steps are skipped,
 # so resubmitting redoes only what is missing. Memory: an earlier count-level simulation peaked at
 # 2.2 GB, subgraph construction at 0.8 GB; a task runs them one at a time.
@@ -25,4 +28,4 @@ cd "$SLURM_SUBMIT_DIR"
 SCENARIOS=($(python -c "import make_scenarios as m; print(' '.join(m.NESTED_SCENARIOS))"))
 NAME=${SCENARIOS[$SLURM_ARRAY_TASK_ID]}
 echo "== $NAME (task $SLURM_ARRAY_TASK_ID) on $(hostname)"
-python -u bench_nested.py scenario "$NAME" || { code=$?; echo "bench_nested.py exited with $code"; exit $code; }
+python -u bench_nested.py scenario "$NAME" ${BENCH_NESTED_ARGS:-} || { code=$?; echo "bench_nested.py exited with $code"; exit $code; }

@@ -670,6 +670,36 @@ This file covers the `yubi_dev` branch relative to `main`.
   - `nest_cross_3sp_s403` gets segment copy numbers at ploidy 2 (auto fit: 6).
 
   The tracked subgraphs are unchanged until the RCK reruns (RCK Slurm 32041913) are reviewed.
+
+  **Adopted 2026-11-01:**
+  - `subgraphs/bench_nested/` is now the rebuild, a copy of
+    `/n/fs/scratch/$USER/bench_nested_v2/rebuild/subgraphs/`.
+  - Against the v2 subgraphs:
+    - `paths.tsv` changes in all 14 cases;
+    - `nest_cross_3sp_s403`'s `edges.tsv`, `segment_blocks.tsv` and `cn_profile.tsv` (copy
+      numbers) change, from class 6 to class 2;
+    - `scale.json`, the logs and the check reports change in all 14 cases;
+    - `discovered_amplicons.json` changes in 3 cases, only in key order.
+  - `subgraph_checks.tsv` gains `seg_calls_borderline`. Its verdicts are all PASS: 6 were
+    CHECK, from the old segment-call scoring (see `verify_subgraph.py` above).
+  - RCK on these subgraphs: rank 1 at λ = 0.2 is unchanged in 21 of 22 cases, and s403 goes from
+    0.592 to 0.545 at the right scale (RCK `results/bench_nested/README.md`, "Re-baseline
+    (2026-10-31)").
+  - Reproduce with `BENCH_NESTED_RCK_PLOIDY=2 python bench_nested.py rebuild`.
+- bench_nested step d, prepared (2026-11-01; nothing simulated yet; RCK
+  `results/bench_nested/NEXT_STEPS.md`, "Step d, prepared"):
+  - `make_scenarios.py`: a new scenario, `nest_samehap_6to1`.
+    - It has a light true nested species: 6:1 on one haplotype, with `num_ecdna_units` 60
+      (demo7: 30), so that the light species keeps about 5–9 copies and its junctions keep ≥ 20
+      reads.
+    - It comes last in `NESTED_SCENARIOS`, so the other scenarios keep their seed blocks; its
+      block is 801–810.
+    - Intent: `nested`, `samehap`.
+    - The 24 tracked configs regenerate byte-identically.
+  - `bench_nested.py scenario --candidates N`: the first N seeds of the scenario's block of 100.
+    The default, 10, is `NESTED_SEEDS` as before.
+  - `bench_nested.sbatch`: `BENCH_NESTED_ARGS` passes options to `scenario` (unset: none), and
+    `--array` is 0-7.
 - `simulations/plot_rck_solution.py`: the run folder is a required argument (it defaulted to the
   removed `runs/demo3_clone1_ecdna`), and the `cn=` parser reads nested dicts (it dropped every row).
   `subgraph_construct.md`: the quick start uses demo5, and "Results on demo3" is marked historical.

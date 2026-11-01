@@ -10,9 +10,10 @@
   "subgraph_bp": 4670000,
   "non_ecdna_bp": 1671000,
   "subgraph_fail": false,
-  "seg_calls_ok": 4,
-  "seg_calls_wrong": 3,
-  "seg_calls_unknown": 1,
+  "seg_calls_ok": 12,
+  "seg_calls_wrong": 0,
+  "seg_calls_unknown": 3,
+  "seg_calls_borderline": 0,
   "junction_labels_ok": 9,
   "junction_labels_wrong": 0,
   "junction_labels_unphased": 0,
@@ -29,5 +30,5 @@
   "depth_per_copy": 13.71,
   "purity": 0.77,
   "check_segment_blocks": "pass",
-  "verify_verdict": "CHECK"
+  "verify_verdict": "PASS"
 }

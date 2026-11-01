@@ -686,8 +686,13 @@ This file covers the `yubi_dev` branch relative to `main`.
     0.592 to 0.545 at the right scale (RCK `results/bench_nested/README.md`, "Re-baseline
     (2026-10-31)").
   - Reproduce with `BENCH_NESTED_RCK_PLOIDY=2 python bench_nested.py rebuild`.
-- bench_nested step d, prepared (2026-11-01; nothing simulated yet; RCK
-  `results/bench_nested/NEXT_STEPS.md`, "Step d, prepared"):
+- bench_nested step d, prepared (2026-11-01; RCK `results/bench_nested/NEXT_STEPS.md`,
+  "Step d, prepared"):
+  - Simulated and built on scratch the same day (Slurm 32049944, in
+    `/n/fs/scratch/$USER/bench_nested_v2/grow/`): 6 accepted seeds each for nest_samehap_3to1,
+    nest_cross_1to1, ctrl_dup and nest_samehap_6to1 (18 new runs, all `verify_verdict` PASS,
+    no subgraph-stage failure). Nothing here is updated until RCK (Slurm 32050408) is in and
+    reviewed.
   - `make_scenarios.py`: a new scenario, `nest_samehap_6to1`.
     - It has a light true nested species: 6:1 on one haplotype, with `num_ecdna_units` 60
       (demo7: 30), so that the light species keeps about 5–9 copies and its junctions keep ≥ 20

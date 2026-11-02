@@ -5,11 +5,29 @@ nest_samehap_2to1	nest_samehap_2to1_s201	16	16	100.0	10	10		0	24429001	21430001	
 nest_samehap_2to1	nest_samehap_2to1_s202	14	14	100.0	8	8		0	37850001	34851001	False	13	0	4	0	8	0	0	5	0	34	5	0	0		6.5	5.916	24	13.715	0.75	pass	PASS
 nest_samehap_3to1	nest_samehap_3to1_s301	15	15	100.0	8	8		0	3004001	5001	False	12	0	0	0	8	0	0	5	0	0	5	0	0		6.5	5.085	38	13.417	0.8	pass	PASS
 nest_samehap_3to1	nest_samehap_3to1_s304	16	16	100.0	9	9		0	38719000	35720000	False	16	0	2	0	9	0	0	5	0	35	5	0	0		6.5	4.519	18	13.784	0.52	pass	PASS
+nest_samehap_3to1	nest_samehap_3to1_s305	16	16	100.0	11	11		0	67730000	64731000	False	19	0	1	0	11	0	0	7	0	64	5	0	0		6.5	4.163	14	15.077	0.77	pass	PASS
+nest_samehap_3to1	nest_samehap_3to1_s306	9	9	100.0	6	6		0	93468000	90469000	False	8	0	1	0	6	0	0	5	0	90	5	0	0		6.5	4.026	22	14.344	0.8	pass	PASS
+nest_samehap_3to1	nest_samehap_3to1_s307	14	14	100.0	7	7		0	22869000	19870000	False	16	0	0	0	7	0	0	5	0	19	5	0	0		6.5	5.199	43	13.703	0.53	pass	PASS
+nest_samehap_3to1	nest_samehap_3to1_s308	16	16	100.0	11	11		0	37005000	34006000	False	17	0	1	0	11	0	0	5	0	33	5	0	0		6.5	4.623	44	13.398	1.0	pass	PASS
 nest_cross_3sp	nest_cross_3sp_s402	23	23	100.0	16	16		0	117930001	114931001	False	21	0	9	4	16	0	0	4	0	115	4	0	1	chr7:133	6.5	4.759	15	13.833	0.8	pass	PASS
 nest_cross_3sp	nest_cross_3sp_s403	24	24	100.0	17	17		0	54310000	51311000	False	26	0	4	1	17	0	0	5	0	50	5	0	0		6.5	4.539	15	13.923	1.0	pass	PASS
 nest_cross_1to1	nest_cross_1to1_s502	16	16	100.0	12	12		0	3006002	7002	False	13	0	6	0	12	0	0	2	0	2	2	0	2	chr1:90,chr1:91	6.5	5.111	26	14.129	1.0	pass	PASS
 nest_cross_1to1	nest_cross_1to1_s505	16	16	100.0	13	13		0	3004001	5001	False	16	0	5	0	13	0	0	4	0	4	2	0	4	chr3:63,chr3:64,chr3:65,chr3:66	6.5	4.93	19	13.757	0.8	pass	PASS
+nest_cross_1to1	nest_cross_1to1_s506	16	16	100.0	11	11		0	76260000	73261000	False	18	0	4	0	11	0	0	1	0	76	1	0	4	chr3:106,chr3:107,chr3:180,chr3:181	6.5	5.28	16	14.047	0.8	pass	PASS
+nest_cross_1to1	nest_cross_1to1_s507	16	16	100.0	13	13		0	16575000	13576000	False	21	0	0	0	13	0	0	4	0	13	4	0	1	chr19:39	6.5	4.932	37	13.62	1.0	pass	PASS
+nest_cross_1to1	nest_cross_1to1_s508	16	16	100.0	9	9		0	3004001	5001	False	14	0	6	0	9	0	0	5	0	0	5	0	0		6.5	4.567	24	13.368	0.54	pass	PASS
+nest_cross_1to1	nest_cross_1to1_s509	16	16	100.0	11	11		0	3072001	73001	False	16	0	6	0	11	0	0	3	0	2	3	0	1	chr7:52	6.5	6.309	18	13.586	1.0	pass	PASS
 ctrl_separate	ctrl_separate_s601	16	16	100.0	11	11		0	39309001	33311001	False	15	0	5	0	11	0	0	5	0	38	5	0	5	chr1:210,chr1:211,chr1:212,chr5:39,chr5:76	6.5	5.082	37	13.767	0.8	pass	PASS
 ctrl_separate	ctrl_separate_s603	14	14	100.0	10	10		0	33956001	28461001	False	16	0	6	0	10	0	0	7	0	30	7	0	3	chr7:54,chr7:55,chr7:85	6.5	3.87	24	13.443	0.62	pass	PASS
 ctrl_dup	ctrl_dup_s702	8	8	100.0	4	4		0	4346000	1347000	False	2	0	5	0	4	0	0	1	0	5	1	0	4	chr16:57,chr16:58,chr16:60,chr16:62	6.5	5.29	24	13.64	0.62	pass	PASS
 ctrl_dup	ctrl_dup_s703	8	8	100.0	5	5		0	173449000	170450000	False	4	0	4	0	5	0	0	3	0	172	3	0	3	chr1:11,chr1:182,chr1:183	6.5	4.527	20	14.278	0.8	pass	PASS
+ctrl_dup	ctrl_dup_s706	8	8	100.0	5	5		0	3699001	700001	False	7	0	1	0	5	0	0	4	0	0	4	0	0		6.5	4.982	30	13.514	0.55	pass	PASS
+ctrl_dup	ctrl_dup_s708	8	8	100.0	5	5		0	10900000	7901000	False	11	0	5	0	5	0	0	2	0	10	2	0	4	chr2:13,chr2:20,chr2:21,chr2:22	6.5	5.14	35	13.304	0.8	pass	PASS
+ctrl_dup	ctrl_dup_s709	8	8	100.0	6	6		0	41499001	38500001	False	4	0	4	0	6	0	0	3	0	40	3	0	2	chr4:82,chr4:84	6.5	5.567	10	13.254	0.8	pass	PASS
+ctrl_dup	ctrl_dup_s710	8	8	100.0	5	5		0	45630001	42631001	False	10	0	3	0	5	0	0	5	0	42	5	0	1	chr2:106	6.5	4.587	22	13.767	0.8	pass	PASS
+nest_samehap_6to1	nest_samehap_6to1_s801	16	16	100.0	10	10		0	47375001	44376001	False	17	0	1	0	10	0	0	6	0	43	6	0	0		6.5	3.954	11	12.742	0.8	pass	PASS
+nest_samehap_6to1	nest_samehap_6to1_s802	16	16	100.0	10	10		0	78239000	75240000	False	15	0	1	0	10	0	0	5	0	74	5	0	0		6.5	5.42	35	13.994	0.8	pass	PASS
+nest_samehap_6to1	nest_samehap_6to1_s803	14	14	100.0	9	9		0	142885001	139890001	False	15	0	5	0	9	0	0	5	0	139	5	0	0		6.5	4.646	22	13.211	1.0	pass	PASS
+nest_samehap_6to1	nest_samehap_6to1_s804	15	15	100.0	10	10		0	47340001	44726001	False	20	0	0	0	10	0	0	6	0	43	6	0	0		6.5	4.961	42	13.204	0.41	pass	PASS
+nest_samehap_6to1	nest_samehap_6to1_s805	16	16	100.0	9	9		0	3015002	16002	False	12	0	2	0	9	0	0	5	0	0	5	0	0		6.5	4.767	30	13.419	0.38	pass	PASS
+nest_samehap_6to1	nest_samehap_6to1_s806	16	16	100.0	13	13		0	2999000	0	False	19	0	2	0	13	0	0	5	0	0	5	0	0		6.5	4.851	34	13.952	0.8	pass	PASS

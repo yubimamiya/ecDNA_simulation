@@ -1,0 +1,46 @@
+target_chromosomes: chr11
+Final Trimmed Nodes: 54 / 64
+Final Trimmed Edges: 82 / 94
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 54
+Chromosomes Present (1): chr11
+
+Nodes per Chromosome:
+#CHR
+chr11    54
+
+Total Edges: 82
+
+Edge Types:
+EDGE_TYPE
+extremity          27
+reference          26
+imputed_variant    19
+variant            10
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 78.24 Megabases
+
+Candidate regions:
+  chr11:44435001-46215000
+  chr11:121393001-122723999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr11:121: 0/4 -> FLIPPED
+    chr11:122: 6/0 -> as observed
+    chr11:44: 3/0 -> as observed
+    chr11:45: 7/0 -> as observed
+    chr11:46: 0/1 -> FLIPPED
+  segment haplotype calls (reference edges): B=15, unknown=5
+  junction read labels: B=10
+  expected from flanking BAF: B=10
+  consistent: 10 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 16
+>= 80.0% covered: 16 (100.0%)
+partial: 0
+missing: 0

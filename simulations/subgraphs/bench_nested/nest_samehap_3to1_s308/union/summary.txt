@@ -1,0 +1,46 @@
+target_chromosomes: chr20, chr8
+Final Trimmed Nodes: 54 / 70
+Final Trimmed Edges: 84 / 102
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 54
+Chromosomes Present (1): chr20
+
+Nodes per Chromosome:
+#CHR
+chr20    54
+
+Total Edges: 84
+
+Edge Types:
+EDGE_TYPE
+extremity          27
+reference          26
+imputed_variant    20
+variant            11
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 37.00 Megabases
+
+Candidate regions:
+  chr20:13477001-13934999
+  chr20:47888001-50531999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr20:13: 4/0 -> as observed
+    chr20:47: 0/1 -> FLIPPED
+    chr20:48: 10/0 -> as observed
+    chr20:49: 0/4 -> FLIPPED
+    chr20:50: 4/0 -> as observed
+  segment haplotype calls (reference edges): B=17, unknown=3
+  junction read labels: B=11
+  expected from flanking BAF: B=11
+  consistent: 11 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 16
+>= 80.0% covered: 16 (100.0%)
+partial: 0
+missing: 0

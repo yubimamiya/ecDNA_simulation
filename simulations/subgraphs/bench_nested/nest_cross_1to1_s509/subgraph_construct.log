@@ -1,0 +1,56 @@
+[windows] 274375 bins after aggregation x10; depth sample = sim_tumor1; mode = tumor
+[alleles] 1734379 het SNPs indexed on 22 chromosomes
+[phase1] 11 adjacencies with #NOV >= 5, 43 path links; 20 breakpoint clusters (snap 1000 bp); 2 components with >= 5 nodes
+  rank 0 | nodes 10 | max #NOV 76 | chr7:52018000-55087999
+  rank 1 | nodes 10 | max #NOV 64 | chr7:52396000-53921999
+
+[rck-inputs] fitting depth per copy (purity / ploidy) from genome-wide depth and SNPs
+[rck-inputs] sim_tumor1: 32 segments; ploidy~2: score 0.073 gamma 13.586 purity 1.00; ploidy~4: score 0.114 gamma 6.802 purity 1.00; ploidy~6: score 0.155 gamma 4.533 purity 1.00
+[rck-inputs] sim_tumor1: depth per copy 13.586, junction reads per copy 6.500
+
+##### union: ['chr7']
+  chr7: 13 segments, 11 amplified (threshold 37.01, median 27.00)
+Final Trimmed Nodes: 60 / 62
+Final Trimmed Edges: 101 / 103
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 60
+Chromosomes Present (1): chr7
+
+Nodes per Chromosome:
+#CHR
+chr7    60
+
+Total Edges: 101
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    31
+extremity          30
+reference          29
+variant            11
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 3.07 Megabases
+
+Candidate regions:
+  chr7:51993001-55115000
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr7:53: 1/0 -> as observed
+    chr7:54: 1/0 -> as observed
+    chr7:55: 1/0 -> as observed
+  segment haplotype calls (reference edges): unknown=7, AB=7, A=6, B=4
+  junction read labels: B=6, mixed=4, A=1
+  expected from flanking BAF: ambiguous=7, crossing=3, B=1
+  consistent: 4 (3 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 16
+>= 80.0% covered: 16 (100.0%)
+partial: 0
+missing: 0
+  RCK inputs: depth per copy 13.586, junction reads per copy 6.5, purity 1.00, tumor ploidy 2.00, 15 paths
+  -> wrote /n/fs/scratch/ym3292/bench_nested_v2/grow/subgraphs/nest_cross_1to1_s509/union

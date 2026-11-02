@@ -1,0 +1,6 @@
+phase_block	votes_same	votes_flip	orientation	n_snps	status
+chr16:27	3	0	1	585	voted
+chr16:28	7	0	1	567	voted
+chr16:73	1	0	1	145	voted
+chr16:74	4	0	1	595	voted
+chr16:75	0	1	-1	48	voted

@@ -705,6 +705,23 @@ This file covers the `yubi_dev` branch relative to `main`.
     The default, 10, is `NESTED_SEEDS` as before.
   - `bench_nested.sbatch`: `BENCH_NESTED_ARGS` passes options to `scenario` (unset: none), and
     `--array` is 0-7.
+- bench_nested step d, done (2026-11-01; RCK Slurm 32050408, RCK `results/bench_nested/NEXT_STEPS.md`,
+  "Step d2, result"): the grown bench is adopted.
+  - `configs/bench_nested/`: 21 new configs (s305–s308, s506–s509, ctrl_dup s704–s710 including
+    the rejected s704, s705 and s707, s801–s806) and `seeds.tsv` (rows added, none changed):
+    32 accepted seeds, 6 each for nest_samehap_3to1, nest_cross_1to1, ctrl_dup and
+    nest_samehap_6to1.
+  - `subgraphs/bench_nested/`: the 18 new subgraph folders and `subgraph_checks.tsv`, copied from
+    `/n/fs/scratch/$USER/bench_nested_v2/grow/subgraphs/` (now identical to it; 23 MB in all).
+  - The untracked `runs/bench_nested` link points at `/n/fs/scratch/$USER/bench_nested_v2/grow/runs`.
+  - Rebuilding the grown scenarios needs `BENCH_NESTED_ARGS="--accept 6 --candidates 30"` (array
+    tasks 2, 4, 6 and 7). The sbatch's default, `--accept 2`, rewrites their seed records to 2
+    slots.
+  - The RCK results (40 cases, mean composite 0.8531 at λ = 0.2) are in RCK
+    `results/bench_nested/README.md`.
+  - ctrl_dup s708 and s710 traverse a segment 4 times, while `rck-ecdna --max-multiplicity`
+    defaults to 3. `check_seed` does not compare the two; NEXT_STEPS weighs a seed rule against
+    an RCK option.
 - `simulations/plot_rck_solution.py`: the run folder is a required argument (it defaulted to the
   removed `runs/demo3_clone1_ecdna`), and the `cn=` parser reads nested dicts (it dropped every row).
   `subgraph_construct.md`: the quick start uses demo5, and "Results on demo3" is marked historical.

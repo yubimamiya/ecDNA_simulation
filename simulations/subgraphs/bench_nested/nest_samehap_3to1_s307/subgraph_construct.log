@@ -1,0 +1,59 @@
+[windows] 274375 bins after aggregation x10; depth sample = sim_tumor1; mode = tumor
+[alleles] 1733828 het SNPs indexed on 22 chromosomes
+[phase1] 16 adjacencies with #NOV >= 5, 45 path links; 41 breakpoint clusters (snap 1000 bp); 2 components with >= 5 nodes
+  rank 0 | nodes 10 | max #NOV 118 | chr1:131973000-154835999
+  rank 1 | nodes 7 | max #NOV 42 | chr1:132568000-132790999
+
+[rck-inputs] fitting depth per copy (purity / ploidy) from genome-wide depth and SNPs
+[rck-inputs] sim_tumor1: 58 segments; ploidy~2: score 0.097 gamma 13.703 purity 0.53; ploidy~4: score 0.113 gamma 6.860 purity 1.00; ploidy~6: score 0.160 gamma 6.349 purity 0.58
+[rck-inputs] sim_tumor1: depth per copy 13.703, junction reads per copy 6.500
+
+##### union: ['chr1']
+  chr1: 17 segments, 9 amplified (threshold 38.51, median 28.50)
+Final Trimmed Nodes: 46 / 60
+Final Trimmed Edges: 76 / 93
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 46
+Chromosomes Present (1): chr1
+
+Nodes per Chromosome:
+#CHR
+chr1    46
+
+Total Edges: 76
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    24
+extremity          23
+reference          22
+variant             7
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 22.87 Megabases
+
+Candidate regions:
+  chr1:131942001-133772000
+  chr1:153583001-154860999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr1:131: 1/0 -> as observed
+    chr1:132: 0/7 -> FLIPPED
+    chr1:133: 3/0 -> as observed
+    chr1:153: 0/1 -> FLIPPED
+    chr1:154: 3/0 -> as observed
+  segment haplotype calls (reference edges): B=16, unknown=2, AB=1
+  junction read labels: B=7
+  expected from flanking BAF: B=7
+  consistent: 7 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 14
+>= 80.0% covered: 14 (100.0%)
+partial: 0
+missing: 0
+  RCK inputs: depth per copy 13.703, junction reads per copy 6.5, purity 0.53, tumor ploidy 1.95, 15 paths
+  -> wrote /n/fs/scratch/ym3292/bench_nested_v2/grow/subgraphs/nest_samehap_3to1_s307/union

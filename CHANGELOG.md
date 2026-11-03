@@ -9,6 +9,32 @@ This file covers the `yubi_dev` branch relative to `main`.
 
 ### Added
 
+- `simulations/truth_mixture.py`: the truth mixture graph of a simulator run, per amplicon, in
+  AA format (`python simulations/truth_mixture.py RUN [--sample] [--outdir]`), for the
+  method-agnostic scorer in RCK (`rck.ecdna.aa_eval`) and the AmpliconArchitect and CoRAL runs.
+  The simulator writes one AA graph per species. A method sees the mixture: every species at its
+  copies per cell (PHI) plus the background genome. The script builds it from `segments.tsv`,
+  `clones.tsv`, `proportions.tsv`, the species' `truth/aa` files and the background junctions
+  (`adjacency_clone.tsv`, `rck.acnt.tsv`).
+  - Following ecSimulator, which writes one `_amplicon<N>_graph.txt` / `_cycles.txt` per
+    amplicon and no joint graph, an amplicon is a group of species with overlapping or abutting
+    intervals. Each gets `truth/aa/mixture_amplicon<N>_graph.txt`, `_cycles.txt` (one cycle per
+    species, `Copy_count` = PHI) and `_segments.tsv` (allele copy numbers, which the AA graph
+    cannot hold); `mixture_amplicons.tsv` indexes them.
+  - Segment boundaries with no junction and no copy-number change are dropped, since no method
+    can see them.
+  - Concordant edges carry the copy number node balance leaves.
+  - Alleles are given for the first tumor sample, which `segments.tsv` describes.
+  - Species without a `_graph.txt` (demo4's truth) get their junctions from the walk, as
+    `ecSim_IO.write_bpg_file` derives them.
+  - Tests: `simulations/tests/test_truth_mixture.py`:
+    - demo6: two amplicons, the species' junctions at PHI, segments.tsv totals reproduced, a
+      silent boundary merged;
+    - demo7: one nested amplicon, ecdna2's duplicated segment and tandem junction, node balance,
+      species lengths kept, the duplicated extremity reused.
+  - Not written into the tracked demo runs; the RCK bench writes it into the scratch bench
+    simulations and under `/n/fs/scratch/$USER/bench_nested_aa/mixtures/`.
+
 - `simulations/rck_inputs.py`: computes, from the simulation observations only (never
   `truth/`), everything RCK's ecDNA pipeline needs to run from a subgraph folder alone:
   - `scale.json` with the depth per copy and junction reads per copy, the purity and

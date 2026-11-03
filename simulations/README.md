@@ -527,6 +527,43 @@ discordant  chr1:5000+->chr1:1000-    2.0    2    None    None
 > Allele-specific truth goes in the RCK files and the sidecars, which also keeps CoRAL usable
 > as a total-CN baseline on the same simulated data.
 
+### Truth, mixture graph (AA format)
+
+`truth/aa/<species>_graph.txt` describes one molecule. A method run on the sample sees the
+amplicon's mixture: every species at its copies per cell plus the background genome. Graph-level
+benchmark metrics (AA's error-free reconstruction, CoRAL's breakpoint-graph accuracy, segment
+copy-number error) need that mixture. [truth_mixture.py](truth_mixture.py) builds it from the
+truth tables:
+
+```
+python simulations/truth_mixture.py <OUTDIR> [--sample tumor1] [--outdir DIR]
+
+<OUTDIR>/truth/aa/mixture_amplicons.tsv           amplicon species intervals sample ... files
+<OUTDIR>/truth/aa/mixture_amplicon<N>_graph.txt   sequence / concordant / discordant edges of the mixture
+<OUTDIR>/truth/aa/mixture_amplicon<N>_cycles.txt  intervals, segments, one cycle per species (Copy_count = PHI)
+<OUTDIR>/truth/aa/mixture_amplicon<N>_segments.tsv  chrom start end cn cn_a cn_b
+```
+
+- **Amplicons** follow ecSimulator, which simulates each amplicon on its own and writes one
+  `_amplicon<N>_graph.txt` and `_cycles.txt` per amplicon, with no joint graph. An amplicon here
+  is a group of species whose intervals overlap or abut: demo6's two species are two amplicons,
+  demo7's nested pair is one.
+- **Segments** are the amplicon's intervals, cut at every species segment boundary, every
+  `segments.tsv` boundary and every background breakend inside them. A boundary with neither a
+  junction nor a copy-number change is dropped, since no method could find it.
+- **Copy numbers.**
+  - Sequence edges carry the mixture total per cell: Σ_clones U × (a + b) + Σ_species PHI ×
+    coverage.
+  - Discordant edges carry Σ_species PHI × traversals, plus the background junctions with an end
+    inside the amplicon (Σ_clones U × copies, from `rck.acnt.tsv`).
+  - Concordant edges carry what node balance leaves.
+  - `_segments.tsv` has the allele copy numbers, which the AA graph cannot hold (see the warning
+    above). They are known for the first tumor sample only, because `segments.tsv` describes that
+    sample.
+
+The graph keeps the AA layout and coordinates (1-based, inclusive), so AmpliconArchitect's and
+CoRAL's tools read it as they read the per-species truth.
+
 ### Truth, events and profiles
 
 ```

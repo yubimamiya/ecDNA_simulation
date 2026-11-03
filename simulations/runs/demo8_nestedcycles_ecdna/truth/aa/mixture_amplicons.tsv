@@ -1,0 +1,2 @@
+amplicon	species	intervals	sample	n_segments	n_discordant	graph	cycles	segments
+1	ecdna1,ecdna2	chr4:171136001-172402000,chr4:185494001-187227000	tumor1	11	10	mixture_amplicon1_graph.txt	mixture_amplicon1_cycles.txt	mixture_amplicon1_segments.tsv

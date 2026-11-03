@@ -32,8 +32,10 @@ This file covers the `yubi_dev` branch relative to `main`.
       silent boundary merged;
     - demo7: one nested amplicon, ecdna2's duplicated segment and tandem junction, node balance,
       species lengths kept, the duplicated extremity reused.
-  - Not written into the tracked demo runs; the RCK bench writes it into the scratch bench
-    simulations and under `/n/fs/scratch/$USER/bench_nested_aa/mixtures/`.
+  - Written into the tracked demo5–demo8 runs (`simulations/runs/demo{5,6,7,8}_*/truth/aa/mixture_*`,
+    2026-11-03), which RCK's bench now reads instead of the scratch copies under
+    `/n/fs/scratch/$USER/bench_nested_aa/mixtures/` (byte-identical). The RCK bench writes the
+    scratch bench simulations' mixtures in place.
 
 - `simulations/rck_inputs.py`: computes, from the simulation observations only (never
   `truth/`), everything RCK's ecDNA pipeline needs to run from a subgraph folder alone:

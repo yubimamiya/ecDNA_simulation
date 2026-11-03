@@ -1,0 +1,10 @@
+# truth mixture (amplicon-allele-analysis simulations/truth_mixture.py) sample=tumor1
+SequenceEdge: StartPosition, EndPosition, PredictedCopyCount, AverageCoverage, Size, NumberReadsMapped
+sequence	chr15:50227001-	chr15:52099000+	10.0	10.0	1872000	0
+sequence	chr15:52659001-	chr15:52725000+	10.0	10.0	66000	0
+sequence	chr15:52725001-	chr15:52786000+	10.0	10.0	61000	0
+BreakpointEdge: StartPosition->EndPosition, PredictedCopyCount, NumberOfReadPairs, HomologySizeIfAvailable(<0ForInsertions), Homology/InsertionSequence
+concordant	chr15:52725000+->chr15:52725001-	2.0	0	None	None
+discordant	chr15:50227001-->chr15:52786000+	8.0	0	None	None
+discordant	chr15:52099000+->chr15:52725000+	8.0	0	None	None
+discordant	chr15:52659001-->chr15:52725001-	8.0	0	None	None

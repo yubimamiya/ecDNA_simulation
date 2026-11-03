@@ -1,0 +1,8 @@
+# truth mixture (amplicon-allele-analysis simulations/truth_mixture.py) sample=tumor1
+Interval	1	chr17	3906001	5786000
+Interval	2	chr17	61941001	62060000
+List of cycle segments
+Segment	1	chr17	3906001	5783000
+Segment	2	chr17	5783001	5786000
+Segment	3	chr17	61941001	62060000
+Cycle=1;Copy_count=8.0;Length=1999000;Segments=2+,1-,3-;Species=ecdna1

@@ -36,6 +36,13 @@ This file covers the `yubi_dev` branch relative to `main`.
     2026-11-03), which RCK's bench now reads instead of the scratch copies under
     `/n/fs/scratch/$USER/bench_nested_aa/mixtures/` (byte-identical). The RCK bench writes the
     scratch bench simulations' mixtures in place.
+  - Opt-in options for RCK's graph route (RCK `results/graph_route/`), defaults byte-identical:
+    `--reads-per-copy R` (NumberOfReadPairs = round(CN x R) on breakpoint edges),
+    `--depth-per-copy D` (AverageCoverage = CN x D) and `--path-constraints` (the run's long-read
+    paths whose junctions are mixture discordant edges, as CoRAL 3.1.1 `path_constraint` lines in
+    CoRAL's sort order, plus `mixture_amplicon<N>_path_constraints.tsv`). Checked with CoRAL 3.1.1's
+    own parser on all 39 amplicons of demo5–demo8 and the bench. Tests: the defaults byte-identical
+    on demo6 and demo7; demo7's 12 path constraints, reads and coverage; CoRAL's order.
 
 - `simulations/rck_inputs.py`: computes, from the simulation observations only (never
   `truth/`), everything RCK's ecDNA pipeline needs to run from a subgraph folder alone:

@@ -114,5 +114,60 @@ class TestTruthMixture(unittest.TestCase):
         self.assertEqual(len(uses), 2)
 
 
+@unittest.skipUnless(os.path.isdir(DEMO6) and os.path.isdir(DEMO7), "demo runs not present")
+class TestGraphRouteOptions(unittest.TestCase):
+    """Opt-in additions for RCK's graph route (--path-constraints, --reads-per-copy, --depth-per-copy)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = self._tmp.name
+
+    def test_default_byte_identical(self):
+        """Without the new options every file equals the committed truth/aa files."""
+        for run in (DEMO6, DEMO7):
+            out = os.path.join(self.dir, os.path.basename(run))
+            index = tm.write_all(run, out)
+            names = list(index["graph"]) + list(index["cycles"]) + list(index["segments"]) + ["mixture_amplicons.tsv"]
+            for name in names:
+                self.assertEqual(read(os.path.join(out, name)), read(os.path.join(run, "truth", "aa", name)), name)
+
+    def test_demo7_path_constraints_and_reads(self):
+        index = tm.write_all(DEMO7, self.dir, path_constraints=True, reads_per_copy=6.5, depth_per_copy=10.0)
+        self.assertEqual(int(index["n_path_constraints"].iloc[0]), 12)
+        graph = os.path.join(self.dir, "mixture_amplicon1_graph.txt")
+        with open(graph) as handle:
+            lines = [line.rstrip("\n").split("\t") for line in handle]
+        self.assertTrue(lines[0][0].endswith("reads_per_copy=6.5 depth_per_copy=10.0 path_constraints=obs/path.tsv"))
+        self.assertTrue(all(line[0] for line in lines))  # no blank line (CoRAL 3.1.1)
+        seqs = [f for f in lines if f[0] == "sequence"]
+        disc = [f for f in lines if f[0] == "discordant"]
+        conc = [f for f in lines if f[0] == "concordant"]
+        pcs = [f for f in lines if f[0] == "path_constraint"]
+        self.assertTrue(all(float(f[4]) == float(f[3]) * 10.0 for f in seqs))  # AverageCoverage = CN x D
+        self.assertTrue(all(int(f[3]) == int(round(float(f[2]) * 6.5)) for f in disc + conc))  # reads = round(CN x R)
+        self.assertTrue(all(len(f) == 3 for f in pcs))  # CycleExtractor needs exactly 3 tab fields
+        table = pd.read_csv(os.path.join(self.dir, "mixture_amplicon1_path_constraints.tsv"), sep="\t")
+        self.assertEqual(list(table["tokens"]), [f[1] for f in pcs])
+        # path00010 reads ecdna2's tandem duplication: the duplicated segment twice around its junction
+        row = table[table["pid"] == "path00010"].iloc[0]
+        self.assertEqual(row["tokens"], "e2-:2,d2+:1,e2-:2")
+        self.assertEqual(row["junctions"], "chr4:171429001-->chr4:171470000+")
+        # every constraint crosses only mixture discordant edges, and the tokens name them
+        disc_keys = [f[1] for f in disc]
+        for tokens, junctions in zip(table["tokens"], table["junctions"]):
+            used = [disc_keys[int(t[1:].split(":")[0][:-1]) - 1] for t in tokens.split(",") if t.startswith("d")]
+            self.assertEqual(sorted(used), sorted(junctions.split(",")))
+
+    def test_coral_order_with_constraints(self):
+        """With path constraints the lines follow CoRAL's sort (it re-sorts without renumbering)."""
+        tm.write_all(DEMO6, self.dir, path_constraints=True)
+        for i in (1, 2):
+            seqs = sequences(os.path.join(self.dir, "mixture_amplicon{i}_graph.txt".format(i=i)))
+            keys = [(tm.chrom_key(s[1].rsplit(":", 1)[0]), int(s[1].rsplit(":", 1)[1][:-1])) for s in seqs]
+            self.assertEqual(keys, sorted(keys))
+        self.assertEqual(tm.coral_path_string([("e", 2), "-", ("d", 0), "+", ("e", 1)]), "e2+:1,d1-:1,e3+:1")  # reversed: e1 + d0 - e2
+
+
 if __name__ == "__main__":
     unittest.main()

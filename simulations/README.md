@@ -564,6 +564,23 @@ python simulations/truth_mixture.py <OUTDIR> [--sample tumor1] [--outdir DIR]
 The graph keeps the AA layout and coordinates (1-based, inclusive), so AmpliconArchitect's and
 CoRAL's tools read it as they read the per-species truth.
 
+For RCK's graph route (every decomposer on the same graph; RCK `results/graph_route/`) three
+opt-in options give the oracle graph the read information an inferred graph has. Without them
+the files are byte-identical:
+
+```
+python simulations/truth_mixture.py <OUTDIR> --outdir DIR [--reads-per-copy 6.5] [--depth-per-copy D] [--path-constraints]
+```
+
+- `--reads-per-copy R`: NumberOfReadPairs = round(CN × R) on concordant and discordant edges.
+- `--depth-per-copy D`: AverageCoverage = CN × D on sequence edges.
+- `--path-constraints`: the long reads of `obs/path.tsv` whose junctions are all discordant edges
+  of the mixture become CoRAL 3.1.1 `path_constraint` lines (steps placed on the amplicon's
+  breakends within 1 bp; a read starting or ending off the graph keeps the segment it leaves or
+  enters by). The graph is then written in CoRAL's sort order, because `coral cycle` re-sorts
+  sequence and concordant edges without renumbering path constraints.
+  `mixture_amplicon<N>_path_constraints.tsv` lists each constraint's read and junctions.
+
 ### Truth, events and profiles
 
 ```

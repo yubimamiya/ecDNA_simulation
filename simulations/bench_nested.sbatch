@@ -22,7 +22,7 @@
 # 2.2 GB, subgraph construction at 0.8 GB; a task runs them one at a time.
 
 set -euo pipefail
-export PATH=$HOME/.conda/envs/gurobi-env/bin:$PATH   # as RCK results/step_sweep/sweep.sbatch
+export PATH=/n/fs/yubi-iw/conda/envs/gurobi-env/bin:$PATH   # as RCK results/step_sweep/sweep.sbatch
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 cd "$SLURM_SUBMIT_DIR"
 SCENARIOS=($(python -c "import make_scenarios as m; print(' '.join(m.NESTED_SCENARIOS))"))

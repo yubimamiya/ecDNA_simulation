@@ -473,6 +473,18 @@ This file covers the `yubi_dev` branch relative to `main`.
 
 ### Changed
 
+- **Environments and run outputs now live in project space, `/n/fs/yubi-iw`** (2026-11-04; home is
+  a 5 GB quota and scratch purges after two weeks): `simulations/bench_nested.sbatch` uses
+  `/n/fs/yubi-iw/conda/envs/gurobi-env`, and the README's `runs/bench_nested` link example points
+  at `/n/fs/yubi-iw/runs/bench_nested/sim_runs`. The tracked subgraph-construction logs and
+  `check_segment_blocks.txt` keep the scratch paths they were written with.
+  - Outside the repository: the untracked `simulations/runs/bench_nested` link points at
+    `/n/fs/yubi-iw/runs/bench_nested_v2/grow/runs`, whose per-seed links (24) were repointed
+    from scratch to `/n/fs/yubi-iw/runs/` as well. The old `~/.conda/envs/gurobi-env` is removed.
+  - Checked with `/n/fs/yubi-iw/conda/envs/gurobi-env/bin/python`:
+    `simulations/tests/test_truth_mixture.py` (7 tests) passes, and `bench_nested.sbatch`
+    resolves `python` and `make_scenarios` (dry check, not submitted).
+
 - **ecDNA haplotype labels** (`src/structures.py`, new `l2_structures.hap_labels`): with
   `inherit`, the default in `simulation.yaml`, each source interval of a species gets one
   haplotype, switched between consecutive intervals with probability `p_cross`, and every step

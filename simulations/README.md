@@ -763,7 +763,7 @@ unchanged except for the region bounds in `summary.txt`.
 skipped when its outputs exist. Simulation outputs (`runs/bench_nested/`) stay untracked; the
 configs, `seeds.tsv` and the subgraphs are tracked. Each seed's output is about 70 MB, which a
 5 GB home quota cannot hold for 22 seeds. On ionic, make `runs/bench_nested` a symlink to
-scratch first: `ln -s /n/fs/scratch/$USER/bench_nested/sim_runs runs/bench_nested`.
+project space first: `ln -s /n/fs/yubi-iw/runs/bench_nested/sim_runs runs/bench_nested`.
 
 ```bash
 cd simulations

@@ -1,266 +1,942 @@
-# `subgraph_construct.py`
+# Stage 2: breakpoint subgraph construction (`subgraph_construct.py`, `rck_inputs.py`)
 
-Builds a breakpoint subgraph around each candidate ecDNA amplicon from the observation
-files of an amplicon-allele-analysis simulation. It is the terminal version of two Colab notebooks:
+Stage 2 of the pipeline turns the observations of one simulated tumor (stage 1,
+[`simulations/README.md`](README.md)) into an **ecDNA breakpoint subgraph** with allele-specific
+observations. Stage 3 ([RCK `rck-ecdna`](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/ecDNA.md))
+then decomposes that subgraph into ecDNA species. The overview of the whole pipeline, the
+provenance table, the glossary and the references are in RCK
+[`docs/pipeline/`](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/README.md).
 
-| Notebook | Becomes | What it does |
-|---|---|---|
-| `colo320_graphconstruction_run1_chrdiscovery` | **Phase 1, discovery** | Clusters high-support structural-variant junctions genome-wide and reports which chromosomes each cluster touches |
-| `colo320_graphconstruction_run1_multichr` | **Phase 2, construction** | For each cluster, segments read depth, imputes missing breakpoints, builds the breakpoint graph and trims it to the amplified regions |
+```
+obs/ (stage 1)  ──► Phase 1: discovery ──► candidate amplicons (discovered_amplicons.json)
+                          │
+                          ▼
+                 Phase 2: construction per amplicon (or --union)
+                 depth segmentation ─► imputed extremities and adjacencies ─► full graph
+                          │                                    │
+                          │                 allele annotation (BAF, junction labels,
+                          │                 phase-block orientation)
+                          ▼                                    │
+                 seeds ─► candidate regions (grown along amplified runs) ─► trimming
+                          │
+                          ▼
+                 rck_inputs.py: depth per copy γ (purity/ploidy fit), junction reads per copy θ,
+                 CN columns, cn_profile.tsv, paths.tsv (clipped), segment_blocks.tsv
+                          │
+                          ▼
+                 subgraph folder ─► rck-ecdna (stage 3)
+                 verify_subgraph.py / check_segment_blocks.py (checks against truth, simulations only)
+```
 
-It also annotates every segment and junction in the graph with allele evidence: phased BAF,
-haplotype-specific depth and junction allele read counts (section 4).
+Only `obs/` is read. Nothing in this stage reads `truth/`, except the optional checks
+(`--truth-segments`, `verify_subgraph.py`), which never feed back into the subgraph.
 
-The script reads the simulation's `obs/` files directly. Real GRIDSS2 + HATCHet runs in the
-same format also work, because the simulator writes exactly those formats.
+**Terminology.** This document uses RCK's terms [Aganezov & Raphael 2020](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#aganezov2020) and gives the code's name on first
+use. A *junction* in the code (`variant` edge, row of `adjacency.tsv`) is a **novel adjacency**. A
+code `extremity` edge, which joins the two sides of one breakpoint position along the reference, is
+a **reference adjacency**, and its two nodes are **extremities**. A code `reference` edge is a
+**segment** (AA calls it a *sequence edge* [Deshpande et al. 2019](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#deshpande2019)). The full mapping is in
+[`docs/pipeline/glossary.md`](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/glossary.md).
+
+**Where the code comes from.** Phases 1 and 2 began as two Colab notebooks written by Yubi
+Mamiya for the COLO320 data, `colo320_graphconstruction_run1_chrdiscovery` and
+`colo320_graphconstruction_run1_multichr`. They are not published. The script ports them to a
+terminal program for the simulator's files (yubi_dev@aacc399, 2026-10-16). Appendix G lists
+what the port changed. Everything in this stage is therefore category **(c) new**. Where a
+step borrows a published technique (a segmentation algorithm, a confidence interval, the ASCAT
+purity/ploidy idea), the step says so.
 
 ---
 
-## 1. Quick start
+## Contents
+
+1. [Phase 1: discovery](#1-phase-1-discovery)
+2. [Phase 2: graph construction](#2-phase-2-graph-construction)
+3. [Allele annotation](#3-allele-annotation)
+4. [Seeds, candidate regions and trimming](#4-seeds-candidate-regions-and-trimming)
+5. [Inputs for RCK ecDNA (`rck_inputs.py`)](#5-inputs-for-rck-ecdna-rck_inputspy)
+6. [Checks against the truth (`verify_subgraph.py`, `check_segment_blocks.py`, `--truth-segments`)](#6-checks-against-the-truth)
+7. [Known limitations](#7-known-limitations)
+- Appendices: [A quick start](#a-quick-start) · [B input files](#b-input-files) ·
+  [C running modes](#c-running-modes) · [D argument reference](#d-argument-reference) ·
+  [E outputs](#e-outputs) · [F recipes and troubleshooting](#f-recipes-and-troubleshooting) ·
+  [G changes from the notebooks](#g-changes-from-the-original-notebooks) ·
+  [H historical results on demo3](#h-historical-results-on-demo3_clone1_ecdna) · [I tests](#i-tests)
+
+---
+
+## 1. Phase 1: discovery
+
+> **Provenance:** (c) new: Yubi Mamiya's notebook `colo320_graphconstruction_run1_chrdiscovery`
+> (unpublished). Breakpoint snapping and long-read path links were added in the port,
+> yubi_dev@aacc399. **Code:** `simulations/subgraph_construct.py::load_paths`,
+> `::discover_amplicons`.
+
+Discovery finds groups of breakpoints that belong together. Each group is one candidate amplicon.
+
+1. Keep the novel adjacencies with read support $n_e \ge$ `--min-sv-support` (column `#NOV` of
+   `adjacency.tsv`).
+2. If `path.tsv` exists (and `--no-paths` is not given), keep the long-read paths with
+   $n_p \ge$ `--min-path-support` (default: `--min-sv-support`). Every pair of consecutive
+   extremities in a path becomes a link. This connects the two ends of the same segment, which
+   the novel-adjacency table alone never connects.
+3. Snap breakpoints on one chromosome into clusters. Positions are sorted, and a position starts
+   a new cluster when it is more than `--snap-dist` bp after the current cluster's first
+   position (its *anchor*). The two sides of one junction, for example `chr4:6344999+` and
+   `chr4:6345000-`, are 1 bp apart and fall into one cluster.
+4. Build an undirected graph on the clusters, with one edge per adjacency or path link. When
+   several links join the same two clusters, the edge keeps the largest support. Its connected
+   components with at least `--min-component-nodes` clusters are the candidate amplicons.
+5. Rank the amplicons by cluster count, then by their strongest support, $\max_e n_e$, both
+   descending. Rank 0 is the largest.
+
+**Why steps 2 and 3 exist.** Without them the original notebook split the demo3 ecDNA into
+separate 2-node pieces and found nothing (Appendix G).
+
+**Related work.** AmpliconArchitect and CoRAL also start from amplified seed intervals
+[Deshpande et al. 2019](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#deshpande2019) [Zhu et al. 2024](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#zhu2024). Discovery here instead starts from clusters of well-supported
+junctions, and amplified depth enters only in Phase 2.
+
+---
+
+## 2. Phase 2: graph construction
+
+> **Provenance:** (c) new: Yubi Mamiya's notebook `colo320_graphconstruction_run1_multichr`
+> (unpublished), ported in yubi_dev@aacc399. Bin aggregation and `--depth-mode` were added in the
+> port. **Code:** `simulations/subgraph_construct.py::load_windows`, `::aggregate_windows`,
+> `::build_full_graph`, `::avg_depth_local`.
+
+Phase 2 runs once per amplicon on the amplicon's target chromosomes, or once on the union of
+all of them with `--union`. The output is the **full graph**, before trimming.
+
+### 2.1 Depth signal
+
+The tumor depth per 1 kb bin (`window.depth.npz`) is taken from the column(s) chosen by
+`--sample`, averaged over columns for `mean-tumor`. Every `--agg-bins` consecutive bins are then
+merged into one bin, with a length-weighted mean.
+
+With `--depth-mode normal-corrected`, depth is replaced by a library-normalised tumor/normal
+ratio, expressed in tumor-depth units:
+
+```math
+d_i \;\leftarrow\; \frac{d^{T}_i / \sum_j d^{T}_j}{d^{N}_i / \sum_j d^{N}_j}\;\cdot\;\operatorname{median}_j\, d^{T}_j
+```
+
+where:
+- $d^{T}_i$ is the tumor depth of bin $i$ and $d^{N}_i$ the matched normal's;
+- the sums and the median run over all bins.
+
+Missing values are replaced by the chromosome median before segmentation. Computed by
+`subgraph_construct.py::load_windows`.
+
+### 2.2 Amplification threshold
+
+For each chromosome $c$:
+
+```math
+T_c \;=\; \min\!\Big(\tilde d_c + k_{\mathrm{mad}}\cdot 1.4826\,\operatorname{MAD}_c,\;\; k_{\mathrm{cn}}\,\tilde d_c\Big)
+```
+
+where:
+- $\tilde d_c$ is the median of the chromosome's aggregated bin depths;
+- $\operatorname{MAD}_c$ is their median absolute deviation, which scipy's
+  `median_abs_deviation(..., scale='normal')` multiplies by $1.4826$, so the term is a robust
+  estimate of the standard deviation [Rousseeuw & Croux 1993](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#rousseeuw1993);
+- $k_{\mathrm{mad}}$ is `--mad-mult` (1.5) and $k_{\mathrm{cn}}$ is `--cn-mult` (1.5).
+
+$T_c$ is stored per chromosome and reused by region growth (section 4.3). Computed by
+`subgraph_construct.py::build_full_graph`.
+
+### 2.3 Depth segmentation
+
+> **Provenance:** (a) existing technique: binary segmentation with an L2 cost, as implemented in
+> `ruptures` [Truong et al. 2020](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#truong2020) [Scott & Knott 1974](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#scott1974). It is used inside (c) new code. The penalty is a
+> BIC-type penalty [Yao 1988](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#yao1988) with a free scale. **Code:**
+> `subgraph_construct.py::build_full_graph` (`rpt.Binseg(model="l2", min_size=--min-seg-bins)`).
+
+Each chromosome's bin depth vector $x_1,\dots,x_n$ is cut into segments by binary segmentation.
+Segmentation stops when no split lowers the penalised cost
+
+```math
+\sum_{s}\sum_{i\in s}\big(x_i-\bar x_s\big)^2 \;+\; \beta\,|\mathcal S|,
+\qquad
+\beta \;=\; \widehat{\operatorname{Var}}(x)\,\ln n\,\cdot\,\lambda_{\mathrm{pen}}
+```
+
+where:
+- $\mathcal S$ is the set of segments $s$ and $\bar x_s$ is the mean of segment $s$;
+- $\widehat{\operatorname{Var}}(x)$ is the variance of the chromosome's bins, including any
+  amplified bins;
+- $\lambda_{\mathrm{pen}}$ is `--penalty-scale` (1.0).
+
+A segment is **amplified** when $\bar x_s > T_c$.
+
+### 2.4 Extremities, imputed extremities and imputed adjacencies
+
+The ends of each amplified segment snap to an observed extremity (row of `extremity.tsv`) within
+`--tolerance` bp. If there is none, a new **imputed extremity** `imputed_ext_<chr>_<n>` is created
+with reference read count `#REF = 0`.
+
+Three kinds of **imputed adjacency** (`EDGE_TYPE = imputed_variant`) are proposed for each
+amplified segment $s$ with mean depth $\bar x_s$:
+
+| kind | joins | weight |
+|---|---|---|
+| `intra` | $s$'s end (+) to $s$'s start (−): a candidate circularising junction | $\bar x_s$ |
+| `inter` | $s$'s end (+) to the start (−) of the next amplified segment on the chromosome | $(\bar x_s+\bar x_{s+1})/2$ |
+| `anchor` | $s$'s start (−) to the nearest observed extremity (+), if within `--max-anchor-dist` | $\bar x_s/2$ |
+
+The weight of an imputed adjacency is a **depth, not a read count**. This matters for seeds
+(section 4.1). Imputed adjacencies stand for junctions the SV caller may have missed. Stage 3
+charges a penalty for each one it uses.
+
+### 2.5 The full graph
+
+- **Nodes.** Each extremity $E$ gives two nodes, $E_+$ at `START` and $E_-$ at `END`. The ID is
+  `<EID>_<orient>`.
+- **Extremity edges** (reference adjacencies) join $E_+$ and $E_-$, with weight `#REF`: reads
+  that continue along the reference across the breakpoint.
+- **Reference edges** (segments) join consecutive extremities along the chromosome,
+  $E_{i,-} \to E_{i+1,+}$, with weight equal to the mean bin depth over the span
+  (`avg_depth_local`). Boundary nodes `<chr>_START_None` and `<chr>_END_None` close each
+  chromosome.
+- **Variant edges** (novel adjacencies) are the rows of `adjacency.tsv` with both ends on target
+  chromosomes, joining `EID-1_ORIENT-1` and `EID-2_ORIENT-2` with weight `#NOV`. The imputed
+  adjacencies are added the same way.
+
+### 2.6 Node statistics
+
+> **Provenance:** (c) new: Yubi Mamiya's notebook. It applies a robust z-score
+> [Rousseeuw & Croux 1993](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#rousseeuw1993) and a Mahalanobis distance [Mahalanobis 1936](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#mahalanobis1936). **Code:**
+> `subgraph_construct.py::node_statistics`.
+
+For each node $v$, $D_v$ (`node_depth`) is the largest weight among its reference and extremity
+edges, and $S_v$ (`var_support`) is the sum of its variant and imputed-variant edge weights.
+
+```math
+Z_v=\frac{D_v-\operatorname{median}_u D_u}{\max\!\big(1.4826\,\operatorname{MAD}_u(D_u),\,10^{-6}\big)},
+\qquad p_v = 1-\Phi(Z_v)
+```
+
+```math
+\Delta_v=\sqrt{(\mathbf f_v-\boldsymbol\mu)^{\top}\,(\Sigma+10^{-6}I)^{-1}\,(\mathbf f_v-\boldsymbol\mu)},
+\qquad q_v=1-F_{\chi^2_2}\!\big(\Delta_v^2\big)
+```
+
+where:
+- $\Phi$ is the standard normal CDF;
+- $\mathbf f_v=(D_v,S_v)$;
+- $\boldsymbol\mu$ and $\Sigma$ are the mean and covariance of $\mathbf f$ over the nodes with
+  $D_u$ at or below the median depth (the *background*), and are computed only if at least 3
+  such nodes exist;
+- $F_{\chi^2_2}$ is the $\chi^2$ CDF with 2 degrees of freedom.
+
+$Z_v$ and $p_v$ are `strat1_Z` and `strat1_pval`; $\Delta_v$ and $q_v$ are `strat2_DM` and
+`strat2_pval`. Only $p_v$ is used, for depth seeds. $\Delta_v$ is reported and nothing reads it.
+
+---
+
+## 3. Allele annotation
+
+> **Provenance:** (c) new: added in the port, yubi_dev@aacc399. Whole-chromosome phase blocks in
+> `phase_blocks.tsv` and the per-piece `segment_blocks.tsv` were added in yubi_dev@8720eaf.
+> **Code:** `subgraph_construct.py::annotate_alleles`, `::baf_stats`, `::hap_call`,
+> `::block_bounds`, `::block_pieces`, `::orient_sum`, `::phase_block_table`,
+> `::segment_block_table`.
+
+Allele annotation runs on the full graph, before trimming. It only adds columns and never
+changes which nodes or edges are kept. `--no-alleles` turns it off. The inputs are the phased
+heterozygous-SNP counts of the tumor column(s) (`snp.Aallele.npz`, `snp.Ballele.npz`) and the
+junction reads split by haplotype (`adjacency_allele.tsv`).
+
+### 3.1 Observed vs true phase
+
+The SNP counts follow the **observed** phasing. Its A/B orientation is arbitrary within each
+phase block and may flip at every block boundary. The simulator puts blocks on a fixed grid of
+`phase_block_length`, 1 Mb (stage 1, step S0 phasing). Junction reads report the **true**
+haplotype. Every span is therefore split at multiples of `--phase-block-size`. Block $j$ of
+chromosome $c$ is `c:j`, covering $[jL,(j+1)L)$ with $L$ = `--phase-block-size`. A span's
+pieces are half-open and tile it exactly (`block_bounds`).
+
+### 3.2 Segment BAF and haplotype call
+
+For a segment's span, with $A$ and $B$ the summed phased counts after orientation (section 3.4):
+
+```math
+\mathrm{BAF}=\frac{B}{A+B},\qquad
+\big[\mathrm{BAF}_{\mathrm{lo}},\mathrm{BAF}_{\mathrm{hi}}\big]=\Big[\,Q_{\mathrm{Beta}(B+\frac12,\,A+\frac12)}(0.025),\;Q_{\mathrm{Beta}(B+\frac12,\,A+\frac12)}(0.975)\Big]
+```
+
+```math
+\mathrm{depth}_A = w\,(1-\mathrm{BAF}),\qquad \mathrm{depth}_B = w\,\mathrm{BAF}
+```
+
+where:
+- $Q_{\mathrm{Beta}(\alpha,\beta)}$ is the Beta quantile function, so the interval is the 95%
+  Jeffreys interval for a binomial proportion [Brown et al. 2001](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#brown2001);
+- $w$ is the segment's `WEIGHT` (mean depth).
+
+Pooling heterozygous-SNP counts over a segment to estimate its BAF is standard in
+allele-specific copy-number callers [Van Loo et al. 2010](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#vanloo2010) [Zaccaria & Raphael 2020](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#zaccaria2020).
+
+The haplotype call `seg_hap`, written $h_{\mathrm{seg}}$, is `hap_call(BAF, n_snps)`:
+
+```math
+h_{\mathrm{seg}}=\begin{cases}
+\mathrm{unknown} & n_{\mathrm{snps}}<m \text{ or no allele reads}\\
+\mathrm{A} & \mathrm{BAF}\le \kappa\\
+\mathrm{B} & \mathrm{BAF}\ge 1-\kappa\\
+\mathrm{AB} & \text{otherwise}
+\end{cases}
+```
+
+where:
+- $m$ is `--min-snps` (3);
+- $\kappa$ is `--hap-baf-cutoff` (0.25).
+
+A zero-length segment between the two sides of one junction is `no_span` (a *phantom* segment).
+A segment that spans more than one block with SNPs, where some block is unoriented, is
+`unknown`, because its pooled BAF mixes two arbitrary frames.
+
+An amplified segment never reaches BAF 0 or 1, because the unamplified chromosome copies still
+contribute both alleles. On demo3, ecDNA segments on one haplotype read about 0.05 or 0.95.
+
+### 3.3 Junction read label
+
+For an observed junction with phased reads $r_A$ and $r_B$ and unphased reads $r_U$:
+
+```math
+f_B=\frac{r_B}{r_A+r_B},\qquad
+h_{\mathrm{junc}}=\begin{cases}
+\mathrm{unphased} & r_A+r_B<m_{\mathrm{ph}}\\
+\mathrm{B} & f_B\ge \pi\\
+\mathrm{A} & f_B\le 1-\pi\\
+\mathrm{mixed} & \text{otherwise}
+\end{cases}
+```
+
+where $h_{\mathrm{junc}}$ is the column `junction_hap`, $m_{\mathrm{ph}}$ is `--min-phased-reads` (5) and $\pi$ is `--junction-purity` (0.8). Imputed adjacencies get `imputed`, and junctions without
+allele data get `no_data`. The column `phased_frac` is $(r_A+r_B)/(r_A+r_B+r_U)$.
+
+Each junction end also gets a **flank**: the segment beside it, up to `--allele-flank` bp, and
+stopping at the nearest other observed breakpoint more than `--bp-pair-gap` bp away. A `+` end is
+a segment's high end, so its flank lies to the left; a `-` end's flank lies to the right. The
+flank's BAF and call give `BAF_end1/2` and `hap_end1/2`. They combine into `expected_hap`:
+
+- `unknown` if either end is `unknown`;
+- else `ambiguous` if either end is `AB`;
+- else the shared haplotype if both ends agree;
+- else `crossing`.
+
+`allele_consistent` is true when the read label equals `expected_hap`. For `crossing` it is true
+when the label is `mixed`, since the simulator draws a crossing read's haplotype from either end
+with equal probability.
+
+### 3.4 Phase-block orientation by junction votes
+
+> **Provenance:** (c) new: this pipeline's idea. Pure-haplotype junctions orient the phase blocks
+> of the segments they attach to. **Code:** `annotate_alleles` (votes), `::orient_sum`.
+> [citation needed: published method that orients phase blocks with SV-junction reads, if any]
+
+Each junction labelled `A` or `B` votes once in every block piece of its two flanks whose own
+call is clearly one haplotype: "same" if that call equals the junction label, "flip" otherwise.
+Votes come from the **full** graph's junctions.
+
+```math
+o_j=\operatorname{sign}\big(V^{\mathrm{same}}_j - V^{\mathrm{flip}}_j\big)\in\{1,-1,0\}
+```
+
+where:
+- $V^{\mathrm{same}}_j$ and $V^{\mathrm{flip}}_j$ are the vote counts of block $j$;
+- $o_j=1$ keeps the observed frame and $o_j=-1$ swaps A and B in every count of the block before
+  any BAF or call is made;
+- $o_j=0$ (tied, or no votes) keeps the observed frame, and the affected rows get
+  `phase_status = observed`.
+
+`BAF_observed` keeps the unoriented value. `used_for_phase_orient` marks the junctions whose
+flanks touch an oriented block. The summary reports how many consistent junctions were not used
+to orient blocks, which is the only independent part of the consistency check: the voting
+junctions are consistent by construction. `--no-phase-orient` turns voting off.
+
+**Known gap.** A block gets no vote when no pure junction attaches to a clearly one-haplotype
+segment inside it. This happened in **demo7**: blocks chr4:185 and chr4:186 hold only
+haplotype-crossing `ecdna1` junctions and pure-A `ecdna2` junctions on segments where `ecdna1`
+(B) and `ecdna2` (A) overlap, which read as mixed (BAF ≈ 0.36). Those blocks kept an arbitrary
+frame, A and B were swapped over about 1.6 Mb of `ecdna1`, and RCK's flow objective rose to
+39.3. `segment_blocks.tsv` (section 3.5) lets stage 3 choose the frame of such blocks instead
+(RCK `--block-flip unoriented`).
+
+### 3.5 `phase_blocks.tsv` and `segment_blocks.tsv`
+
+> **Provenance:** (c) new, yubi_dev@8720eaf (2026-10-25). **Code:**
+> `subgraph_construct.py::phase_block_table`, `::segment_block_table`; copy numbers from
+> `rck_inputs.py::span_cn`.
+
+**Why.** Before 8720eaf, `phase_blocks.tsv` listed only voted blocks, and segments carried a
+single pooled BAF. Stage 3 could not see that a segment straddled an unoriented block, nor
+re-orient one.
+
+- `phase_blocks.tsv` lists every block that a segment or junction-end flank of the **trimmed**
+  subgraph touches, plus every voted block. Unvoted blocks get 0/0 votes, orientation 0 and
+  `status = no_votes`. `n_snps` counts each SNP once, over the union of the subgraph's spans
+  inside the block. Sorting is numeric within a chromosome. On demo7 the new rows show 14
+  unoriented blocks: chr4:173–184 in the unamplified gap, plus chr4:185 and chr4:186.
+- `segment_blocks.tsv` has one row per (segment, block piece). Phantom segments are excluded.
+  Each row gives the observed-phase counts, the orientation, the oriented counts and BAF, and
+  `CN_TOTAL`, `CN_A` and `CN_B` computed as for whole segments (section 5.3). The last piece
+  includes the segment's end base, as the segment does.
+
+**Effect.** demo7's union subgraph, rebuilt with this file, was otherwise byte-identical to the
+committed one. RCK with `--block-flip unoriented` flipped chr4:185 and chr4:186. Its flow
+objective fell from 39.26 to 9.13, and both nested species were recovered (composites
+0.43 / 0 → 0.994 / 0.9996; amplicon-allele-analysis `CHANGELOG.md`, demo7 entries).
+
+---
+
+## 4. Seeds, candidate regions and trimming
+
+> **Provenance:** (c) new: Yubi Mamiya's notebook, ported in yubi_dev@aacc399.
+> `--observed-seeds-only` was added in the port; region growth (`--max-extend`) in yubi_dev@27f6232
+> (2026-10-27). **Code:** `subgraph_construct.py::trim_graph`, `::amplified_runs`,
+> `::grow_interval`.
+
+### 4.1 Seeds
+
+- **Structural seeds:** both nodes of every adjacency edge with weight $\ge$
+  `--strong-sv-support`. The edge may be observed or imputed. With `--observed-seeds-only`,
+  imputed adjacencies are excluded: their weight is a depth (often 30 or more), so without the
+  flag every depth-amplified region seeds itself, including ordinary copy-number gains.
+- **Depth seeds:** nodes $v$ with $D_v \ge$ `--seed-cn-mult` $\times \operatorname{median}_u D_u$
+  and $p_v <$ `--seed-pval`.
+
+The median runs over the graph's nodes, which sit at breakpoints and so mostly inside the
+amplicons. It is therefore near the amplified depth, not the background. In bench_nested
+`ctrl_separate` the median was 129 (s602) and 176 (s601) against a chr7 background of about 27,
+and **no node was a depth seed**.
+
+### 4.2 Candidate regions
+
+Each seed at position $x$ gets the interval $[x-b,\,x+b]$, where $b$ is `--local-buffer`
+(25 kb). Structural seeds then grow (section 4.3). On each chromosome, intervals closer than
+`--max-merge-gap` (1 Mb) are merged. Only merged regions that contain a structural seed are kept.
+
+### 4.3 Region growth along amplified runs (`--max-extend`)
+
+> **Provenance:** (c) new, yubi_dev@27f6232. **Motivating failure:** bench_nested
+> `ctrl_separate_s601` and `s602`.
+
+An **amplified run** on chromosome $c$ is a maximal sequence of consecutive reference edges,
+sorted by start, each with weight $w > T_c$ (section 2.2). Consecutive reference edges are
+joined by one extremity edge, so a run is contiguous reference sequence. A structural seed's
+interval $[s,e]$ grows along every run $R=\{[l_k,h_k]\}$ it touches:
+
+```math
+e' = \max\!\Big(e,\; \max\{h_k : e<h_k\le e+X\} + b\Big),\qquad
+s' = \min\!\Big(s,\; \min\{l_k : s-X\le l_k< s\} - b\Big)
+```
+
+where:
+- $X$ is `--max-extend` (5,000,000) and $b$ is `--local-buffer`;
+- a run touches $[s,e]$ when it starts before $e$ and ends after $s$;
+- a term is skipped when its set is empty.
+
+Growth therefore stops at the last whole edge of the run within $X$ of the interval. It does not
+cut an edge at exactly $X$. Depth seeds do not grow. A run that growth added sequence on is
+listed under `Extended along amplified runs` in `summary.txt` (and as `[extend]` in the log). It
+is marked `CAP` when no final region covers it whole.
+
+**Why.** Candidate regions used to be only $\pm b$ around each seed, merged across gaps of at
+most 1 Mb. An amplified stretch more than about 1 Mb from every junction end was dropped even
+when its depth was clearly amplified. Depth seeds did not fill the gaps (section 4.1).
+
+- In s602, `ecdna2`'s chr7 junction ends at 55.536, 56.620, 56.656, 56.906 and 57.975 Mb left
+  gaps of 1.034 Mb and 1.019 Mb, and 4 of its 8 segments were lost.
+- In s601, a 1.387 Mb gap on chr1 (211.003–212.390 Mb) lost 3 segments.
+
+**Effect.** Rebuilt with growth, the two subgraphs went from 13/16 (s601) and 12/16 (s602) true
+segments to 16/16, with all junctions kept. Both pass `verify_subgraph.py`. On the other 12
+bench_nested subgraphs and demo5–demo8, `edges.tsv`, `nodes.tsv`, `phase_blocks.tsv`,
+`segment_blocks.tsv`, `scale.json`, `cn_profile.tsv`, `paths.tsv` and `truth_coverage.tsv` were
+byte-identical. Only `summary.txt` changed, in 14 of these 18 folders. No region hit the cap, and
+`--max-extend 0` reproduces the old regions. In stage 3, `ctrl_separate_s601` went from composite
+0.759 to 0.982 (RCK `results/bench_nested/README.md`).
+
+**Related work.** AA and CoRAL also start their search from amplified seed intervals
+[Deshpande et al. 2019](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#deshpande2019) [Zhu et al. 2024](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#zhu2024). This growth rule, along contiguous above-threshold reference
+sequence from junction seeds, is this pipeline's own.
+
+### 4.4 Trimming
+
+1. Keep the edges whose two nodes both lie in a kept candidate region.
+2. Also keep adjacency edges with weight $\ge$ `--jump-sv-support` even when they leave the
+   regions. Imputed adjacencies count only without `--observed-seeds-only`.
+3. Drop connected pieces with fewer than `--min-island-nodes` nodes.
+
+The trimmed nodes and edges are `nodes.tsv` and `edges.tsv`.
+
+---
+
+## 5. Inputs for RCK ecDNA (`rck_inputs.py`)
+
+> **Provenance:** (c) new, yubi_dev@bf79d23 (2026-10-23). Path clipping was added in
+> yubi_dev@e3fcba5 (2026-10-29). **Code:** `simulations/rck_inputs.py::RCKInputs`, called from
+> `subgraph_construct.py::main` / `::run_one`.
+
+**Why.** RCK `rck-ecdna` first needed windows, extremities and HATCHet input next to the
+subgraph. Writing the scales and copy numbers into the subgraph folder lets RCK run from the
+folder alone (`--subgraph-dir`, RCK `--inputs subgraph`). Everything here is computed from
+`obs/`. Two scales convert counts to copy numbers:
+
+- $\gamma$ (`depth_per_copy`): tumor depth contributed by one copy per cell, averaged over cells;
+- $\theta$ (`junction_reads_per_copy`): reads spanning one copy of an adjacency.
+
+### 5.1 Depth per copy γ: purity and ploidy fit
+
+> **Provenance:** (c) modified from ASCAT [Van Loo et al. 2010](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#vanloo2010). Borrowed from ASCAT: a grid over
+> tumor purity, scoring each candidate by how close the implied allele-specific tumor copy
+> numbers are to non-negative integers. New here:
+> - parameterising the grid by the copy number at median depth;
+> - segment allelic imbalance from *phased* SNP sums with the binomial variance removed;
+> - a BAF consistency term;
+> - per-ploidy-class optima;
+> - choosing the class jointly over tumor samples. HATCHet also infers copy numbers jointly over
+>   several samples and decides between solutions with and without a whole-genome duplication
+>   [Zaccaria & Raphael 2020](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#zaccaria2020); here only the ploidy class is shared, not the copy numbers.
+>
+> **Code:** `rck_inputs.py::_blocks`, `::_segments`, `::_fit`, `::estimate_scales`.
+
+**Why.** Bulk depth gives copy number only up to a scale. "Mean depth / 2" is wrong as soon as
+the tumor is not diploid: with a whole-genome doubling every copy number comes out about half.
+
+**Step 1: blocks.** The genome is cut into 1 Mb blocks $j$ with mean depth $\bar d_j$. Blocks
+with fewer than half their bins are dropped. Phased SNP counts are summed in 100 kb sub-blocks
+$u$ with $N_u=A_u+B_u\ge 200$. Phase flips are rare at that size. The squared imbalance of a
+sub-block, with the sampling variance removed, is
+
+```math
+\delta_u=\Big(x_u-\tfrac12\Big)^2-c_{\mathrm{od}}\,\frac{x_u(1-x_u)}{N_u},\qquad x_u=\frac{B_u}{N_u},
+```
+
+and $D_j$ is the mean of $\delta_u$ over the sub-blocks of block $j$. A block needs at least 5
+such sub-blocks.
+
+- $c_{\mathrm{od}}=1.15$ (`OVERDISPERSION`) inflates the binomial variance for beta-binomial
+  allele counts. [citation needed: source of the 1.15 over-dispersion factor]
+
+**Step 2: segments.** With $\tilde d$ the median block depth and $r_j=\bar d_j/\tilde d$, blocks
+with $r_j\ge 2.5$ are dropped, since amplified blocks would only add noise. Each chromosome's
+blocks are segmented with PELT [Killick et al. 2012](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#killick2012) (ruptures, L2 cost, minimum 3 blocks, penalty
+20) on the 2-D signal $\big(r_j/0.05,\ \sqrt{\max(D_j,0)}/0.02\big)$. Segment $k$ has $n_k$ blocks
+and
+
+```math
+R_k=\operatorname{mean}_{j\in k} r_j,\qquad
+M_k=\tfrac12-\sqrt{\max\big(\operatorname{mean}_{j\in k}D_j,\,0\big)},\qquad
+w_k=\frac{n_k}{\sum_{k'} n_{k'}}
+```
+
+where $M_k$ is the segment's minor-allele BAF (mBAF).
+
+**Step 3: grid score.** For each purity $\rho\in\{0.20,0.21,\dots,1.00\}$ and each cell-averaged
+copy number at median depth $c\in\{1.000,1.005,\dots,8.000\}$ (1401 values):
+
+```math
+\tau_k=R_k\,c,\qquad
+n^{\mathrm{maj}}_k=\frac{\tau_k(1-M_k)-(1-\rho)}{\rho},\qquad
+n^{\mathrm{min}}_k=\frac{\tau_k M_k-(1-\rho)}{\rho}
+```
+
+```math
+a_k=\max\!\big(0,\operatorname{round}(n^{\mathrm{maj}}_k)\big),\qquad
+b_k=\max\!\big(0,\operatorname{round}(n^{\mathrm{min}}_k)\big)
+```
+
+```math
+e_k=\min\!\Big(|n^{\mathrm{maj}}_k-a_k|+|n^{\mathrm{min}}_k-b_k|,\ \tfrac12\Big)+\tfrac12\,\mathbf 1\big[n^{\mathrm{min}}_k<-0.3\big]
+```
+
+```math
+\hat m_k=\frac{\rho\,\min(a_k,b_k)+(1-\rho)}{\rho\,(a_k+b_k)+2(1-\rho)},\qquad
+\beta_k=\min\!\Big(\frac{|M_k-\hat m_k|}{0.01},\ 6\Big)
+```
+
+```math
+S(\rho,c)=\sum_k w_k\,e_k\;+\;\kappa\sum_k w_k\,\beta_k,\qquad \kappa=0.03
+```
+
+where:
+- $\tau_k$ is the segment's cell-averaged total copy number;
+- $n^{\mathrm{maj}}_k$ and $n^{\mathrm{min}}_k$ are the tumor's major and minor allele copy
+  numbers, after removing the normal cells' one copy of each allele;
+- $e_k$ is the distance to the nearest integer state (the ASCAT idea), capped at ½, plus a
+  penalty for clearly negative minor copy numbers;
+- $\hat m_k$ is the mBAF that the integer state predicts;
+- $\beta_k$ is the BAF consistency term. It separates, for example, a pure diploid tumor from an
+  impure tetraploid one: copy-neutral LOH reads BAF 0 in the first and $(1-\rho)/2$ in the second.
+
+**Step 4: ploidy classes.** Each grid point has a tumor ploidy $\psi=\sum_k w_k(a_k+b_k)$ and a
+cell ploidy $\sum_k w_k\tau_k$. Points with $\psi\in[1.5,6.5]$ fall into class
+$C=2\operatorname{round}(\psi/2)\in\{2,4,6\}$. The best point of each class is kept, and it
+gives
+
+```math
+\gamma_C=\tilde d / c^{*}_C .
+```
+
+**Step 5: joint class.** A whole-genome doubling is truncal, so the class is chosen once for all
+tumor samples:
+
+```math
+C^{*}=\arg\min_{C}\ \sum_{s\in\text{tumors}} S_s(C),
+```
+
+over the classes every tumor sample has. Each sample then takes its own $\gamma$ and purity
+within $C^{*}$. `--rck-ploidy {2,4,6}` sets $C^{*}$ directly. A sample that lacks that class uses
+its own best class. The normal sample gets $\gamma=\tilde d/2$. With several tumor columns
+(`--sample mean-tumor`), $\gamma$ is the mean of their $\gamma$s, since mean depth scales
+linearly. `--rck-depth-per-copy` overrides $\gamma$.
+
+`scale.json` keeps every class's solution (`alternatives`), so a wrong call is easy to spot.
+
+Checked on:
+- demo3: 13.76, truth about 13.8;
+- demo4: 13.68, truth about 13.7;
+- a run with a whole-genome doubling: 7.29 at purity 0.80, truth 7.29 at 0.80.
+
+**Known failure: bench_nested `nest_cross_3sp_s403`** (bench_nested_v2). The fit chose class 6
+(purity 0.57, γ = 6.51; the other cases are about 13.8, and the truth purity is 0.80) by a score
+of 0.114 against 0.122 for class 2. Segment copy numbers came out about 2× the truth. The first
+benchmark's `nest_cross_1to1_s501`, `s502` and `nest_cross_3sp_s406` had the same error (class 4,
+γ 7.4–7.9), and s502's correct fit had won by only 0.002.
+
+A rule that chose the class from the matched normal was proposed and withdrawn on 2026-10-31.
+Across classes, $\gamma\times$ cell ploidy is the tumor's mean depth, so a normal cannot pick
+the class; the rule only encoded "prefer ploidy 2". The bench subgraphs are therefore built with
+an explicit `--rck-ploidy 2` (`BENCH_NESTED_RCK_PLOIDY=2`). s403's copy numbers then match the
+truth (0.93×), but RCK still fails on it (0.545), so that failure lies in the decomposition, not
+the scale. See amplicon-allele-analysis `CHANGELOG.md` and RCK `results/bench_nested/README.md`.
+
+### 5.2 Junction reads per copy θ
+
+> **Provenance:** (c) new. **Code:** `rck_inputs.py::junction_scale`.
+
+```math
+\theta=\frac{\sum_{j\in\mathcal B}\ \rho^{\mathrm{ref}}_j}{\sum_{j\in\mathcal B}\ \bar d_j(\pm 25\,\mathrm{kb})/\gamma_1}
+```
+
+where:
+- $\rho^{\mathrm{ref}}_j$ is extremity $j$'s reference read count `#REF`;
+- $\mathcal B$ is the set of **background extremities**: rows of `extremity.tsv` more than 1 Mb
+  from every discovered amplicon's breakpoint span, with local copy number
+  $\bar d_j/\gamma_1\in[0.5,8]$;
+- $\bar d_j(\pm 25\,\mathrm{kb})$ is the mean depth within 25 kb of extremity $j$;
+- $\gamma_1$ is the depth per copy of the **first tumor sample**. The simulator writes SV tables
+  for that sample only, so $\theta$ and every junction copy number refer to it (`junction_sample`
+  in `scale.json`).
+
+$\theta$ is not estimated with fewer than 5 background extremities, and must then be given with
+`--rck-junction-reads-per-copy`. With `--chroms`, no amplicon is excluded.
+
+**Observed bias.** The fitted $\theta$ is below the simulator's value:
+- demo7: 4.55 against 6.50, which put junction copy numbers about 40% above segment copy
+  numbers;
+- bench_nested: 2.6–5.9 against 6.5.
+
+demo5 and demo6 had fewer than 5 background extremities. Every tracked demo and bench subgraph
+is therefore built with `--rck-junction-reads-per-copy 6.5` (`bench_nested.py::SUBGRAPH_FLAGS`),
+the simulator's own value. The data alone give about 6.6: on demo5, the ecDNA junctions give
+6.58, and demo5's `estimate_junction_theta.py` reproduces 6.50 from the simulator settings.
+Section 7 gives a possible cause.
+
+### 5.3 Copy-number columns
+
+> **Code:** `rck_inputs.py::span_cn`, `::annotate_edges`.
+
+For a segment edge over $[l,h]$ (inclusive end) with oriented BAF and $n_{\mathrm{snps}}$ SNPs:
+
+```math
+\mathrm{CN}^{\mathrm{tot}}=\frac{\bar d_{[l,h+1)}}{\gamma},\qquad
+\mathrm{CN}^{A}=\mathrm{CN}^{\mathrm{tot}}\,(1-\mathrm{BAF}),\qquad
+\mathrm{CN}^{B}=\mathrm{CN}^{\mathrm{tot}}\,\mathrm{BAF}
+```
+
+where:
+- $\mathrm{CN}^{\mathrm{tot}}$, $\mathrm{CN}^{A}$ and $\mathrm{CN}^{B}$ are the columns `CN_TOTAL`, `CN_A` and `CN_B`;
+- $\bar d$ is the mean bin depth of the `--sample` column(s) over the span, falling back to the
+  edge's `WEIGHT` when no bin has depth;
+- `CN_A` and `CN_B` are left empty below 5 SNPs (`MIN_SNPS_ALLELE`).
+
+These are **observed** cell-averaged segment copy numbers. For an `extremity` or `variant` edge
+with weight $n$ (`#REF` or `#NOV`):
+
+```math
+\mathrm{CN}=n/\theta .
+```
+
+This is the **observed adjacency copy number**: reference adjacency for `extremity` edges, novel
+adjacency for `variant` edges. RCK's flow assigns the integer **inferred** adjacency copy number.
+Imputed adjacencies get no `CN`.
+
+### 5.4 `cn_profile.tsv` and region flank copy numbers
+
+`cn_profile.tsv` holds the cell-averaged copy number $\bar d/\gamma$ in 100 kb bins along every
+chromosome of the subgraph (`rck_inputs.py::cn_profile`). In `scale.json`, `region_flank_cn` is,
+for each run of segments (merged across gaps of at most 1 Mb, `::regions_of`), the mean of
+$\bar d/\gamma$ over $[s-1\,\mathrm{Mb}, s-10\,\mathrm{kb})$ and
+$[e+10\,\mathrm{kb}, e+1\,\mathrm{Mb})$. RCK uses it as the background copy number beside each
+amplified region.
+
+### 5.5 Long-read paths (`paths.tsv`, `clip_path`)
+
+> **Provenance:** (c) new. The path filter is from yubi_dev@bf79d23; clipping was added in
+> yubi_dev@e3fcba5. **Code:** `rck_inputs.py::subgraph_paths`, `::clip_path`,
+> `::_reference_join`.
+
+A path from `obs/path.tsv` is a list of extremity tokens in (entry, exit) pairs, one per segment
+traversal. Each inner (exit, entry) pair is a join. `clip_path` merges into one traversal any join
+that is a plain reference continuation ($\mathrm{chr}{:}p{+}$ next to $\mathrm{chr}{:}(p{+}1){-}$)
+whose extremities are not subgraph nodes. Every remaining join must be between subgraph nodes,
+and at least one join must remain. The read's outer tokens are kept as they are, since RCK
+compares paths junction by junction. `NSTEP` follows the clipped path.
+
+**Why.** The simulator cuts paths at its own segment boundaries. Under inherited haplotype labels
+(stage 1, `hap_labels: inherit`), some of those boundaries are reference continuations with no
+subgraph node. The old rule dropped a path unless every boundary, read ends included, was a
+node. As a result, `paths.tsv` was empty for bench_nested_v2 `ctrl_dup_s702` and `s703`, and most
+paths were dropped elsewhere.
+
+**Effect.** On bench_nested_v2 the clipped paths raise the count from 0–10 to 6–23 per case, and
+the paths spanning at least 2 junctions (the ones RCK uses) from 0–2 to 0–3. The graphs are
+byte-identical. RCK on the rebuilt s703 and s301 was unchanged, because their few multi-junction
+paths are already explained by the wrong rank-1 answers.
+
+---
+
+## 6. Checks against the truth
+
+These tools read `truth/` and are for simulations only. They score the subgraph and never change
+it.
+
+### 6.1 `--truth-segments` coverage
+
+> **Provenance:** (c) new, yubi_dev@aacc399 (replaces the notebook's AmpliconArchitect
+> comparison). **Code:** `subgraph_construct.py::truth_coverage`.
+
+For each true segment $t$ (a BED/TSV row), coverage is
+
+```math
+\mathrm{cov}_t=100\cdot\frac{|t\cap U|}{|t|},
+```
+
+where $U$ is the union of the trimmed subgraph's reference and extremity edge spans. A segment
+counts as covered when $\mathrm{cov}_t\ge$ `--coverage-threshold` (80).
+
+### 6.2 `verify_subgraph.py`
+
+> **Provenance:** (c) new, yubi_dev@517e4ab. Scoring against every truth phasing (`PHASINGS`,
+> `B_SHARE`, `read_label`) was added in yubi_dev@618697f. Segment calls against summed haplotypes,
+> the borderline rule and `--hap-baf-cutoff` were added in yubi_dev@e3fcba5. **Code:**
+> `simulations/verify_subgraph.py::score_folder`, `::report` and the helpers named below.
+
+Truth used: `truth/aa/<species>_graph.txt`, `truth/adjacency_clone.tsv`,
+`truth/rck/rck.acnt.tsv`, `truth/rck/rck.scnt.tsv`, `truth/proportions.tsv`, `truth/phasing.tsv`
+and `obs/adjacency.tsv`. For every output folder:
+
+1. **Segment recall.** True ecDNA segments are the AA sequence edges with copy count
+   $>$ `--min-cn` (0). They are converted from AA's 1-based inclusive coordinates to 0-based
+   half-open. Coverage is $\mathrm{cov}_t$ of section 6.1 over the folder's reference and
+   extremity spans (`::load_truth_segments`).
+2. **Junction recall.** The true ecDNA junctions (`IS_ECDNA`) present as variant edges, matched
+   by `AID`.
+3. **Precision.** Subgraph bp per species, bp in no ecDNA, and background junctions included.
+4. **Allele calls.**
+   - *Segments.* For a reference edge lying at least 50% inside one or more species' true
+     segments, the expected call applies `hap_call`'s rule to the truth B share $\sigma$ of the
+     bulk copies:
+
+     ```math
+     \sigma=\frac{\sum_t \ell_t\,\mathrm{cn}^B_t}{\sum_t \ell_t\,(\mathrm{cn}^A_t+\mathrm{cn}^B_t)},
+     \qquad \mathrm{cn}^h_t=\sum_{k} u_k\,\mathrm{cn}^h_{t,k}
+     ```
+
+     where:
+     - $t$ runs over the `rck.scnt.tsv` segments overlapping the edge, with overlap length
+       $\ell_t$;
+     - $u_k$ is clone $k$'s share of the first tumor sample (normal cells included), so every
+       species and chromosome covering the segment counts, as the SNP reads do
+       (`::truth_segment_haplotypes`, `::truth_seg_hap`).
+
+     A share within 0.05 (`HAP_MARGIN`) of $\kappa$ or $1-\kappa$ is `borderline` and not scored
+     (`::expected_seg_hap`). On an unoriented block (`phase_status = observed`), A and B count as
+     the same call. Without `rck.scnt.tsv`, the species' haplotype labels are used.
+   - *Junctions.* Each truth junction carries every phasing it is traversed with
+     (`PHASINGS` from `rck.acnt.tsv`; `PHASING` alone without it). The expected B share of its
+     phased reads is
+
+     ```math
+     \sigma_B=\frac{\sum_{\phi} c_\phi\,\cdot\,\#_B(\phi)/2}{\sum_\phi c_\phi},
+     ```
+
+     where:
+     - $\sigma_B$ is the column `B_SHARE`;
+     - $\phi\in\lbrace AA,AB,BA,BB\rbrace$ is a haplotype labelling;
+     - $c_\phi=\sum_k u_k\,\mathrm{cn}_{\phi,k}$ is its bulk copy number;
+     - $\#_B(\phi)$ counts the B's in $\phi$. A crossing copy reports either end's haplotype
+       with equal probability, as the simulator draws it (`::b_share`).
+
+     The expected label is `read_label` applied to $\sigma_B$ and `--junction-purity`, the rule of section 3.3.
+5. **Phase blocks.** The truth orientation of block $j$ is the sign of the mean phase indicator
+   $\xi$ (`XI` in `truth/phasing.tsv`) over its SNPs, with a mean of exactly 0 counted as $-1$.
+   Its purity is $(1+|\bar\xi|)/2$ (`::truth_block_orientation`). Every oriented block of
+   `phase_blocks.tsv` is compared with it.
+
+**Verdict.**
+- Per species: `OK` when some folder covers all of its segments and holds all of its junctions.
+- `overall: PASS` when every species is OK and no folder has a wrong segment call, wrong
+  junction label or wrong block orientation; otherwise `CHECK ABOVE`. The exit code is 0 or 1.
+- Junctions traversed with several phasings are listed.
+
+**Why the multi-phasing and summed-haplotype rules.**
+- Under the simulator's old `per_step` labels, one junction could carry AA on one copy and BB on
+  another. Two `mixed` labels in the first bench_nested were therefore flagged wrong, though their
+  reads were right: `ctrl_dup_s702` `sim00014` (AA + BB, reads 183/188) and `nest_cross_3sp_s402`
+  `sim00008` (AA + BA, 135/47 against 133/44 expected).
+- Segment calls had been scored against the nested species' label alone. In shared sequence
+  (nested species on one haplotype, outer on the other) that gave 34 false "wrong" calls on
+  bench_nested_v2, which went to 0 with the summed rule.
+
+### 6.3 `check_segment_blocks.py`
+
+> **Provenance:** (c) new, yubi_dev@8720eaf. **Code:** `simulations/check_segment_blocks.py::check`.
+
+For every non-phantom reference edge, the script checks that:
+1. its pieces tile $[\min(\mathrm{POS}_1,\mathrm{POS}_2),\max(\cdot))$ exactly, in order, with
+   the edge's keys;
+2. the summed piece `n_snps`, `A_count` and `B_count` equal the edge's (oriented by the same
+   rule);
+3. a single-piece edge has the edge's `CN_TOTAL`, `CN_A` and `CN_B`;
+4. each piece's orientation is its block's orientation in `phase_blocks.tsv`, and every block is
+   listed there.
+
+It exits 1 on any failure.
+
+---
+
+## 7. Known limitations
+
+- **Depth seeds rarely fire.** Their reference median is the graph's node depth, which is
+  amplified (section 4.1). Region growth (`--max-extend`) is what recovers amplified sequence far
+  from junction ends.
+- **Imputed adjacencies seed by default.** Their weight is a depth. Use `--observed-seeds-only`;
+  every tracked demo and bench subgraph does.
+- **Phase blocks without a pure junction stay unoriented** (demo7: chr4:185 and chr4:186). Stage 3
+  can choose their frame with `--block-flip unoriented`. The block grid is the simulator's fixed
+  grid; on real data, set `--phase-block-size` to the phasing tool's blocks (variable blocks are
+  not supported).
+- **Ploidy class ties** (section 5.1): s403 by 0.114 against 0.122, s502 by 0.002. The bench uses
+  `--rck-ploidy 2`.
+- **θ is biased low and set by hand** on every tracked subgraph (section 5.2). A possible cause
+  (not verified): a background extremity is usually the end of a background SV. The SV allele has
+  no reference continuation, so its `#REF` reflects the copy number minus the copies that carry
+  the SV, while the denominator uses the full local copy number.
+- **SV tables exist for the first tumor sample only**, so junction copy numbers refer to it even
+  when `--sample` picks another sample.
+- **Two SNP thresholds.** `seg_hap` needs `--min-snps` (3), while `CN_A` and `CN_B` need 5
+  (`MIN_SNPS_ALLELE`). A segment with 3–4 SNPs has a haplotype call but no allele-specific copy
+  numbers.
+- `strat2_*` (the Mahalanobis statistic) is computed but unused.
+- `verify_subgraph.py` and `check_segment_blocks.py` need simulator truth. The committed
+  `verify_report.txt` files of some older subgraphs predate the 2026-10-29 scoring rules.
+
+---
+
+## A. Quick start
 
 ```bash
 # one-time setup
 pip install numpy pandas scipy networkx matplotlib ruptures tqdm
 
-# run with the settings that worked best on the demo3 simulation (section 8), here on demo5
-python subgraph_construct.py \
+# demo5, with the settings used for every tracked demo and bench subgraph
+python simulations/subgraph_construct.py \
     --sim-dir simulations/runs/demo5_cycle1_ecdna \
     --out-dir subgraphs/demo5 \
     --amplicons 0 \
-    --observed-seeds-only --strong-sv-support 20 --jump-sv-support 20
+    --observed-seeds-only --strong-sv-support 20 --jump-sv-support 20 \
+    --rck-junction-reads-per-copy 6.5
 
 # see every option
-python subgraph_construct.py --help
+python simulations/subgraph_construct.py --help
+
+# then stage 3, from the folder alone (RCK)
+python -m rck.ecdna_run --subgraph-dir subgraphs/demo5/amplicon_0 --outdir rck_out
 ```
 
-This writes `subgraphs/demo5/discovered_amplicons.json` and `subgraphs/demo5/amplicon_0/`,
-which holds the subgraph tables, a summary and a plot. Section 7 describes each output file.
+This writes `subgraphs/demo5/discovered_amplicons.json` and `subgraphs/demo5/amplicon_0/`, which
+holds the subgraph tables, a summary and a plot (Appendix E).
 
-**Requirements:** Python 3.9 or later. `tqdm` is optional and only draws progress bars. On
-demo3 the script holds all 2.7 million 1 kb windows in memory, peaking at about 600 MB of RAM.
-Building one amplicon takes about 20 seconds.
+**Requirements:** Python 3.9 or later. `tqdm` is optional and only draws progress bars. On demo3
+the script held all 2.7 million 1 kb windows in memory, peaking at about 600 MB of RAM. Building
+one amplicon takes about 20 seconds, and the purity/ploidy fit about 10 s.
 
----
+The bench_nested subgraphs are built by `simulations/bench_nested.py` with `--union
+--observed-seeds-only --strong-sv-support 20 --jump-sv-support 20 --rck-junction-reads-per-copy
+6.5 --no-plot` and, since 2026-10-31, `--rck-ploidy 2` (`BENCH_NESTED_RCK_PLOIDY=2 python
+bench_nested.py rebuild`); see [`simulations/README.md`](README.md).
 
-## 2. Input files
+## B. Input files
 
-Point `--sim-dir` at either the simulation output folder or its `obs/` subfolder. The script
-looks for `adjacency.tsv` in `<sim-dir>/obs/` first, then in `<sim-dir>/`.
+Point `--sim-dir` at the simulation output folder or its `obs/` subfolder. The script looks for
+`adjacency.tsv` in `<sim-dir>/obs/` first, then in `<sim-dir>/`.
 
 ```
 <sim-dir>/obs/
-├── adjacency.tsv              required: SV junctions
-├── extremity.tsv              required: breakpoint ends
-├── path.tsv                   optional: long-read walks (used by discovery)
+├── adjacency.tsv              required: SV junctions (novel adjacencies)
+├── extremity.tsv              required: breakpoint ends (extremities)
+├── path.tsv                   optional: long-read walks (discovery, paths.tsv)
 ├── adjacency_allele.tsv       optional: junction reads split by haplotype
 └── windows/
     ├── window.tsv.gz          required: 1 kb bin coordinates
     ├── window.depth.npz       required: depth matrix, key "mat", bins x samples
     ├── sample_ids.tsv         recommended: which column is tumor / normal
-    ├── snp.tsv.gz             optional: het SNP positions (for allele annotation)
+    ├── snp.tsv.gz             optional: het SNP positions (allele annotation, γ fit)
     ├── snp.Aallele.npz        optional: phased A-haplotype counts, SNPs x samples
     └── snp.Ballele.npz        optional: phased B-haplotype counts, SNPs x samples
 ```
 
 | File | Columns used | Used for |
 |---|---|---|
-| `adjacency.tsv` | `EID-1 #CHR-1 START-1 END-1 ORIENT-1 EID-2 #CHR-2 START-2 END-2 ORIENT-2 #NOV` | Variant edges; discovery |
-| `extremity.tsv` | `EID #CHR START END #REF` | Graph nodes; extremity edge weight (`#REF`) |
-| `path.tsv` | `PATH #NOV` | Discovery only: links breakpoints that the same read walks through |
+| `adjacency.tsv` | `AID EID-1 #CHR-1 START-1 END-1 ORIENT-1 EID-2 #CHR-2 START-2 END-2 ORIENT-2 #NOV` | Variant edges; discovery |
+| `extremity.tsv` | `EID #CHR START END #REF` (`POS0` if present) | Graph nodes; extremity edge weight (`#REF`); θ |
+| `path.tsv` | `PATH #NOV` (`NSTEP`) | Discovery links; `paths.tsv` |
 | `window.tsv.gz` | `#CHR START END` | Bin coordinates (0-based, half-open) |
 | `window.depth.npz` | `mat` | Read depth per bin; rows must match `window.tsv.gz` |
 | `sample_ids.tsv` | `SAMPLE sample_type` | Choosing the depth column (`sample_type` containing "normal" marks the normal) |
-| `snp.tsv.gz` | `#CHR POS0` | SNP positions for segment BAF |
-| `snp.Aallele.npz`, `snp.Ballele.npz` | `mat` | Phased allele counts; the tumor column(s) chosen by `--sample` are used |
+| `snp.tsv.gz` | `#CHR POS0` | SNP positions |
+| `snp.Aallele.npz`, `snp.Ballele.npz` | `mat` | Phased allele counts; the tumor column(s) chosen by `--sample` are used for annotation, every column for the γ fit |
 | `adjacency_allele.tsv` | `AID #NOV_A #NOV_B #NOV_U` | Junction allele labels, joined to `adjacency.tsv` by `AID` |
 
 If the allele files are missing, the script still runs and leaves the allele columns empty.
+`window.rdr.npz`, `window.rdcount.npz` and `snp.Tallele.npz` are not used (A + B already equals
+the total; `window.rdr.npz` is NaN-heavy at 1 kb, so depth is aggregated instead, `--agg-bins`).
+Chromosome names are normalised, so `4` and `chr4` are the same. If `sample_ids.tsv` is missing,
+column 0 is taken as the normal and columns 1 onward as the tumor samples, with a warning.
 
-Not used: `window.rdr.npz`, `window.rdcount.npz` and `snp.Tallele.npz` (A + B already
-equals the total). The spec warns that `window.rdr.npz` is NaN-heavy at 1 kb, so the script uses depth
-and aggregates bins instead (see `--agg-bins`).
+Real GRIDSS2 [Cameron et al. 2021](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#gridss2) + HATCHet [Zaccaria & Raphael 2020](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#zaccaria2020) runs in the same formats should also
+work, because the simulator writes exactly those formats. This has not been tested here.
 
-Chromosome names are normalised, so `4` and `chr4` are treated the same. If
-`sample_ids.tsv` is missing, column 0 is assumed to be the normal and column 1 onward the
-tumor samples, and a warning is printed.
-
----
-
-## 3. How it works
-
-### Phase 1: discovery
-
-Goal: find groups of breakpoints that belong together. Each group is one candidate amplicon.
-
-1. Keep junctions in `adjacency.tsv` with `#NOV >= --min-sv-support`.
-2. If `path.tsv` exists, also keep walks with `#NOV >= --min-path-support`. Each pair of
-   consecutive steps in a walk becomes a link. This joins the two ends of the same segment,
-   which the junction table alone never connects.
-3. Merge breakpoints on the same chromosome within `--snap-dist` bp into one node. The two
-   sides of a junction (e.g. `chr4:6344999+` and `chr4:6345000-`) are 1 bp apart and become
-   one node.
-4. Take connected components. Components with at least `--min-component-nodes` nodes are
-   amplicons.
-5. Rank them by node count, then by their strongest junction's support. Rank 0 is the
-   biggest.
-
-Without steps 2 and 3, the original notebook split the demo3 ecDNA into separate 2-node
-pieces and found nothing.
-
-### Phase 2: construction (run once per amplicon)
-
-For each target chromosome:
-
-1. **Depth signal.** Take tumor depth per bin (see `--sample`, `--depth-mode`), merge every
-   `--agg-bins` bins, and replace missing values with the chromosome median.
-2. **Amplification threshold.** The lower of `median + MAD_MULT × MAD` and
-   `median × CN_MULT`.
-3. **Segmentation.** Run `ruptures` binary segmentation (L2 cost) with penalty
-   `variance × ln(n) × PENALTY_SCALE`.
-4. **Amplified segments.** A segment counts as amplified if its mean depth is above the
-   threshold. Each end snaps to an existing extremity within `--tolerance` bp. If there is
-   none, a new imputed extremity is created (`imputed_ext_<chr>_<n>`, `#REF = 0`).
-5. **Imputed edges** (type `imputed_variant`):
-   - `intra`: segment end → segment start, weight = segment depth.
-   - `inter`: segment end → next amplified segment's start, weight = mean of their depths.
-   - `anchor`: segment start → nearest observed extremity within `--max-anchor-dist`,
-     weight = half the segment depth.
-6. **Extremity edges.** Every extremity `E` gets two nodes, `E_+` at `START` and `E_-` at
-   `END`, joined by an edge with weight `#REF`.
-7. **Reference edges.** Consecutive extremities along the chromosome are joined
-   (`E_i_-` → `E_{i+1}_+`). The weight is the mean depth of the bins between them. Boundary
-   nodes `<chr>_START_None` and `<chr>_END_None` close each end.
-
-Then for all target chromosomes together:
-
-8. **Variant edges.** Every junction in `adjacency.tsv` with both ends on target
-   chromosomes becomes an edge `EID-1_ORIENT-1` → `EID-2_ORIENT-2` with weight `#NOV`. The
-   imputed edges are added the same way.
-9. **Node statistics.** For each node:
-   - `node_depth` is the largest weight among its reference and extremity edges.
-   - `var_support` is the sum of its variant-edge weights.
-   - `strat1_Z` / `strat1_pval` is a robust (median/MAD) z-test on `node_depth`.
-   - `strat2_DM` / `strat2_pval` is a Mahalanobis distance on (`node_depth`,
-     `var_support`) from the lower-depth half of nodes. It is reported only and not used
-     for trimming.
-10. **Seeds.**
-    - Structural seeds are both ends of every SV edge with weight
-      `>= --strong-sv-support`.
-    - Depth seeds have `node_depth >= SEED_CN_MULT × median` and `strat1_pval < --seed-pval`.
-      The median is over the graph's nodes, which sit at breakpoints and so mostly inside the
-      amplicons. It is then near the amplified depth, not the background: in bench_nested
-      `ctrl_separate` (median 129–176 against a background of about 27) no node is a depth seed.
-11. **Candidate regions.** Each seed gets ±`--local-buffer` bp.
-    - A structural seed's interval then grows along contiguous amplified reference sequence:
-      the run of consecutive reference edges whose depth is above the chromosome's segment
-      threshold (step 2, `--mad-mult` / `--cn-mult`) that touches the interval. It grows to the
-      run's ends plus `--local-buffer`, at most `--max-extend` bp on each side, and stops where
-      the depth drops back to background. Depth seeds do not grow.
-    - Intervals closer than `--max-merge-gap` are merged, and only merged intervals containing
-      a structural seed are kept.
-    - Without growth (`--max-extend 0`), an amplified stretch more than about `--max-merge-gap`
-      from every junction end is dropped, even when its depth is clearly amplified. Two
-      junction ends 1.03 Mb apart on one ecDNA lost the segments between them in bench_nested
-      `ctrl_separate`.
-    - `summary.txt` lists, under `Extended along amplified runs`, every run that growth added
-      sequence on, marked `CAP` when no final region covers it whole. The log prints the same
-      lines as `[extend]`.
-12. **Trimming.**
-    - Keep edges with both nodes inside a candidate region.
-    - Also keep SV edges with weight `>= --jump-sv-support`, even when they leave the regions.
-    - Finally drop connected pieces with fewer than `--min-island-nodes` nodes.
-
-> **Note on imputed seeds.** By default, as in the notebook, imputed edges can be structural
-> seeds. Their weight is a depth (often 30 or more), not a read count, so every depth-amplified
-> region seeds itself. That includes ordinary copy-number gains unrelated to the ecDNA.
-> `--observed-seeds-only` stops this, and also stops imputed edges from being kept as jumps
-> in step 12.
-
----
-
-## 4. Allele annotation
-
-Allele annotation runs after the graph is built and before it is trimmed, so it never
-changes which nodes or edges are kept; it only adds columns. `--no-alleles` turns it off.
-
-### Segment edges (reference edges)
-
-For each reference edge, the script sums the tumor A and B counts of all het SNPs inside its
-span. It reports:
-- `n_snps`, `A_count`, `B_count` and `BAF = B / (A + B)`, with a 95% Jeffreys interval
-  (`BAF_lo`, `BAF_hi`).
-- Haplotype-specific depth: `depth_A = WEIGHT × (1 − BAF)` and `depth_B = WEIGHT × BAF`.
-- A haplotype call `seg_hap`: `A` if BAF ≤ `--hap-baf-cutoff`, `B` if BAF ≥ 1 − cutoff,
-  `AB` if in between, `unknown` with fewer than `--min-snps` SNPs, and `no_span` for the
-  zero-length edges between the two sides of one junction.
-
-Note that an amplified segment never reaches BAF 0 or 1: the unamplified chromosome copies
-still contribute both alleles. On demo3, ecDNA segments of one haplotype sit at about 0.05
-or 0.95.
-
-### Junction edges (variant edges)
-
-For each observed junction, the script joins `#NOV_A`, `#NOV_B` and `#NOV_U` by `AID`. It
-labels the junction by its phased reads (`junction_hap`):
-- `A` or `B` if that haplotype has at least `--junction-purity` of the phased reads.
-- `mixed` otherwise.
-- `unphased` with fewer than `--min-phased-reads` phased reads.
-
-It then reads the BAF of the segment each end attaches to (`BAF_end1`, `BAF_end2`) and calls
-each end's haplotype (`hap_end1`, `hap_end2`). An end with orientation `+` is a segment's
-high end, so its segment lies to the left; `-` means the segment lies to the right. Each
-flank stops at the nearest other observed breakpoint, or after `--allele-flank` bp.
-
-From the two ends it derives `expected_hap`: the shared haplotype if both ends agree,
-`crossing` if one end is A and the other B, `ambiguous` if either end is `AB`, and `unknown`
-otherwise. `allele_consistent` compares the read label with this expectation. In the
-simulator, a read across a crossing junction reports either end's haplotype with equal
-probability, so a crossing junction is consistent when its reads are `mixed`.
-
-### Phase-block orientation
-
-The SNP counts follow the **observed** phasing. Its A/B orientation is random in each phase
-block and flips at block boundaries; in the simulator, blocks sit on a fixed grid of
-`phase_block_length` (1 Mb in `simulation.yaml`). Junction reads report the **true**
-haplotypes. Without correction, segment calls in different blocks can't be compared, and a
-segment spanning a boundary gets a meaningless pooled BAF.
-
-The script corrects for this:
-1. Every span is split at multiples of `--phase-block-size`.
-2. Each junction with an `A` or `B` read label votes for every block its ends touch where
-   the segment is clearly one haplotype: "same" if they agree, "flip" if not.
-3. Blocks are oriented by majority; counts in flipped blocks have A and B swapped before
-   any BAF or call is made. Blocks with no votes keep the observed orientation, and the
-   affected rows get `phase_status = observed`.
-
-`BAF_observed` keeps the uncorrected value. `phase_blocks.tsv` lists the votes. A block
-whose votes disagree points to a switch error inside the block, or to a mislabelled junction.
-
-Because pure junctions are used both to orient blocks and in the consistency check, those
-checks are partly circular. `used_for_phase_orient` marks which junctions voted; the summary
-reports how many consistent junctions were not used, which is the independent check.
-`--no-phase-orient` turns this step off.
-
-For real data, set `--phase-block-size` to match your phasing tool, or `0` to treat each
-chromosome as one block.
-
----
-
-## 5. Running modes
+## C. Running modes
 
 | Mode | Command | Output folders |
 |---|---|---|
 | **Per amplicon** (default) | `--sim-dir D --out-dir O` | `O/amplicon_0/`, `O/amplicon_1/`, … one per discovered amplicon |
 | **Selected amplicons** | `--amplicons 0 2` | Only those ranks |
 | **Union** | `--union` | `O/union/`: one subgraph over every chromosome any amplicon touches |
-| **Manual chromosomes** | `--chroms 4 6` | `O/custom/`: discovery is skipped |
+| **Manual chromosomes** | `--chroms 4 6` | `O/custom/`: discovery is skipped (and no amplicon is excluded from the θ fit) |
 
-Folder numbers are **ranks** (0 = largest). The `amplicon_id` field in
-`discovered_amplicons.json` is an internal component index, not the rank.
+Folder numbers are **ranks** (0 = largest). The `amplicon_id` field in `discovered_amplicons.json`
+is an internal component index, not the rank.
 
----
-
-## 6. Argument reference
+## D. Argument reference
 
 ### Input and output
 
@@ -268,13 +944,13 @@ Folder numbers are **ranks** (0 = largest). The `amplicon_id` field in
 |---|---|---|
 | `--sim-dir PATH` | *required* | Simulation output folder, or its `obs/` folder |
 | `--out-dir PATH` | *required* | Where results go; created if missing |
-| `--sample S` | `first-tumor` | Which depth column to use: `first-tumor`, `mean-tumor` (average of all tumor columns), a `SAMPLE` name from `sample_ids.tsv` (e.g. `sim_tumor1`), or a 0-based column number |
-| `--depth-mode M` | `tumor` | `tumor` uses raw tumor depth, as in the notebook. `normal-corrected` uses (tumor / tumor total) ÷ (normal / normal total), rescaled by the tumor median so thresholds keep the same meaning. It needs a normal sample. |
-| `--agg-bins N` | `10` | Merge N consecutive bins before segmentation. With 1 kb bins, 10 gives 10 kb. Use `1` for the raw resolution, which is slower and noisier. |
+| `--sample S` | `first-tumor` | Depth column: `first-tumor`, `mean-tumor` (average of all tumor columns), a `SAMPLE` name from `sample_ids.tsv` (e.g. `sim_tumor1`), or a 0-based column number |
+| `--depth-mode M` | `tumor` | `tumor`: raw tumor depth, as in the notebook. `normal-corrected`: section 2.1; needs a normal sample |
+| `--agg-bins N` | `10` | Merge N consecutive bins before segmentation (10 → 10 kb at 1 kb bins; `1` = raw resolution, slower and noisier) |
 | `--chroms C …` | — | Skip discovery and build one subgraph on these chromosomes |
 | `--amplicons K …` | all | Only build these ranks |
 | `--union` | off | One subgraph over the union of all discovered chromosomes |
-| `--truth-segments FILE` | — | TSV/BED of true segments; adds `truth_coverage.tsv` and a coverage summary (section 8) |
+| `--truth-segments FILE` | — | TSV/BED of true segments; adds `truth_coverage.tsv` and a coverage summary (section 6.1) |
 | `--coverage-threshold P` | `80` | Percent overlap that counts a truth segment as covered |
 | `--write-full` | off | Also write the untrimmed graph (`nodes_full.tsv`, `edges_full.tsv`) |
 | `--no-plot` | off | Skip `subgraph.png` |
@@ -284,8 +960,8 @@ Folder numbers are **ranks** (0 = largest). The `amplicon_id` field in
 | Argument | Default | Description |
 |---|---|---|
 | `--min-sv-support N` | `5` | Minimum `#NOV` for a junction to count |
-| `--min-component-nodes N` | `5` | Minimum breakpoint clusters per amplicon. A simple circle with one junction has only 1–2 clusters, so lower this for small ecDNAs. |
-| `--snap-dist BP` | `1000` | Breakpoints this close on one chromosome become one node |
+| `--min-component-nodes N` | `5` | Minimum breakpoint clusters per amplicon. A simple circle with one junction has only 1–2 clusters, so lower this for small ecDNAs |
+| `--snap-dist BP` | `1000` | Breakpoints this close on one chromosome become one cluster |
 | `--no-paths` | off | Ignore `path.tsv` |
 | `--min-path-support N` | = `--min-sv-support` | Minimum `#NOV` for a walk in `path.tsv` to count |
 
@@ -293,9 +969,9 @@ Folder numbers are **ranks** (0 = largest). The `amplicon_id` field in
 
 | Argument | Default | Description |
 |---|---|---|
-| `--mad-mult X` | `1.5` | Threshold option A: median + X × MAD |
-| `--cn-mult X` | `1.5` | Threshold option B: median × X. The lower of A and B is used. |
-| `--penalty-scale X` | `1.0` | Larger values give fewer, longer segments |
+| `--mad-mult X` | `1.5` | Threshold option A: median + X × 1.4826 MAD |
+| `--cn-mult X` | `1.5` | Threshold option B: median × X. The lower of A and B is used |
+| `--penalty-scale X` | `1.0` | Multiplier on the BinSeg penalty var × ln n; larger gives fewer, longer segments |
 | `--min-seg-bins N` | `1` | Shortest allowed segment, in aggregated bins |
 | `--tolerance BP` | `1500` | Reuse an existing extremity within this distance instead of imputing one |
 | `--max-anchor-dist BP` | `100000` | Furthest observed extremity an `anchor` edge may reach |
@@ -304,14 +980,14 @@ Folder numbers are **ranks** (0 = largest). The `amplicon_id` field in
 
 | Argument | Default | Description |
 |---|---|---|
-| `--strong-sv-support N` | `5` | Minimum SV edge weight for a structural seed |
-| `--observed-seeds-only` | off | Only observed junctions can be seeds or jumps, not imputed edges (see the note in section 3) |
+| `--strong-sv-support N` | `5` | Minimum adjacency weight for a structural seed |
+| `--observed-seeds-only` | off | Only observed junctions can be seeds or jumps, not imputed adjacencies (section 4.1) |
 | `--seed-pval P` | `0.15` | p-value cutoff for depth seeds |
-| `--seed-cn-mult X` | `2.5` | Depth seeds need `node_depth >= X × median` |
+| `--seed-cn-mult X` | `2.5` | Depth seeds need `node_depth >= X × median node depth` |
 | `--local-buffer BP` | `25000` | Padding around each seed |
 | `--max-merge-gap BP` | `1000000` | Merge seed intervals closer than this |
-| `--max-extend BP` | `5000000` | Grow each structural seed's interval along contiguous amplified reference edges, at most this far on each side (see step 11); `0` keeps the fixed `--local-buffer` |
-| `--jump-sv-support N` | `2` | Minimum weight to keep an SV edge that leaves the regions |
+| `--max-extend BP` | `5000000` | Grow each structural seed's interval along contiguous amplified reference edges, at most this far on each side (section 4.3); `0` keeps the fixed `--local-buffer` |
+| `--jump-sv-support N` | `2` | Minimum weight to keep an adjacency that leaves the regions |
 | `--min-island-nodes N` | `5` | Drop graph pieces smaller than this |
 
 ### Allele annotation
@@ -328,29 +1004,66 @@ Folder numbers are **ranks** (0 = largest). The `amplicon_id` field in
 | `--no-phase-orient` | off | Report observed-phase BAF without orienting blocks |
 | `--bp-pair-gap BP` | `10` | Breakpoints this close count as the same junction when bounding a flank |
 
-Every default matches the original notebook except `--agg-bins`. The notebook did no
-aggregation, because COLO320 used larger HATCHet bins.
+Every default matches the original notebook except `--agg-bins`. The notebook did no aggregation,
+because COLO320 used larger HATCHet bins.
 
----
+### Inputs for RCK ecDNA
 
-## 7. Outputs
+| Argument | Default | Description |
+|---|---|---|
+| `--no-rck-inputs` | off | Skip `scale.json`, `cn_profile.tsv`, `paths.tsv` and the CN columns |
+| `--rck-ploidy` | `auto` | Ploidy class `2`, `4` or `6` instead of the joint fit (section 5.1) |
+| `--rck-depth-per-copy` | fit | Override γ |
+| `--rck-junction-reads-per-copy` | fit | Override θ |
+
+`rck_inputs.py <SIM_DIR>` on its own prints the γ fit of every sample.
+
+### `verify_subgraph.py`
+
+```bash
+python simulations/verify_subgraph.py --run-dir simulations/runs/demo7_nestedcycles_ecdna \
+    --out-dir simulations/runs/demo7_nestedcycles_ecdna/subgraph_union
+```
+
+| Argument | Default | Description |
+|---|---|---|
+| `--run-dir` | *required* | Simulation run folder (contains `truth/` and `obs/`) |
+| `--out-dir` | *required* | A `subgraph_construct.py --out-dir`; every `*/edges.tsv` under it is scored |
+| `--coverage-threshold` | `80` | As in section 6.1 |
+| `--junction-purity` | `0.8` | Must match the value given to `subgraph_construct.py` |
+| `--phase-block-size` | `1000000` | Must match |
+| `--hap-baf-cutoff` | `0.25` | Must match |
+| `--min-cn` | `0` | Ignore truth AA segments with copy count ≤ this (0 drops segments deleted from the ecDNA) |
+
+It writes `verify_segments.tsv` (per truth segment × output folder) and `verify_report.txt`.
+
+### `check_segment_blocks.py`
+
+```bash
+python simulations/check_segment_blocks.py <subgraph folder> [<subgraph folder> ...]
+```
+
+## E. Outputs
 
 ```
 <out-dir>/
 ├── discovered_amplicons.json
 └── amplicon_0/            (or union/ or custom/)
     ├── nodes.tsv
-    ├── edges.tsv
+    ├── edges.tsv          (with CN columns from rck_inputs.py)
     ├── summary.txt
     ├── subgraph.png
+    ├── phase_blocks.tsv   every phase block of the subgraph, with its votes
+    ├── segment_blocks.tsv allele observations per (segment edge, phase block)
+    ├── scale.json         γ, θ, purity / ploidy fit           (rck_inputs.py)
+    ├── cn_profile.tsv     100 kb copy-number profile          (rck_inputs.py)
+    ├── paths.tsv          clipped long-read paths             (rck_inputs.py)
     ├── nodes_full.tsv     with --write-full
     ├── edges_full.tsv     with --write-full
-    ├── truth_coverage.tsv with --truth-segments
-    ├── phase_blocks.tsv   allele annotation: every phase block of the subgraph, with its votes
-    └── segment_blocks.tsv allele observations per (segment edge, phase block)
+    └── truth_coverage.tsv with --truth-segments
 ```
 
-**`discovered_amplicons.json`** is one entry per amplicon, in rank order:
+**`discovered_amplicons.json`**: one entry per amplicon, in rank order.
 
 ```json
 { "amplicon_id": 2, "node_count": 16, "max_support": 119.0,
@@ -362,118 +1075,77 @@ aggregation, because COLO320 used larger HATCHet bins.
 
 | Column | Meaning |
 |---|---|
-| `NODE_ID` | `<EID>_<orient>`. For simulated data the EID already contains an orientation, so IDs look like `chr4:6344999+_+`. Imputed nodes look like `imputed_ext_chr4_2_-`, and boundaries like `chr4_START_None`. |
+| `NODE_ID` | `<EID>_<orient>`. For simulated data the EID already contains an orientation, so IDs look like `chr4:6344999+_+`. Imputed nodes look like `imputed_ext_chr4_2_-`, boundaries like `chr4_START_None` |
 | `EID`, `#CHR`, `POS`, `ORIENT` | Source extremity, chromosome, position, side (`+`, `-` or `None`) |
 | `SOURCE` | `extremity`, `adjacency` or `chromosome_boundary` |
-| `node_depth`, `var_support` | Section 3, step 9 |
-| `strat1_Z`, `strat1_pval`, `strat2_DM`, `strat2_pval` | Section 3, step 9 |
+| `node_depth`, `var_support` | $D_v$ and $S_v$ (section 2.6) |
+| `strat1_Z`, `strat1_pval`, `strat2_DM`, `strat2_pval` | Section 2.6 |
 
 **`edges.tsv`**
 
 | Column | Meaning |
 |---|---|
 | `NODE_1`, `NODE_2` | Node IDs |
-| `EDGE_TYPE` | `extremity`, `reference`, `variant` (observed junction) or `imputed_variant` |
-| `WEIGHT` | `#REF` for extremity edges, mean depth for reference edges, `#NOV` for variant edges, depth-derived for imputed edges |
+| `EDGE_TYPE` | `extremity` (reference adjacency), `reference` (segment), `variant` (observed novel adjacency) or `imputed_variant` (imputed adjacency) |
+| `WEIGHT` | `#REF` for extremity edges, mean depth for reference edges, `#NOV` for variant edges, depth-derived for imputed adjacencies (section 2.4) |
 | `CHROM_1`, `POS_1`, `CHROM_2`, `POS_2` | Endpoint coordinates |
+| `CN_TOTAL`, `CN_A`, `CN_B` | Reference edges: observed segment copy numbers (section 5.3) |
+| `CN` | Extremity and variant edges: observed adjacency copy number `WEIGHT / θ` (section 5.3) |
 
-**Allele columns in `edges.tsv`** (section 4 explains each):
+Allele columns in `edges.tsv` (section 3):
 
 | Applies to | Columns |
 |---|---|
 | Reference edges | `n_snps A_count B_count BAF BAF_lo BAF_hi BAF_observed n_blocks depth_A depth_B seg_hap phase_status` |
 | Variant edges | `AID ORIENT_1 ORIENT_2 NOV_A NOV_B NOV_U phased_frac frac_B junction_hap BAF_end1 n_snps_end1 hap_end1 BAF_end2 n_snps_end2 hap_end2 expected_hap allele_consistent used_for_phase_orient` |
 
-Imputed edges get `junction_hap = imputed`. All A/B values are on the oriented (true)
+Imputed adjacencies get `junction_hap = imputed`. All A/B values are on the oriented (true)
 haplotype scale unless the name says `observed`.
 
-**`phase_blocks.tsv`**: `phase_block` (`chrom:index`), `votes_same`, `votes_flip`,
-`orientation` (1 as observed, −1 flipped, 0 undetermined), `n_snps` and `status` (`voted` /
-`no_votes`). There is a row for every block that a segment edge or junction-end flank of the
-trimmed subgraph touches, including blocks without votes (0 / 0, orientation 0), plus every
-voted block. Votes come from the untrimmed graph. `n_snps` counts the SNPs of the block inside
-the subgraph's segment spans and flanks, each once.
+**`phase_blocks.tsv`**: `phase_block` (`chrom:index`), `votes_same`, `votes_flip`, `orientation`
+(1 as observed, −1 flipped, 0 undetermined), `n_snps`, `status` (`voted` / `no_votes`).
+Section 3.5 gives which blocks are listed.
 
-**`segment_blocks.tsv`**: one row per (segment edge, phase block piece) of the subgraph, from
-the same block split that orients the edge (phantom edges with `seg_hap = no_span` are left
-out). Columns: the parent edge keys as in `edges.tsv` (`NODE_1 NODE_2 CHROM_1 POS_1 POS_2`) and
-its row `edge_index`; `phase_block`, `piece_start`, `piece_end`, `piece_length` (half-open; the
-pieces tile the edge); `n_snps`, `A_count_obs`, `B_count_obs` (observed phase); `orientation`;
-`A_count`, `B_count`, `BAF` (oriented); `CN_TOTAL`, `CN_A`, `CN_B` (oriented, computed as
-`rck_inputs.py` does for whole edges; `CN_A` / `CN_B` empty below 5 SNPs). RCK reads it with
-`--block-flip unoriented`. `check_segment_blocks.py <folder>` checks that the pieces tile each
-edge and that their counts add up to the edge's.
+**`segment_blocks.tsv`**: one row per (segment edge, phase-block piece), phantom edges
+(`seg_hap = no_span`) excluded.
+- Keys: the parent edge's keys as in `edges.tsv` (`NODE_1 NODE_2 CHROM_1 POS_1 POS_2`) and its
+  row `edge_index`.
+- Piece: `phase_block`, `piece_start`, `piece_end`, `piece_length` (half-open; the pieces tile
+  the edge).
+- Observed phase: `n_snps`, `A_count_obs`, `B_count_obs`.
+- Oriented: `orientation`, `A_count`, `B_count`, `BAF`.
+- Copy numbers: `CN_TOTAL`, `CN_A`, `CN_B` (oriented, as section 5.3; `CN_A` / `CN_B` empty below
+  5 SNPs; all empty with `--no-rck-inputs`).
 
-**`summary.txt`** repeats the console summary. It lists node and edge counts, chromosomes,
-edge types, the number of inter-chromosomal SVs, total reference-edge length and the candidate
-regions. It also includes the allele summary (block orientations, call counts, inconsistent junctions)
-and the truth coverage when `--truth-segments` is given.
+RCK reads it with `--block-flip unoriented`.
 
-**`subgraph.png`** is a spring-layout plot. Nodes are coloured by chromosome, and edges are
-styled by type.
+**`scale.json`** (format `rck-ecdna-subgraph-scale/1`):
+- the scales: `sample`, `depth_per_copy` (γ), `junction_reads_per_copy` (θ),
+  `junction_reads_method`, `junction_sample`;
+- the fit: `purity`, `tumor_ploidy`, `cell_ploidy`, `background_cn` (= `cell_ploidy`),
+  `ploidy_class`, `method`, `alternatives` (best solution per class), `all_samples` (each sample's
+  fit);
+- also `region_flank_cn` (section 5.4), `files` and `n_paths`.
 
----
+**`cn_profile.tsv`**: `#CHR START END CN_TOTAL N_BINS`, 100 kb bins.
 
-### Inputs for RCK ecDNA (`rck_inputs.py`)
+**`paths.tsv`**: the rows of `obs/path.tsv` that survive `clip_path` (section 5.5), with `PATH`
+and `NSTEP` rewritten.
 
-Every subgraph folder also gets what RCK's ecDNA pipeline needs, so RCK runs from the folder
-alone (`python -m rck.ecdna_run --subgraph-dir <folder> --outdir <out>`). All of it is computed
-from `obs/`; nothing reads `truth/`.
+**`summary.txt`** repeats the console summary:
+- node and edge counts, chromosomes, edge types and the number of inter-chromosomal SVs;
+- total reference-edge length, the candidate regions, and the runs growth extended (`CAP` when
+  capped);
+- the allele summary (block orientations, call counts, inconsistent junctions);
+- the truth coverage when `--truth-segments` is given.
 
-| Output | Content |
-|---|---|
-| `scale.json` | `depth_per_copy` (tumor depth of one copy per cell), `junction_reads_per_copy`, the purity / tumor ploidy fit they come from, every ploidy class considered, `sample`, `junction_sample` |
-| `edges.tsv`: `CN_TOTAL`, `CN_A`, `CN_B` | cell-averaged copy number of each `reference` (segment) edge = mean depth / depth per copy, split by the phase-oriented `BAF` |
-| `edges.tsv`: `CN` | `extremity` and `variant` edges: `#REF` or `#NOV` / junction reads per copy |
-| `cn_profile.tsv` | cell-averaged copy number in 100 kb bins along every chromosome of the subgraph |
-| `paths.tsv` | rows of `obs/path.tsv` whose extremities are all nodes of the subgraph |
+**`subgraph.png`** is a spring-layout plot. Nodes are coloured by chromosome, and edges are styled
+by type. Parallel edges between the same two nodes are drawn once.
 
-**Depth per copy** is fitted, not assumed. Dividing depth by 2 is wrong for any non-diploid
-tumor (with a whole-genome doubling every copy number comes out about half). The fit:
+### Building a truth-segments file without `truth/`
 
-1. 1 Mb blocks of the sample's depth; allelic imbalance from phased SNP counts summed in 100 kb
-   sub-blocks, with the binomial variance removed (unbiased for balanced regions).
-2. Each chromosome is segmented on (relative depth, imbalance) with ruptures, so segment means
-   average out the correlated coverage noise.
-3. A grid over purity and the copy number at median depth scores how close each segment's tumor
-   allele copies are to whole numbers (ASCAT), plus a BAF term that checks the imbalance each
-   segment's whole-number state predicts.
-4. The best solution per ploidy class (about 2, 4, 6) is kept; the class is chosen jointly over
-   all tumor samples (a doubling is truncal), then each sample gets its own value.
-
-Checked on demo3 (13.76, truth about 13.8), demo4 (13.68, truth about 13.7) and a run with a
-whole-genome doubling (7.29 at purity 0.80, truth 7.29 at 0.80). It takes about 10 s.
-
-**Junction reads per copy** = sum of `#REF` over background extremities (away from the
-amplicons) / sum of their local copy number.
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--no-rck-inputs` | off | skip all of the above |
-| `--rck-ploidy` | `auto` | ploidy class `2`, `4` or `6` instead of the fit |
-| `--rck-depth-per-copy` | fit | override depth per copy |
-| `--rck-junction-reads-per-copy` | fit | override junction reads per copy |
-
-The inputs describe the `--sample` the subgraph is built from (default the first tumor). The
-simulator writes `adjacency.tsv`, `extremity.tsv` and `path.tsv` for the first tumor only, so
-junction copy numbers always refer to that sample (`junction_sample` in `scale.json`).
-
-## 8. Validating against a known answer
-
-`--truth-segments` takes a tab-separated file. The first three columns are chromosome, start
-and end; a header row is optional.
-
-```
-chrom	start	end
-chr4	6019000	6055000
-chr6	69527000	69533000
-```
-
-For each segment the script reports how many bp are covered by the subgraph's reference and
-extremity edges. It writes `truth_coverage.tsv` with columns `length_bp`, `overlap_bp` and
-`coverage_percent`, and prints how many segments are fully covered, partly covered or missed.
-
-If a simulation run has no `truth/` folder, you can build a reference from its high-support
+`--truth-segments` takes a TSV whose first three columns are chromosome, start and end; a header
+row is optional. If a run has no `truth/` folder, a reference can be built from its high-support
 long-read walks:
 
 ```python
@@ -490,40 +1162,7 @@ for path in p.PATH:
 pd.DataFrame(sorted(segs), columns=["chrom", "start", "end"]).to_csv("ref.bed", sep="\t", index=False)
 ```
 
-### Results on `demo3_clone1_ecdna` (run folder since removed)
-
-These results are kept for reference. The `runs/demo3_clone1_ecdna` fixture was removed in
-commit a414945 (it stays in git history); its subgraph is still in `subgraphs/demo3/`. The
-current checks are the bench_nested subgraphs (`bench_nested.py`, `subgraph_check.json`).
-
-Discovery ranks the chr4 + chr6 ecDNA first, with 16 nodes and a strongest junction of 119
-reads. It also finds two small background components with at most 8–9 reads.
-
-| Settings for amplicon 0 | High-support junctions | Reference segments ≥80% covered | Regions | Total length |
-|---|---|---|---|---|
-| Defaults | 14 / 14 | 14 / 14 | 8 | 47.5 Mb |
-| `--observed-seeds-only --strong-sv-support 20 --jump-sv-support 20` | 14 / 14 | 14 / 14 | 2 | 2.00 Mb |
-
-The true ecDNA covers 2.00 Mb. With the stricter settings the subgraph contains exactly the
-two ecDNA regions and no other junctions.
-
-Allele annotation on the same run:
-
-| Region | Oriented BAF | Call |
-|---|---|---|
-| chr4 6.02–6.69 Mb | 0.02–0.05 | A |
-| chr4 6.344–6.345 Mb | no SNPs | unknown |
-| chr6 69.53–70.09 Mb | 0.05–0.09 | A |
-| chr6 70.09–70.21 Mb | 0.95 | B |
-| chr6 70.21–70.86 Mb | 0.05–0.06 | A |
-
-All five phase blocks had unanimous votes; block chr6:70 is flipped. With orientation, all
-10 junctions that can be checked are consistent, including the one crossing junction that
-did not vote (`sim00022`). With `--no-phase-orient`, 6 junctions are flagged as inconsistent.
-
----
-
-## 9. Recipes
+## F. Recipes and troubleshooting
 
 ```bash
 # Compare discovery output before building anything (cheap: --no-plot, one amplicon)
@@ -556,42 +1195,93 @@ for r in simulations/runs/*/; do
 done
 ```
 
----
-
-## 10. Troubleshooting
-
 | Message or symptom | Cause | Fix |
 |---|---|---|
-| `No SV components passed the filters` | No cluster is large or well-supported enough | Lower `--min-component-nodes` or `--min-sv-support`, check that `path.tsv` is being read (no `--no-paths`), or use `--chroms` |
+| `No SV components passed the filters` | No cluster is large or well-supported enough | Lower `--min-component-nodes` or `--min-sv-support`, check that `path.tsv` is read (no `--no-paths`), or use `--chroms` |
 | `ruptures is required` | Package missing | `pip install ruptures` |
 | `window.depth.npz has N rows but window.tsv.gz has M` | Files come from different runs | Regenerate, or check `--sim-dir` |
 | `--sample 'X' not found` | Name not in `sample_ids.tsv` | The error lists the valid names |
 | `normal-corrected needs a normal sample` | No row with `sample_type` = normal | Use `--depth-mode tumor` |
 | Total length is many Mb larger than the ecDNA | Background seeds, or long reference edges between distant regions | `--observed-seeds-only` plus higher `--strong-sv-support` / `--jump-sv-support` |
-| Background amplicons ranked near the top | Discovery ranks by size, not support | Check `max #NOV` in the console or JSON, and build only the ones you want with `--amplicons` |
-| A true segment far from every junction end is missing, though its depth is amplified | `--max-extend 0`, or the amplified run is longer than `--max-extend` (`CAP` in `summary.txt`) or broken by a background-depth edge | Raise `--max-extend`; check the run's depth against the chromosome threshold in the log |
-| Plot edge count is lower than `edges.tsv` | The plot merges parallel edges between the same two nodes | Use `edges.tsv` for counts |
+| Background amplicons ranked near the top | Discovery ranks by size, not support | Check `max #NOV` in the console or JSON; build only the ones you want with `--amplicons` |
+| A true segment far from every junction end is missing, though its depth is amplified | `--max-extend 0`, or the run is longer than `--max-extend` (`CAP` in `summary.txt`) or broken by a background-depth edge | Raise `--max-extend`; check the run's depth against the chromosome threshold in the log |
+| Plot edge count is lower than `edges.tsv` | The plot merges parallel edges | Use `edges.tsv` for counts |
 | Many `seg_hap = unknown` | Short segments with few SNPs | Lower `--min-snps`; segments with no SNPs need junction evidence instead |
 | A block shows votes both ways | Switch error inside the block, or a mislabelled junction | Check `phase_blocks.tsv` and the junctions touching that block |
 | Allele columns empty | `snp.*` or `adjacency_allele.tsv` missing | The run continues without them; check the `[alleles]` lines in the log |
+| `junction_reads_per_copy` is `null` | Fewer than 5 background extremities | Pass `--rck-junction-reads-per-copy` |
+| Segment copy numbers about 2× the junction ones | Wrong ploidy class (section 5.1) | Compare `alternatives` in `scale.json`; pass `--rck-ploidy` |
 | Slow on a full genome | Many bins per chromosome | Keep `--agg-bins` at 10 or more; restrict with `--amplicons` or `--chroms` |
 
----
+## G. Changes from the original notebooks
 
-## 11. Changes from the original notebooks
+These are the port's changes (yubi_dev@aacc399) to Yubi Mamiya's
+`colo320_graphconstruction_run1_chrdiscovery` and `_multichr` notebooks:
 
 - **Colab removed.** There is no Google Drive mount; paths come from arguments.
-- **Correct depth column.** The notebook used column 0, which in the simulation is the
-  matched normal. The script picks the tumor column from `sample_ids.tsv`.
+- **Correct depth column.** The notebook used column 0, which in the simulation is the matched
+  normal. The script picks the tumor column from `sample_ids.tsv`.
 - **Bin aggregation and normal correction added** (`--agg-bins`, `--depth-mode`).
-- **Discovery fixed.** Nearby breakpoints are merged and `path.tsv` links are used.
-  Amplicons report their strongest junction and the span on each chromosome.
+- **Discovery fixed.** Nearby breakpoints are merged and `path.tsv` links are used. Amplicons
+  report their strongest junction and the span on each chromosome.
 - **`--observed-seeds-only` added** (off by default).
-- **Candidate regions grow along amplified sequence** (`--max-extend`, on by default) instead
-  of being only a fixed buffer around each seed.
-- **Allele annotation added**: segment BAF and haplotype-specific depth, junction allele
-  labels, phase-block orientation and consistency checks.
+- **Allele annotation added**: segment BAF and haplotype-specific depth, junction allele labels,
+  phase-block orientation and consistency checks.
 - **The AmpliconArchitect comparison is replaced** by the generic `--truth-segments` check.
-- **Internal changes.** Node statistics no longer use `groupby().apply()`; imputed
-  adjacencies are collected once instead of with repeated `pd.concat`; EIDs are always
-  strings. Outputs are written to files instead of displayed in a notebook.
+- **Internal changes.** Node statistics no longer use `groupby().apply()`; imputed adjacencies are
+  collected once instead of with repeated `pd.concat`; EIDs are always strings. Outputs are
+  written to files instead of displayed in a notebook.
+
+Later changes on yubi_dev:
+- RCK inputs (bf79d23);
+- `segment_blocks.tsv` and the full `phase_blocks.tsv` (8720eaf);
+- region growth with `--max-extend`, on by default (27f6232);
+- path clipping and the verify rules (618697f, e3fcba5);
+- the script moved from the repository root into `simulations/` (517e4ab).
+
+## H. Historical results on `demo3_clone1_ecdna`
+
+> **Historical.** The `runs/demo3_clone1_ecdna` fixture was removed in commit a414945 (it stays in
+> git history); its subgraph is still in `subgraphs/demo3/`. These numbers come from the code of
+> October 2026, before region growth and RCK inputs, and cannot be regenerated from the current
+> tree without restoring the run. Current checks are the bench_nested subgraphs (`bench_nested.py`,
+> `subgraph_check.json`).
+
+Discovery ranked the chr4 + chr6 ecDNA first, with 16 nodes and a strongest junction of 119 reads.
+It also found two small background components with at most 8–9 reads.
+
+| Settings for amplicon 0 | High-support junctions | Reference segments ≥80% covered | Regions | Total length |
+|---|---|---|---|---|
+| Defaults | 14 / 14 | 14 / 14 | 8 | 47.5 Mb |
+| `--observed-seeds-only --strong-sv-support 20 --jump-sv-support 20` | 14 / 14 | 14 / 14 | 2 | 2.00 Mb |
+
+The true ecDNA covers 2.00 Mb. With the stricter settings the subgraph contained exactly the two
+ecDNA regions and no other junctions.
+
+| Region | Oriented BAF | Call |
+|---|---|---|
+| chr4 6.02–6.69 Mb | 0.02–0.05 | A |
+| chr4 6.344–6.345 Mb | no SNPs | unknown |
+| chr6 69.53–70.09 Mb | 0.05–0.09 | A |
+| chr6 70.09–70.21 Mb | 0.95 | B |
+| chr6 70.21–70.86 Mb | 0.05–0.06 | A |
+
+All five phase blocks had unanimous votes, and block chr6:70 was flipped. With orientation, all
+10 checkable junctions were consistent, including the one crossing junction that did not vote
+(`sim00022`). With `--no-phase-orient`, 6 junctions were flagged as inconsistent.
+
+## I. Tests
+
+From `simulations/` (stdlib `unittest`, no solver):
+
+```bash
+python -m unittest tests/test_subgraph_construct.py   # trim_graph and --max-extend on a synthetic chromosome
+python -m unittest tests/test_rck_inputs.py           # clip_path / subgraph_paths
+python -m unittest tests/test_verify_subgraph.py      # PHASINGS, B_SHARE, mixed labels
+```
+
+`test_subgraph_construct.py` covers three cases:
+- a 1.6 Mb amplified stretch between two junction ends is included whole, and the background on
+  either side is not;
+- `--max-extend 0` gives the old ±25 kb regions;
+- a 400 kb cap stops each end after one segment and reports `CAP`.

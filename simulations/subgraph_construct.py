@@ -1200,7 +1200,64 @@ def parse_args():
                    help="Tumor ploidy class for the depth scale: auto (fit, chosen jointly over tumor samples) or fixed")
     r.add_argument('--rck-depth-per-copy', type=float, default=None, help="Override the fitted depth per copy (gamma)")
     r.add_argument('--rck-junction-reads-per-copy', type=float, default=None, help="Override the junction reads per copy (theta)")
+
+    c = ap.add_argument_group('clone copy-number profiles and the annotated DIAG (clone_profiles.py, rck_diag.py)')
+    c.add_argument('--clone-profiles', choices=['none', 'truth', 'hatchet'], default='none',
+                   help="Per-clone allele-specific copy numbers for RCK's multi-clone model, written with the subgraph "
+                        "as <subgraph>/rck_input/ in RCK's input formats. 'truth' is the HATCHet stand-in on simulations "
+                        "(truth/rck/rck.scnt.tsv and the U column of truth/proportions.tsv; the only use of truth/), "
+                        "'hatchet' reads --hatchet-seg. 'none' (default) writes nothing extra")
+    c.add_argument('--truth-dir', default=None,
+                   help="Simulation folder holding truth/ for --clone-profiles truth (default: --sim-dir)")
+    c.add_argument('--hatchet-seg', default=None, help="HATCHet best.seg.ucn for --clone-profiles hatchet")
+    c.add_argument('--clone-sample', default=None,
+                   help="Tumor sample whose clone proportions are used (default: the first tumor sample)")
+    c.add_argument('--flank-bp', type=int, default=1_000_000,
+                   help="Flank segment added on each side of every region of the DIAG (default 1000000)")
+    c.add_argument('--refine-min-bp', type=int, default=500,
+                   help="Split a segment at a clone copy-number change only if both parts keep this many bp (default 500)")
+    c.add_argument('--scnb-max', type=int, default=None,
+                   help="Upper copy-number bound in rck.scnb.tsv (default max(10, 2 x the largest input copy number))")
     return ap.parse_args()
+
+
+def load_clone_profiles(args):
+    """(profiles, profiles with the normal clone) for --clone-profiles, or (None, None)."""
+    import clone_profiles as cp
+    if args.clone_profiles == 'none':
+        return None, None
+    if args.no_alleles:
+        sys.exit("--clone-profiles needs the SNP counts (the observed phase frame); drop --no-alleles")
+    if args.clone_profiles == 'truth':
+        run_dir = args.truth_dir or (os.path.dirname(os.path.normpath(args.sim_dir))
+                                     if os.path.basename(os.path.normpath(args.sim_dir)) == 'obs' else args.sim_dir)
+        prof = cp.load_truth_profiles(run_dir, args.clone_sample)
+        prof_n = cp.load_truth_profiles(run_dir, args.clone_sample, include_normal=True)
+        src = os.path.join(run_dir, 'truth', 'rck', 'rck.scnt.tsv')
+    else:
+        if not args.hatchet_seg:
+            sys.exit("--clone-profiles hatchet needs --hatchet-seg")
+        prof = cp.load_hatchet_profiles(args.hatchet_seg, args.clone_sample)
+        prof_n = cp.load_hatchet_profiles(args.hatchet_seg, args.clone_sample, include_normal=True)
+        src = args.hatchet_seg
+    print(f"[clone-profiles] {args.clone_profiles}: {src}; sample {prof.attrs['sample']}, tumor clones "
+          + ", ".join(f"{k} (u {u:g})" for k, u in prof.drop_duplicates('clone')[['clone', 'u']].itertuples(index=False)))
+    return prof, prof_n
+
+
+def write_rck_diag(out, te, phase_blocks, args):
+    """<out>/rck_input/: the annotated DIAG in RCK's input formats (rck_diag.py)."""
+    import rck_diag
+    diag = rck_diag.build(te, args.profiles, args.profiles_n, args.snp_idx, block_size=args.phase_block_size,
+                          flank_bp=args.flank_bp, refine_min_bp=args.refine_min_bp)
+    paths_file = os.path.join(out, 'paths.tsv')
+    paths = pd.read_csv(paths_file, sep='\t') if os.path.exists(paths_file) else None
+    stats = rck_diag.write(os.path.join(out, rck_diag.DIR), diag, paths=paths, phase_blocks=phase_blocks,
+                           scnb_max=args.scnb_max)
+    print(f"  DIAG ({rck_diag.DIR}/): {stats['segments']} segments ({stats['flank_segments']} flank, "
+          f"{stats['cn_splits']} copy-number splits), {stats['novel_observed']} novel + {stats['novel_imputed']} imputed "
+          f"adjacencies, {stats['molecule_groups']} molecule groups, {stats['telomeres']} telomeres, "
+          f"{stats['phase_blocks']} fragments, clones {', '.join(stats['clones'])}")
 
 
 def run_one(name, target_chrs, adj, ext, win, args):
@@ -1243,6 +1300,8 @@ def run_one(name, target_chrs, adj, ext, win, args):
     if not args.no_alleles and len(te):
         segment_block_table(te, args.snp_idx, all_blocks, args, getattr(args, 'rck', None)).to_csv(
             os.path.join(out, 'segment_blocks.tsv'), sep='\t', index=False)
+    if args.clone_profiles != 'none' and len(te):
+        write_rck_diag(out, te, all_blocks, args)
     if args.write_full:
         nodes_df.to_csv(os.path.join(out, 'nodes_full.tsv'), sep='\t', index=False)
         edges_df.to_csv(os.path.join(out, 'edges_full.tsv'), sep='\t', index=False)
@@ -1263,6 +1322,7 @@ def main():
         args.adj_allele = load_adjacency_alleles(obs)
 
     args.rck = None
+    args.profiles, args.profiles_n = load_clone_profiles(args)
 
     def rck_inputs(exclude):
         if args.no_rck_inputs:

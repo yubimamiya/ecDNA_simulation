@@ -32,6 +32,10 @@ Checked, for every output folder (<out-dir>/amplicon_k, union, custom):
                            vs the label the truth phasings predict for the reads (B share of the
                            junction's copies, --junction-purity)
     5. Phase blocks        phase_blocks.tsv orientation vs the majority XI of truth/phasing.tsv
+    6. DIAG (rck_input/)   with --clone-profiles: segment, flank and copy-number-split counts, and the
+                           per-clone copy numbers of rck.scnt.tsv against truth/rck/rck.scnt.tsv after
+                           undoing the observed phase frame (majority XI of the segment's block; a
+                           block without SNPs compares the unordered pair)
 
 Writes <out-dir>/verify_segments.tsv (per truth segment x output folder) and prints a report.
 Exit code 0 if every species is fully recovered by some output folder with no allele or phase
@@ -223,6 +227,46 @@ def truth_block_orientation(run_dir, block_size):
     g['truth_orientation'] = np.where(g['mean'] > 0, 1, -1)
     g['truth_purity'] = (1 + g['mean'].abs()) / 2
     return g
+
+
+def check_diag(folder, run_dir, blocks_truth, block_size):
+    """Check 6: the annotated DIAG of one folder, or None when it has no rck_input/."""
+    import clone_profiles as cp
+    import rck_diag
+    d = os.path.join(folder, rck_diag.DIR)
+    if not os.path.exists(os.path.join(d, rck_diag.SCNT)):
+        return None
+    stats = {}
+    for line in open(os.path.join(d, rck_diag.LOG)):
+        if not line.startswith('#') and '\t' in line:
+            k, v = line.rstrip('\n').split('\t', 1)
+            stats[k] = v
+    scnt = pd.read_csv(os.path.join(d, rck_diag.SCNT), sep='\t')
+    clones = [str(c) for c in pd.read_csv(os.path.join(d, rck_diag.PROPS), sep='\t')['clone']]
+    index = cp.rows_by_chrom(cp.load_truth_profiles(run_dir))
+    orient = blocks_truth['truth_orientation'].to_dict() if blocks_truth is not None else {}
+    ok, wrong, partial, kinds = 0, [], 0, defaultdict(int)
+    for c, s, e, extra in zip(scnt['chr'], scnt['start'], scnt['end'], scnt['extra']):
+        kinds[extra.split('kind=')[-1]] += 1
+        cn = cp.parse_cn_extra(extra)
+        truth, frac = cp.interval_cn(index, c, s, e)
+        partial += frac < 1.0
+        o = orient.get(cp.block_name(c, s, block_size))
+        bad = []
+        for k in clones:
+            a, b = cn[k]
+            if o == -1:
+                a, b = b, a
+            ta, tb = truth[k]
+            same = (a, b) == (ta, tb) if o is not None else sorted((a, b)) == sorted((ta, tb))
+            if not same:
+                bad.append(f"{k} {a}/{b} vs truth {ta}/{tb}")
+        if bad:
+            wrong.append(f"{c}:{s}-{e}: " + ", ".join(bad) + ("" if o is not None else " (block without SNPs)"))
+        else:
+            ok += 1
+    return {'stats': stats, 'n': len(scnt), 'ok': ok, 'wrong': wrong, 'partial': partial, 'kinds': dict(kinds),
+            'clones': clones}
 
 
 # ---------------------------------------------------------------------------
@@ -425,6 +469,20 @@ def report(results, segs_scored, segs, junc, sp_hap, args):
                          f"{r.truth_orientation:+.0f} (truth purity {r.truth_purity:.2f})")
                 ok_all = False
 
+        D = R.get('diag')
+        if D is not None:
+            st = D['stats']
+            L.append(f"  DIAG rck_input/: {D['n']} segments ({D['kinds'].get('flank', 0)} flank), "
+                     f"{st.get('cn_splits', '?')} copy-number splits, {st.get('novel_observed', '?')} novel + "
+                     f"{st.get('novel_imputed', '?')} imputed adjacencies, {st.get('molecule_groups', '?')} molecule "
+                     f"groups, clones {', '.join(D['clones'])}")
+            L.append(f"  DIAG copy numbers vs truth/rck/rck.scnt.tsv (frame undone): {D['ok']}/{D['n']} segments match"
+                     f"; {D['partial']} overlap more than one truth row (slivers below --refine-min-bp, or truth gaps)")
+            for w in D['wrong']:
+                L.append(f"    ! {w}")
+            if D['wrong']:
+                ok_all = False
+
     L.append("=" * 72)
     L.append("VERDICT (best folder per species)")
     for sp in species:
@@ -478,6 +536,7 @@ def main():
     results, scored = [], []
     for f in folders:
         R, s = score_folder(os.path.basename(f), f, segs, junc, sp_hap, blocks_truth, args, seg_truth)
+        R['diag'] = check_diag(f, args.run_dir, blocks_truth, args.phase_block_size)
         results.append(R)
         scored.append(s)
     scored = pd.concat(scored, ignore_index=True)

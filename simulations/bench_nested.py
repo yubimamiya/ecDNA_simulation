@@ -26,6 +26,7 @@ fitted). Every step is skipped when its outputs exist, so a task can be resubmit
     python bench_nested.py seeds                          # configs/bench_nested/seeds.tsv
     python bench_nested.py report                         # subgraphs/bench_nested/subgraph_checks.tsv
     python bench_nested.py rebuild [RUN ...]              # rebuild accepted seeds' subgraphs, no simulation
+    python bench_nested.py --cnp rebuild [RUN ...]        # the multi-clone variant: subgraphs/bench_nested_cnp/
 
 BENCH_NESTED_RCK_PLOIDY=N adds --rck-ploidy N to the subgraph flags (unset: the class is fitted).
 
@@ -36,7 +37,11 @@ Layout (relative to simulations/):
     runs/bench_nested/<scenario>.seeds.tsv          per-scenario seed records, merged into seeds.tsv
     subgraphs/bench_nested/<scenario>_s<seed>/      union/ subgraph and its checks (tracked)
 
-With BENCH_NESTED_ROOT set, these are $BENCH_NESTED_ROOT/configs, runs and subgraphs instead.
+    subgraphs/bench_nested_cnp/<scenario>_s<seed>/  --cnp: the same subgraphs built with --clone-profiles truth,
+                                                    so union/ also holds rck_input/ (the annotated DIAG for
+                                                    rck-ecdna --model multiclone); the subgraphs above are untouched
+
+With BENCH_NESTED_ROOT set, these are $BENCH_NESTED_ROOT/configs, runs, subgraphs and subgraphs_cnp instead.
 """
 
 import argparse
@@ -66,6 +71,8 @@ ROOT = os.environ.get("BENCH_NESTED_ROOT")
 CONFIGS = os.path.join(ROOT, "configs") if ROOT else os.path.join(HERE, "configs", "bench_nested")
 RUNS = os.path.join(ROOT, "runs") if ROOT else os.path.join(HERE, "runs", "bench_nested")
 SUBGRAPHS = os.path.join(ROOT, "subgraphs") if ROOT else os.path.join(HERE, "subgraphs", "bench_nested")
+SUBGRAPHS_CNP = os.path.join(ROOT, "subgraphs_cnp") if ROOT else os.path.join(HERE, "subgraphs", "bench_nested_cnp")
+CNP_FLAGS = ["--clone-profiles", "truth"]  # --cnp: per-clone copy numbers (HATCHet stand-in) and the DIAG
 SUBGRAPH_FLAGS = ["--union", "--observed-seeds-only", "--strong-sv-support", "20", "--jump-sv-support", "20",
                   "--rck-junction-reads-per-copy", "6.5", "--no-plot"]
 # BENCH_NESTED_RCK_PLOIDY fixes rck_inputs.py's ploidy class (--rck-ploidy); unset, the class is fitted
@@ -73,6 +80,7 @@ RCK_PLOIDY = os.environ.get("BENCH_NESTED_RCK_PLOIDY")
 if RCK_PLOIDY:
     SUBGRAPH_FLAGS = SUBGRAPH_FLAGS + ["--rck-ploidy", RCK_PLOIDY]
 THETA_USED = 6.5
+CNP = False  # set by --cnp
 MIN_INSIDE, MIN_READS, MAX_RATIO_ERR, COVERAGE = 0.80, 20, 0.10, 80.0
 SEED_COLUMNS = ["scenario", "slot", "try", "seed", "run", "accepted", "reasons", "n_species", "nested_inside_min",
                 "n_crossing", "haplotypes", "bulk", "bulk_target", "bulk_ratio_err_max", "junction_reads_min",
@@ -231,11 +239,12 @@ def build_subgraph(run_dir, out_dir):
     bed = os.path.join(out_dir, "truth_segments.bed")
     if not os.path.exists(bed):
         write_truth_segments(run_dir, bed)
-    if all(os.path.exists(os.path.join(union, f)) for f in ("edges.tsv", "segment_blocks.tsv", "scale.json")):
+    needed = ("edges.tsv", "segment_blocks.tsv", "scale.json") + ((os.path.join("rck_input", "rck.scnt.tsv"),) if CNP else ())
+    if all(os.path.exists(os.path.join(union, f)) for f in needed):
         log("subgraph built already: " + union)
     else:
         cmd = [sys.executable, os.path.join(HERE, "subgraph_construct.py"), "--sim-dir", run_dir, "--out-dir", out_dir,
-               "--truth-segments", bed] + SUBGRAPH_FLAGS
+               "--truth-segments", bed] + SUBGRAPH_FLAGS + (CNP_FLAGS if CNP else [])
         log("subgraph: " + " ".join(cmd))
         with open(os.path.join(out_dir, "subgraph_construct.log"), "w") as handle:
             subprocess.run(cmd, check=True, stdout=handle, stderr=subprocess.STDOUT)
@@ -436,6 +445,9 @@ def cmd_report(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--cnp", action="store_true",
+                        help="multi-clone variant: subgraphs (and the report) under subgraphs/bench_nested_cnp/, "
+                             "built with " + " ".join(CNP_FLAGS))
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("scenario", help="simulate, check seeds, build and check subgraphs for one scenario")
     p.add_argument("name", choices=list(make_scenarios.NESTED_SCENARIOS))
@@ -456,6 +468,9 @@ def main():
     p = sub.add_parser("report", help="write subgraphs/bench_nested/subgraph_checks.tsv")
     p.set_defaults(func=cmd_report)
     args = parser.parse_args()
+    if args.cnp:
+        global SUBGRAPHS, CNP
+        SUBGRAPHS, CNP = SUBGRAPHS_CNP, True
     sys.exit(args.func(args))
 
 

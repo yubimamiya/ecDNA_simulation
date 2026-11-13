@@ -29,7 +29,11 @@ obs/ (stage 1)  ──► Phase 1: discovery ──► candidate amplicons (disc
 ```
 
 Only `obs/` is read. Nothing in this stage reads `truth/`, except the optional checks
-(`--truth-segments`, `verify_subgraph.py`), which never feed back into the subgraph.
+(`--truth-segments`, `verify_subgraph.py`), which never feed back into the subgraph, and **one
+deliberate exception**: `--clone-profiles truth` (section 5.6) reads the per-clone copy numbers of
+`truth/rck/rck.scnt.tsv` and the clone fractions `U` of `truth/proportions.tsv` as a stand-in for
+HATCHet, whose output RCK's multi-clone model takes as input. It is off by default, and with it
+off every output is byte-identical to `yubi_dev`.
 
 **Terminology.** This document uses RCK's terms [Aganezov & Raphael 2020](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#aganezov2020) and gives the code's name on first
 use. A *junction* in the code (`variant` edge, row of `adjacency.tsv`) is a **novel adjacency**. A
@@ -54,7 +58,8 @@ purity/ploidy idea), the step says so.
 2. [Phase 2: graph construction](#2-phase-2-graph-construction)
 3. [Allele annotation](#3-allele-annotation)
 4. [Seeds, candidate regions and trimming](#4-seeds-candidate-regions-and-trimming)
-5. [Inputs for RCK ecDNA (`rck_inputs.py`)](#5-inputs-for-rck-ecdna-rck_inputspy)
+5. [Inputs for RCK ecDNA (`rck_inputs.py`)](#5-inputs-for-rck-ecdna-rck_inputspy), including
+   [5.6 clone copy-number profiles and the annotated DIAG](#56-clone-copy-number-profiles-and-the-annotated-diag-clone_profilespy-rck_diagpy)
 6. [Checks against the truth (`verify_subgraph.py`, `check_segment_blocks.py`, `--truth-segments`)](#6-checks-against-the-truth)
 7. [Known limitations](#7-known-limitations)
 - Appendices: [A quick start](#a-quick-start) · [B input files](#b-input-files) ·
@@ -712,6 +717,94 @@ paths are already explained by the wrong rank-1 answers.
 
 ---
 
+### 5.6 Clone copy-number profiles and the annotated DIAG (`clone_profiles.py`, `rck_diag.py`)
+
+*Category (c) new; added on `yubi_CNP_ionic` (2026-11-13) for RCK's multi-clone model
+(RCK `docs/multiclone_plan.md`).*
+
+The original RCK (`OptModelMultiClone`) never sees bulk depth. Its only data term is per-clone
+allele-specific segment copy numbers from an upstream caller such as HATCHet, and it infers
+per-clone integer karyotypes that explain them. `--clone-profiles {truth,hatchet}` supplies that
+input and writes the subgraph once more, as `<subgraph>/rck_input/`, in RCK's native formats.
+
+**The source (`clone_profiles.py`).**
+- `truth`: `truth/rck/rck.scnt.tsv` (every clone's copy numbers with its ecDNA copies folded
+  in, `src/writers.py::_clone_cn_with_ecdna`) and `U` (cell fraction, not `V`) of
+  `truth/proportions.tsv` for `--clone-sample` (default: the first tumor sample). `clones.tsv` is
+  not used: it holds chromosomal copies only. This is the deliberate truth exception above. It is
+  optimistic: the copy numbers are exact integers, while HATCHet's are rounded, capped (`cnmax`)
+  and averaged over clones in high-copy amplicons.
+- `hatchet`: `--hatchet-seg best.seg.ucn` (`cn_<clone>` = `A|B`, `u_<clone>`), for real data.
+- The normal clone is dropped; RCK models tumor clones only.
+
+**The observed phase frame.** `rck.scnt.tsv` is in the true haplotype frame; HATCHet's allele
+copy numbers are in the frame of the phased SNP counts it reads, here the observed frame of
+`obs/`, which flips independently in every phase block (section 3.1). Handing RCK the true frame
+would leak the phase it has to infer. So for every phase block the frame is chosen from the
+observed SNP counts: the expected bulk BAF of the block's segments in the true frame,
+p = Σ_k u_k B_k / Σ_k u_k (A_k + B_k) over the normal and tumor clones, is compared with its
+mirror 1 − p by the binomial log-likelihood ratio Σ (b − a) logit p of the observed counts (a, b).
+A negative ratio swaps A and B in that block. Balanced copy numbers or a block without SNPs give
+0, and the frame is kept (status `undetermined`; it does not matter for balanced segments). The
+junction-vote orientation (section 3.4) and `truth/phasing.tsv` are not used. RCK's own fragment
+flip then has to recover the phase, as in the paper. `--clone-profiles` needs the SNP counts and
+refuses `--no-alleles`.
+
+**Segments (`rck_diag.py`).**
+1. The trimmed subgraph's segment (`reference`) edges, 1-based inclusive.
+2. A novel-adjacency end that is on no segment (a jump to an isolated node) gets a zero-length
+   anchor, so it is flanked like a region end.
+3. **Flanks.** Every run of contiguous segments gets one flank segment of `--flank-bp` (1 Mb)
+   on each side, with its clones' copy numbers. A gap of at most 2 × `--flank-bp` between two
+   runs is filled instead, split at its midpoint. Flanks stop at position 1 and at the end of the
+   profile on that chromosome. A chromosomal copy enters and leaves the subgraph through a flank,
+   which replaces `region_flank_cn` (section 5.4) in a form RCK handles natively.
+4. **Refinement.** RCK assumes copy numbers are constant within a segment. Every segment is cut
+   at novel-adjacency ends inside it and at phase-block boundaries (each block is one RCK
+   fragment, and fragments must align with segments), and at every change of any clone's copy
+   number when both parts keep at least `--refine-min-bp` (500 bp). Shorter slivers come from
+   the 1 bp offsets between the simulator's bins and its breakpoints; they take the copy number of
+   the larger part. Each cut adds an extremity pair joined only by a reference adjacency.
+
+**Adjacencies.** Observed novel adjacencies go to `rck.adj.tsv`; imputed ones (section 2.4) to
+`rck.adj.imputed.tsv`. An imputed edge that is the reference join itself (`+` at p, `−` at
+p + 1) is dropped, as is any edge repeating the positions of an earlier one (observed edges are
+kept first). Reference adjacencies are not listed: RCK derives them from consecutive segments.
+
+**Outputs** (`<subgraph>/rck_input/`):
+
+| file | RCK flag | contents |
+|---|---|---|
+| `rck.scnt.tsv` | `--scnt` | segments; `extra` = `cn={'clone1': {'A': .., 'B': ..}, ...}` (observed frame, tumor clones), `cnb=` the bounds, `kind=subgraph\|flank` |
+| `rck.adj.tsv` | `--adjacencies` | observed novel adjacencies; `extra` = `at=N`, `#NOV`, `#REF` (both ends' extremities), `junction_hap`, `imputed=0`, `edge_type` |
+| `rck.adj.imputed.tsv` | (none) | imputed candidates, same format, `imputed=1`; read only by `rck-ecdna --imputed-penalty` |
+| `rck.fragments.tsv` | `--fragments` | one fragment per phase block; `extra` keeps the junction-vote orientation for diagnostics |
+| `rck.telomeres.tsv` | `--telomere-positions` | segment ends with no segment next to them: the outer ends of the flanks |
+| `rck.adjgroups.tsv` | `--adjacency-groups` | molecule groups (`agt=M`), one per `paths.tsv` path with ≥ 2 observed novel adjacencies; `fp` left to RCK's default |
+| `rck.scnb.tsv` | `--scnb` | the bounds: RCK's `uniform-min-max` with min 0 and max = `--scnb-max` (default max(10, 2 × the largest input copy number); RCK's default 10 would cap a 20-copy ecDNA) |
+| `clone_proportions.tsv` | (none) | `clone, u`, tumor clones; only for bulk ecDNA proportions |
+| `diag_segments.tsv`, `diag.log` | (none) | every segment with origin, block and copy numbers; counts and what was dropped |
+
+The bounds are written twice because RCK's `--scnb` reader fails on the current code
+(`rck_run.py` passes a `SegmentCopyNumberBoundaries` object to `.update()`, which expects a
+dict); RCK reads the same bounds from the `cnb` entry of `--scnt` (`extract_scnb_from_segments`).
+
+**Running the unmodified RCK on it.** Everything is aligned already, as RCK's own preprocessing
+would leave it, so run with `--no-pre` (with preprocessing on, RCK merges same-copy-number
+segments and replaces `--fragments` with them):
+
+```bash
+python rck/rck_run.py --scnt rck_input/rck.scnt.tsv --adjacencies rck_input/rck.adj.tsv \
+    --fragments rck_input/rck.fragments.tsv --telomere-positions rck_input/rck.telomeres.tsv \
+    --adjacency-groups rck_input/rck.adjgroups.tsv --no-pre --workdir RCK-demo5 --post-check-all
+```
+
+On demo5 (2026-11-13; 18 segments of which 8 flank, 3 novel adjacencies, 1 molecule group,
+9 fragments) it solves to optimality in 2 s with objective 0, every post-check passes, the
+fragment flips recover the true frame (A = 21 on the whole amplicon) and the ecDNA is a 20-copy
+circulation of the three junctions on haplotype A. `rck_run.py` imports PyVCF (`vcf`), which the
+gurobi env lacks; an empty `vcf` module on `PYTHONPATH` suffices, since the run never calls it.
+
 ## 6. Checks against the truth
 
 These tools read `truth/` and are for simulations only. They score the subgraph and never change
@@ -789,6 +882,12 @@ and `obs/adjacency.tsv`. For every output folder:
    $\xi$ (`XI` in `truth/phasing.tsv`) over its SNPs, with a mean of exactly 0 counted as $-1$.
    Its purity is $(1+|\bar\xi|)/2$ (`::truth_block_orientation`). Every oriented block of
    `phase_blocks.tsv` is compared with it.
+6. **DIAG** (`rck_input/`, with `--clone-profiles`; `::check_diag`). The counts of segments,
+   flank segments and copy-number splits, and every segment's per-clone copy numbers in
+   `rck.scnt.tsv` against `truth/rck/rck.scnt.tsv` (the row overlapping it most) after undoing
+   the observed frame with the block's truth orientation (check 5). A block without SNPs has no
+   truth orientation and compares the unordered pair. Any mismatch fails the run. Segments
+   overlapping more than one truth row (slivers below `--refine-min-bp`, truth gaps) are counted.
 
 **Verdict.**
 - Per species: `OK` when some folder covers all of its segments and holds all of its junctions.
@@ -845,6 +944,9 @@ It exits 1 on any failure.
   (`MIN_SNPS_ALLELE`). A segment with 3–4 SNPs has a haplotype call but no allele-specific copy
   numbers.
 - `strat2_*` (the Mahalanobis statistic) is computed but unused.
+- **`--clone-profiles truth` is optimistic** (exact integer copy numbers) and is the one place
+  this stage reads `truth/` (section 5.6). The observed frame is decided per phase block from SNP
+  counts; a block with imbalanced copy numbers but no SNPs keeps the true frame.
 - `verify_subgraph.py` and `check_segment_blocks.py` need simulator truth. The committed
   `verify_report.txt` files of some older subgraphs predate the 2026-10-29 scoring rules.
 
@@ -1015,6 +1117,18 @@ because COLO320 used larger HATCHet bins.
 | `--rck-ploidy` | `auto` | Ploidy class `2`, `4` or `6` instead of the joint fit (section 5.1) |
 | `--rck-depth-per-copy` | fit | Override γ |
 | `--rck-junction-reads-per-copy` | fit | Override θ |
+
+### Clone copy-number profiles and the DIAG (section 5.6)
+
+| Argument | Default | Description |
+|---|---|---|
+| `--clone-profiles` | `none` | `truth` (HATCHet stand-in from `truth/`) or `hatchet`; writes `<subgraph>/rck_input/` |
+| `--truth-dir` | `--sim-dir` | Simulation folder holding `truth/` |
+| `--hatchet-seg` | none | HATCHet `best.seg.ucn` for `hatchet` |
+| `--clone-sample` | first tumor sample | Sample whose clone fractions `U` are used |
+| `--flank-bp` | 1000000 | Flank segment on each side of every region |
+| `--refine-min-bp` | 500 | Minimum part length for a split at a clone copy-number change |
+| `--scnb-max` | max(10, 2 × max copy number) | Upper copy-number bound in `cnb` / `rck.scnb.tsv` |
 
 `rck_inputs.py <SIM_DIR>` on its own prints the γ fit of every sample.
 
@@ -1278,7 +1392,14 @@ From `simulations/` (stdlib `unittest`, no solver):
 python -m unittest tests/test_subgraph_construct.py   # trim_graph and --max-extend on a synthetic chromosome
 python -m unittest tests/test_rck_inputs.py           # clip_path / subgraph_paths
 python -m unittest tests/test_verify_subgraph.py      # PHASINGS, B_SHARE, mixed labels
+python -m unittest tests/test_clone_profiles.py       # clone profiles, observed frame, the DIAG (section 5.6)
 ```
+
+`test_clone_profiles.py` covers parsing `rck.scnt.tsv` and `best.seg.ucn` (tumor clones, `U`,
+sample choice), the observed-frame decision and swap, segment refinement (block ends, adjacency
+ends, copy-number changes and slivers), flanks (filled and open gaps, anchors, chromosome end),
+dropped adjacencies, molecule groups, the written files read back in RCK's formats, and that
+`--clone-profiles` defaults to `none`.
 
 `test_subgraph_construct.py` covers three cases:
 - a 1.6 Mb amplified stretch between two junction ends is included whole, and the background on

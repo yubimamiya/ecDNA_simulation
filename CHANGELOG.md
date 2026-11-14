@@ -137,7 +137,10 @@ every output is byte-identical to `yubi_dev` (checked on demo5, see below).
   `rck_diag.py`'s docstring and `subgraph_construct.md` 5.6 now say so. Outputs are unchanged.
 - RCK step 3 (`OptModelMultiCloneEcDNA`, `rck-ecdna --model multiclone --rck-input`) reads the
   DIAG; see RCK `CHANGELOG.md` and `docs/multiclone_NEXT_STEPS.md`. It found that the
-  chromosome/ecDNA split is not identified without an extra rule (RCK NEXT_STEPS section 2a).
+  chromosome/ecDNA layer split is not identified. The plan was revised the same day: RCK's model
+  runs as is, and the decomposition separates circles from chromosomes, heaviest walk first. Linear
+  walks may end only at the DIAG's telomere positions, the outer flank ends, so the flanks now pin
+  the chromosomal walks rather than a chromosome layer (RCK `docs/multiclone_plan.md`, revised).
 
 ### Validation (2026-11-13, demo5)
 

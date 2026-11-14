@@ -130,6 +130,33 @@ every output is byte-identical to `yubi_dev` (checked on demo5, see below).
   - Check 6 in section 6.2, a limitation in section 7, the argument table in Appendix D and the
     tests in Appendix I.
 
+### Added (2026-11-13, after RCK step 4)
+
+- **`--diag-labeling-groups block`** (`rck_diag.py::labeling_groups`, off by default). It writes
+  RCK labelling groups (`agt=L`) into `rck.adjgroups.tsv`: per phase block, the ends of observed
+  novel adjacencies whose `junction_hap` is A (or B) form one group. RCK then puts those ends on one
+  shared haplotype in every clone, in its unmodified model.
+  - *Why:* RCK fixes a junction's haplotype labelling only where the allele-specific copy numbers
+    force it. Between phase blocks that only novel adjacencies connect, which is typical for
+    ecDNA, the labelling is free at the same objective.
+    - For RCK's output, a karyotype graph, that is acceptable. For RCK-ecDNA's decomposition into
+      molecules it is not: on demo7 the inner species' junctions came out AB/BA and the species
+      merged.
+    - Labelling groups are RCK's own input for such evidence (its default preprocessing infers some
+      itself), so RCK's model is unchanged.
+  - *Why within phase blocks only:* read haplotags are comparable only within a block. Groups
+    across blocks would use the true phase between blocks, which the observed frame keeps from RCK.
+  - *Why some groups are dropped:* RCK's refinement merges groups that share an extremity or sit on
+    the two sides of a reference adjacency. Merges across blocks or labels are dropped and logged.
+  - **Effect:**
+    - The default DIAG is byte-identical (checked on demo7).
+    - demo5: 1 group, and its result stays exact.
+    - demo7: 1 group. RCK-ecDNA's multi-clone run now recovers both nested species with exact
+      per-clone copies (4 of 4, before 2 of 4) and scores 1.0 within phase blocks (RCK
+      `docs/ecDNA.md` §11.4).
+  - Tests: 4 more in `tests/test_clone_profiles.py` (57 in the suite, all pass). Docs:
+    `subgraph_construct.md` section 5.6, the outputs table and Appendix D.
+
 ### Changed (2026-11-13, after RCK step 3)
 
 - The two RCK issues worked around above are fixed on RCK `yubi_CNP_ionic`: `--scnb` is readable

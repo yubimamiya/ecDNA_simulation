@@ -771,6 +771,67 @@ refuses `--no-alleles`.
 p + 1) is dropped, as is any edge repeating the positions of an earlier one (observed edges are
 kept first). Reference adjacencies are not listed: RCK derives them from consecutive segments.
 
+**Labelling groups from junction reads (`--diag-labeling-groups block`, off by default).** *Added
+2026-11-13.* This passes the junction read labels (`junction_hap`, section 3.3) to RCK as its own
+labelling groups (`agt=L`).
+
+*Why RCK needs them.*
+- RCK infers each novel adjacency's haplotype labelling (AA/AB/BA/BB) from the allele-specific
+  copy numbers alone. It never reads `junction_hap`.
+- A labelling is therefore fixed only where the copy numbers force it. Each phase block (RCK
+  fragment) has its own free A/B flip, and an ecDNA junction joins distant blocks that only novel
+  adjacencies connect. So several combinations of block flips and labellings fit the copy numbers
+  equally well.
+- For RCK's own output, a copy-number karyotype graph, these are equally good answers. For
+  RCK-ecDNA, which decomposes the karyotype into molecules, they are different answers: nested or
+  overlapping species share segments, and a wrong labelling routes their copies differently.
+- On demo7, RCK labelled the inner species' junctions AB/BA instead of AA, at the same objective
+  (0). The decomposition then merged the inner species into the outer one.
+- Labelling groups are RCK's existing input for this kind of evidence. RCK enforces them in its
+  unmodified model (`OptModelMultiClone.define_constraints_for_adjacency_groups_labeling`): all
+  listed adjacency ends lie on one shared haplotype, in every clone, without saying which. Plain
+  RCK's default preprocessing even infers such groups itself (`infer_short_nas_labeling_groups`),
+  which the DIAG's `--no-pre` run turns off. So the option adds input, not a change to RCK's
+  model.
+
+*What is written* (`rck_diag.py::labeling_groups`):
+1. Every observed novel adjacency whose `junction_hap` is `A` or `B` gives its label to both of
+   its ends. Those are the junctions with at least `--min-phased-reads` phased reads and at least
+   `--junction-purity` on one haplotype. `mixed`, `unphased`, `no_data` and `imputed` give nothing.
+2. Each end is placed in the phase block of the segment it lies on.
+3. The ends of one block with one label form one group (`gid` `lab_<block>_<label>`, `aids`, and
+   `agl` = which end of each adjacency, 0 or 1), if there are at least two.
+
+*No group spans two blocks.*
+- Read haplotags are comparable only within a phase block: a real long-read phaser labels reads
+  per block. Grouping A ends of different blocks would use the true phase between blocks, which
+  is what the observed frame (above) keeps from RCK.
+- For the same reason a group never says *which* haplotype.
+- An end that is alone with its label in its block gives no group; `diag.log` lists it.
+
+*Merges RCK would make.* RCK's refinement of labelling groups (`refined_labeling_groups`, run by
+`rck_run.py` and by RCK-ecDNA's multi-clone route) merges two groups if they share an extremity, or
+if their ends sit on the two sides of one reference adjacency.
+- Such a merge could join two blocks, or an A and a B group into a contradiction.
+- The writer reproduces the merge and drops every group of a component that would hold more than
+  one (block, label), reporting it in `diag.log`.
+
+*Limits.*
+- RCK's groups can only say "same haplotype". That the A ends and the B ends of a block are on
+  opposite haplotypes is not passed on.
+- The constraint is hard: a wrong `junction_hap` would force a wrong labelling, and the purity
+  threshold is the only guard.
+- At such an extremity, RCK's group also covers an imputed adjacency (when RCK-ecDNA reads
+  `rck.adj.imputed.tsv`): it must then use the same haplotype or stay unused.
+
+*Effect.*
+- With the option, only `rck.adjgroups.tsv` and `diag.log` change. Without it, the DIAG is
+  byte-identical (checked on demo7).
+- demo5 gets one group (block chr17:5, A, 3 ends); its result was already exact and stays so.
+- demo7 gets one group (block chr4:171, A, 8 ends of 6 junctions). RCK-ecDNA's multi-clone run
+  then recovers both nested species with exact per-clone copies (26/13, 14/7; before: 2 of 4
+  exact), and scores 1.0 within phase blocks (RCK `docs/ecDNA.md` §11.4).
+
 **Outputs** (`<subgraph>/rck_input/`):
 
 | file | RCK flag | contents |
@@ -780,7 +841,7 @@ kept first). Reference adjacencies are not listed: RCK derives them from consecu
 | `rck.adj.imputed.tsv` | (none) | imputed candidates, same format, `imputed=1`; read only by `rck-ecdna --imputed-penalty` |
 | `rck.fragments.tsv` | `--fragments` | one fragment per phase block; `extra` keeps the junction-vote orientation for diagnostics |
 | `rck.telomeres.tsv` | `--telomere-positions` | segment ends with no segment next to them: the outer ends of the flanks |
-| `rck.adjgroups.tsv` | `--adjacency-groups` | molecule groups (`agt=M`), one per `paths.tsv` path with ≥ 2 observed novel adjacencies; `fp` left to RCK's default |
+| `rck.adjgroups.tsv` | `--adjacency-groups` | molecule groups (`agt=M`), one per `paths.tsv` path with ≥ 2 observed novel adjacencies; `fp` left to RCK's default. With `--diag-labeling-groups block` also labelling groups (`agt=L;agl=…;phase_block=…;junction_hap=…`), one per phase block and junction read label (above) |
 | `rck.scnb.tsv` | `--scnb` | the bounds: RCK's `uniform-min-max` with min 0 and max = `--scnb-max` (default max(10, 2 × the largest input copy number); RCK's default 10 would cap a 20-copy ecDNA) |
 | `clone_proportions.tsv` | (none) | `clone, u`, tumor clones; only for bulk ecDNA proportions |
 | `diag_segments.tsv`, `diag.log` | (none) | every segment with origin, block and copy numbers; counts and what was dropped |
@@ -1133,6 +1194,7 @@ because COLO320 used larger HATCHet bins.
 | `--flank-bp` | 1000000 | Flank segment on each side of every region |
 | `--refine-min-bp` | 500 | Minimum part length for a split at a clone copy-number change |
 | `--scnb-max` | max(10, 2 × max copy number) | Upper copy-number bound in `cnb` / `rck.scnb.tsv` |
+| `--diag-labeling-groups` | `none` | `block`: RCK labelling groups from `junction_hap`, one per phase block and label (section 5.6) |
 
 `rck_inputs.py <SIM_DIR>` on its own prints the γ fit of every sample.
 
@@ -1402,8 +1464,10 @@ python -m unittest tests/test_clone_profiles.py       # clone profiles, observed
 `test_clone_profiles.py` covers parsing `rck.scnt.tsv` and `best.seg.ucn` (tumor clones, `U`,
 sample choice), the observed-frame decision and swap, segment refinement (block ends, adjacency
 ends, copy-number changes and slivers), flanks (filled and open gaps, anchors, chromosome end),
-dropped adjacencies, molecule groups, the written files read back in RCK's formats, and that
-`--clone-profiles` defaults to `none`.
+dropped adjacencies, molecule groups, labelling groups (one per block and label, single ends and
+`mixed` left out, groups RCK's refinement would merge dropped, RCK's group format), the written
+files read back in RCK's formats, and that `--clone-profiles` and `--diag-labeling-groups` default
+to `none`.
 
 `test_subgraph_construct.py` covers three cases:
 - a 1.6 Mb amplified stretch between two junction ends is included whole, and the background on

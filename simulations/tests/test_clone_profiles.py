@@ -292,8 +292,10 @@ class TestLabelingGroups(unittest.TestCase):
 
     @staticmethod
     def adj(aid, p1, p2, hap):
+        """``hap``: one label for both ends, or a (end1, end2) pair of per-end labels."""
+        haps = hap if isinstance(hap, tuple) else (hap, hap)
         return {'aid': aid, 'chr1': C, 'coord1': p1[0], 'strand1': p1[1], 'chr2': C, 'coord2': p2[0], 'strand2': p2[1],
-                'extra': {'junction_hap': hap, 'imputed': 0}}
+                'extra': {'junction_hap': 'NA', 'imputed': 0}, 'end_haps': haps}
 
     def test_none_writes_nothing(self):
         adjs = [self.adj('j1', (1, '-'), (200, '+'), 'A')]
@@ -324,6 +326,48 @@ class TestLabelingGroups(unittest.TestCase):
                 self.adj('j2', (201, '-'), (300, '+'), 'A')]
         groups, msg = rck_diag.labeling_groups(adjs, self.SEGS, 'block')
         self.assertEqual(groups, [])
+
+    def test_crossing_junction_ends_go_to_different_groups(self):
+        # j1 crosses haplotypes: end 1 reads A, end 2 reads B; both ends in b1
+        adjs = [self.adj('j1', (1, '-'), (200, '+'), ('A', 'B')),
+                self.adj('j2', (101, '-'), (150, '+'), ('A', 'A')),
+                self.adj('j3', (60, '+'), (180, '-'), ('B', 'mixed'))]
+        groups, _ = rck_diag.labeling_groups(adjs, [{'chrom': C, 'start': 1, 'end': 60, 'phase_block': 'b1'},
+                                                    {'chrom': C, 'start': 61, 'end': 100, 'phase_block': 'b1'},
+                                                    {'chrom': C, 'start': 101, 'end': 150, 'phase_block': 'b1'},
+                                                    {'chrom': C, 'start': 151, 'end': 179, 'phase_block': 'b1'},
+                                                    {'chrom': C, 'start': 180, 'end': 200, 'phase_block': 'b1'}], 'block')
+        by_gid = {g['gid']: g for g in groups}
+        self.assertEqual(sorted(by_gid), ['lab_b1_A', 'lab_b1_B'])
+        self.assertEqual(by_gid['lab_b1_A']['aids'], 'j1,j2,j2')
+        self.assertIn('agl=0,0,1;', by_gid['lab_b1_A']['extra'])
+        self.assertEqual(by_gid['lab_b1_B']['aids'], 'j1,j3')
+        self.assertIn('agl=1,0;', by_gid['lab_b1_B']['extra'])
+
+    def test_no_per_end_labels_no_groups(self):
+        a = self.adj('j1', (1, '-'), (200, '+'), 'A')
+        a['end_haps'] = None
+        groups, msg = rck_diag.labeling_groups([a], self.SEGS, 'block')
+        self.assertEqual(groups, [])
+        self.assertTrue(any('no per-end read labels' in m for m in msg))
+
+    def test_per_end_read_labels(self):
+        import types
+        import subgraph_construct as sc
+        p = types.SimpleNamespace(min_phased_reads=5, junction_purity=0.8)
+        self.assertEqual([sc.end_read_label(*ab, p) for ab in ((9, 1), (1, 9), (5, 5), (2, 1))], ['A', 'B', 'mixed', 'unphased'])
+        with tempfile.TemporaryDirectory() as d:
+            pd.DataFrame([{'AID': 'j1', 'EID-1': 'chr17:100+', '#NOV_A-1': 9, '#NOV_B-1': 0,
+                           'EID-2': 'chr17:500-', '#NOV_A-2': 0, '#NOV_B-2': 7}]).to_csv(
+                os.path.join(d, 'adjacency_allele_ends.tsv'), sep='\t', index=False)
+            ends = sc.load_adjacency_allele_ends(d)
+            self.assertIsNone(sc.load_adjacency_allele_ends(os.path.join(d, 'missing')))
+        edges = pd.DataFrame([{'EDGE_TYPE': 'variant', 'AID': 'j1', 'NODE_1': 'chr17:500-_-', 'NODE_2': 'chr17:100+_+'},
+                              {'EDGE_TYPE': 'reference', 'AID': 'r', 'NODE_1': 'x_+', 'NODE_2': 'y_-'}])
+        out = sc.annotate_end_labels(edges, ends, p)
+        # NODE_1 is the adjacency's EID-2 here: ends are matched by extremity, not by column order
+        self.assertEqual(list(out[['junction_hap_obs_end1', 'junction_hap_obs_end2']].iloc[0]), ['B', 'A'])
+        self.assertEqual(out['junction_hap_obs_end1'].iloc[1], '')
 
     def test_groups_are_read_by_rck_format(self):
         adjs = [self.adj('j1', (1, '-'), (200, '+'), 'B')]

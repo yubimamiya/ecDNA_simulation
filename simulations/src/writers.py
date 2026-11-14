@@ -179,6 +179,9 @@ def write_observations(outdir: Path, cfg, grid, segmentation, counts) -> None:
     # NB: a caller never sees a path with no supporting fragment.
     counts.path[counts.path["#NOV"] > 0].to_csv(obs / "path.tsv", sep="\t", index=False)
     counts.adjacency_allele.to_csv(obs / "adjacency_allele.tsv", sep="\t", index=False)
+    if counts.adjacency_allele_ends is not None:
+        # per junction end, in the observed phase frame of the end's block
+        counts.adjacency_allele_ends.to_csv(obs / "adjacency_allele_ends.tsv", sep="\t", index=False)
     log.info("obs: %d bins, %d sites, %d samples", grid.nbins, grid.nsnps, len(names))
 
 

@@ -133,8 +133,11 @@ def novel_adjacencies(te):
         extra = {'at': 'N', '#NOV': _value(r['WEIGHT'], lambda w: f"{float(w):g}"),
                  '#REF': ','.join(_value(ref_reads.get(n), lambda w: f"{float(w):g}") for n in (r['NODE_1'], r['NODE_2'])),
                  'junction_hap': _value(r.get('junction_hap')), 'imputed': int(r['_imp']), 'edge_type': r['EDGE_TYPE']}
+        end_haps = None
+        if 'junction_hap_obs_end1' in r:  # per-end read labels (observed frame), with --diag-labeling-groups
+            end_haps = (_value(r.get('junction_hap_obs_end1')), _value(r.get('junction_hap_obs_end2')))
         out.append({'aid': aid, 'chr1': p1[0], 'coord1': p1[1], 'strand1': p1[2],
-                    'chr2': p2[0], 'coord2': p2[1], 'strand2': p2[2], 'extra': extra})
+                    'chr2': p2[0], 'coord2': p2[1], 'strand2': p2[2], 'extra': extra, 'end_haps': end_haps})
     return out, node_aid, messages
 
 
@@ -294,11 +297,15 @@ LABELING_MODES = ('none', 'block')
 
 
 def labeling_groups(observed, segments, mode='none'):
-    """RCK labelling groups (``agt=L``) from the junction read labels, within phase blocks.
+    """RCK labelling groups (``agt=L``) from the per-end junction read labels, within phase blocks.
 
-    Every observed novel adjacency whose ``junction_hap`` is ``A`` or ``B`` gives its label to both
-    of its ends, and each end is placed in the phase block (RCK fragment) of the segment it lies on.
-    The ends of one phase block with one label form a group if there are at least two. RCK forces
+    Every end of an observed novel adjacency has its own read label (``end_haps``, from
+    ``junction_hap_obs_end1/2``: the phased junction reads attributed to that end, in the observed
+    phase frame of its block). An end labelled ``A`` or ``B`` is placed in the phase block (RCK
+    fragment) of the segment it lies on. The ends of one phase block with one label form a group if
+    there are at least two. A junction that crosses haplotypes has differently labelled ends, so its
+    ends land in different groups (one label per junction for both ends would force one of them onto
+    the wrong haplotype). RCK forces
     the ends of a labelling group onto one shared haplotype, in every clone, without fixing which
     (``OptModelMultiClone.define_constraints_for_adjacency_groups_labeling``).
 
@@ -333,10 +340,14 @@ def labeling_groups(observed, segments, mode='none'):
 
     members, messages = {}, []
     for a in observed:
-        hap = a['extra'].get('junction_hap')
-        if hap not in ('A', 'B'):
+        haps = a.get('end_haps')
+        if haps is None:
+            messages.append(f"labelling: {a['aid']} has no per-end read labels, left out")
             continue
         for index, pos in ((0, (a['chr1'], a['coord1'], a['strand1'])), (1, (a['chr2'], a['coord2'], a['strand2']))):
+            hap = haps[index]
+            if hap not in ('A', 'B'):
+                continue
             blk = block_of(*pos)
             if blk is None:
                 messages.append(f"labelling: {a['aid']} end {index} on no segment, left out")
@@ -373,7 +384,7 @@ def labeling_groups(observed, segments, mode='none'):
         blk, hap = comp[0]
         ends_ = members[comp[0]]
         groups.append({'gid': f"lab_{str(blk).replace(':', '_')}_{hap}", 'aids': ','.join(a for a, _, _ in ends_),
-                       'extra': f"agt=L;agl={','.join(str(i) for _, i, _ in ends_)};phase_block={blk};junction_hap={hap}"})
+                       'extra': f"agt=L;agl={','.join(str(i) for _, i, _ in ends_)};phase_block={blk};read_hap_obs={hap}"})
     for k, v in members.items():
         if len(v) < 2:
             messages.append(f"labelling: {k[0]}/{k[1]} has one end only, no group")
@@ -469,6 +480,10 @@ def write(out_dir, diag, paths=None, phase_blocks=None, scnb_max=None, labeling=
                  columns=['chr', 'start', 'end', 'extra']).to_csv(os.path.join(out_dir, SCNB), sep='\t', index=False)
     observed = [a for a in diag['adjacencies'] if a['extra']['imputed'] == 0]
     imputed = [a for a in diag['adjacencies'] if a['extra']['imputed'] == 1]
+    if labeling != 'none':  # the per-end labels in rck.adj.tsv too (RCK ignores unknown keys)
+        for a in observed:
+            if a.get('end_haps'):
+                a['extra'] = dict(a['extra'], hap_obs_end1=a['end_haps'][0], hap_obs_end2=a['end_haps'][1])
     write_adjacencies(os.path.join(out_dir, ADJ), observed)
     write_adjacencies(os.path.join(out_dir, IMPUTED), imputed)
 

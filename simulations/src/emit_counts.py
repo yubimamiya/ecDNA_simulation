@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from typing import Optional
 
 import numpy as np
 import pandas as pd
@@ -83,6 +84,8 @@ class Counts:
         adjacency_clone: Ground-truth clone origin per adjacency.
         theta_bp: Expected junction-spanning fragments per copy.
         pi_phase: Probability a spanning fragment is phase-informative.
+        adjacency_allele_ends: Phased novel support per adjacency end, in the observed phase
+            frame of each end's block (obs/adjacency_allele_ends.tsv).
     """
 
     samples: list[SampleCounts]
@@ -95,6 +98,7 @@ class Counts:
     theta_bp: float
     pi_phase: float
     aid_of_key: dict = field(default_factory=dict)
+    adjacency_allele_ends: Optional[pd.DataFrame] = None
 
 
 def read_length_model(cfg: dict, rng: np.random.Generator | None = None) -> np.ndarray:
@@ -319,6 +323,9 @@ def build_counts(cfg: dict, grid, clone_set, species, mixture, rng=None) -> Coun
     )
     path = _path_table(cfg, grid, primary, frag_rate, anchor, lengths, rng)
     clone_table = _clone_table(grid, clone_set, collapsed, aid_of_key, mixture, species)
+    # NB: a separate generator, so every table above is the same as without the per-end table.
+    ends = _allele_end_table(cfg, grid, adjacency, allele, collapsed, aid_of_key,
+                             np.random.default_rng(cfg["random_seed"] + 41))
     log.info(
         "counts: %d novel adjacencies, %d extremities, %d paths",
         len(adjacency),
@@ -332,11 +339,69 @@ def build_counts(cfg: dict, grid, clone_set, species, mixture, rng=None) -> Coun
         extremity=extremity,
         path=path,
         adjacency_allele=allele,
+        adjacency_allele_ends=ends,
         adjacency_clone=clone_table,
         theta_bp=theta_bp,
         pi_phase=pi_phase,
         aid_of_key=aid_of_key,
     )
+
+
+def _block_signs(cfg, grid) -> dict:
+    """Observed phase orientation per phase block, keyed (chromosome index, block index on the
+    phase_block_length grid): the majority xi of the block's het sites (switch errors are rare)."""
+    length = max(int(cfg["l0_grid"]["phase_block_length"]), int(cfg["bin_size"]))
+    raw = grid.bin_start[grid.snp_bin] // length
+    chrom = grid.bin_chrom[grid.snp_bin]
+    signs: dict = {}
+    for c, r, xi in zip(chrom.tolist(), raw.tolist(), grid.snp_xi.tolist()):
+        signs[(c, r)] = signs.get((c, r), 0) + int(xi)
+    return {key: (1 if total >= 0 else -1) for key, total in signs.items()}, length
+
+
+def _allele_end_table(cfg, grid, adjacency, allele, collapsed, aid_of_key, rng) -> pd.DataFrame:
+    """Phased junction reads per junction end, in the observed phase frame of that end's block.
+
+    The read model of ``_adjacency_tables``: an informative read reports the haplotype of the het
+    site it covers at one end. A read of haplotype h came from end 1 for a phasing (h, x), from
+    end 2 for (x, h), and from either end, equally, for (h, h). Each phased read of
+    ``adjacency_allele`` is assigned to an end with these weights, and its haplotype is reported
+    in the observed frame of the phase block holding that end (swapped where the block's
+    orientation is -1), as a haplotagger working per phase block would report it. Reads at an end
+    whose block has no het site cannot be tagged and are not counted."""
+    haplotypes = tuple(cfg["haplotypes"])
+    signs, length = _block_signs(cfg, grid)
+    key_of = {aid: key for key, aid in aid_of_key.items()}
+    split = allele.set_index("AID")
+    rows = []
+    for record in adjacency.to_dict("records"):
+        aid = record["AID"]
+        bin1, side1, bin2, side2 = key_of[aid]
+        phase = collapsed[key_of[aid]]["phase"]
+        counts = {(end, hap): 0 for end in (1, 2) for hap in haplotypes}
+        for index, hap in enumerate(haplotypes):
+            n = int(split.at[aid, "#NOV_" + hap])
+            w1 = sum((1.0 if r != hap else 0.5) * v for (l, r), v in phase.items() if l == hap)
+            w2 = sum((1.0 if l != hap else 0.5) * v for (l, r), v in phase.items() if r == hap)
+            if n == 0 or w1 + w2 <= 0:
+                continue
+            on1 = int(rng.binomial(n, w1 / (w1 + w2)))
+            counts[(1, hap)] += on1
+            counts[(2, hap)] += n - on1
+        row = {"AID": aid}
+        for end, bin_id in ((1, bin1), (2, bin2)):
+            block_key = (int(grid.bin_chrom[bin_id]), int(grid.bin_start[bin_id]) // length)
+            sign = signs.get(block_key)
+            a, b = counts[(end, haplotypes[0])], counts[(end, haplotypes[1])]
+            if sign is None:
+                a = b = 0
+            elif sign < 0:
+                a, b = b, a
+            row["EID-{e}".format(e=end)] = record["EID-{e}".format(e=end)]
+            row["#NOV_A-{e}".format(e=end)] = a
+            row["#NOV_B-{e}".format(e=end)] = b
+        rows.append(row)
+    return pd.DataFrame(rows, columns=["AID", "EID-1", "#NOV_A-1", "#NOV_B-1", "EID-2", "#NOV_A-2", "#NOV_B-2"])
 
 
 def _adjacency_tables(cfg, grid, sample, collapsed, theta_bp, pi_phase, rng):

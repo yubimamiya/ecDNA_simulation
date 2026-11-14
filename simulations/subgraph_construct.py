@@ -556,6 +556,59 @@ def load_adjacency_alleles(obs_dir):
     return aa.set_index('AID')[['#NOV_A', '#NOV_B', '#NOV_U']]
 
 
+def load_adjacency_allele_ends(obs_dir):
+    """obs/adjacency_allele_ends.tsv: phased junction reads per junction end, in the observed phase
+    frame of the end's block -> {(AID, EID): (A, B)}, or None when the file is missing."""
+    f = os.path.join(obs_dir, 'adjacency_allele_ends.tsv')
+    if not os.path.exists(f):
+        return None
+    t = pd.read_csv(f, sep='\t')
+    out = {}
+    for r in t.to_dict('records'):
+        for side in ('1', '2'):
+            out[(str(r['AID']), str(r[f'EID-{side}']))] = (float(r[f'#NOV_A-{side}']), float(r[f'#NOV_B-{side}']))
+    return out
+
+
+def end_read_label(a, b, p):
+    """Label of one junction end from its phased reads (observed frame): as the junction label of
+    section 3.3, with the same --min-phased-reads and --junction-purity."""
+    if a + b < p.min_phased_reads:
+        return 'unphased'
+    fb = b / (a + b)
+    return 'B' if fb >= p.junction_purity else 'A' if fb <= 1 - p.junction_purity else 'mixed'
+
+
+def annotate_end_labels(edges_df, ends, p):
+    """Per-end read labels of the variant edges, in each end's observed phase-block frame:
+    NOV_A_obs_end1/2, NOV_B_obs_end1/2 and junction_hap_obs_end1/2. An end is matched by its
+    junction (AID) and extremity (the EID in NODE_1 / NODE_2, '<EID>_<orient>'); imputed edges get
+    'imputed', ends without data 'no_data'."""
+    e = edges_df.copy()
+    n = len(e)
+    cols = {f'{c}_obs_end{s}': np.full(n, np.nan) for c in ('NOV_A', 'NOV_B') for s in '12'}
+    labs = {f'junction_hap_obs_end{s}': np.full(n, '', dtype=object) for s in '12'}
+    types = e['EDGE_TYPE'].values
+    for k in range(n):
+        if types[k] not in ('variant', 'imputed_variant'):
+            continue
+        for side in '12':
+            if types[k] == 'imputed_variant':
+                labs[f'junction_hap_obs_end{side}'][k] = 'imputed'
+                continue
+            eid = str(e[f'NODE_{side}'].iat[k]).rsplit('_', 1)[0]
+            ab = ends.get((str(e['AID'].iat[k]), eid))
+            if ab is None:
+                labs[f'junction_hap_obs_end{side}'][k] = 'no_data'
+                continue
+            cols[f'NOV_A_obs_end{side}'][k], cols[f'NOV_B_obs_end{side}'][k] = ab
+            labs[f'junction_hap_obs_end{side}'][k] = end_read_label(ab[0], ab[1], p)
+    for d in (cols, labs):
+        for c, arr in d.items():
+            e[c] = arr
+    return e
+
+
 def block_bounds(chrom, lo, hi, block_size):
     """[(block_id, start, end), ...] of [lo, hi) split at phase-block boundaries, as in block_pieces."""
     if not (hi > lo):
@@ -1219,9 +1272,10 @@ def parse_args():
     c.add_argument('--scnb-max', type=int, default=None,
                    help="Upper copy-number bound in rck.scnb.tsv (default max(10, 2 x the largest input copy number))")
     c.add_argument('--diag-labeling-groups', choices=['none', 'block'], default='none',
-                   help="block: add RCK labelling groups (agt=L) to rck.adjgroups.tsv, one per phase block and junction "
-                        "read label (junction_hap A or B), so RCK puts those junction ends on one shared haplotype; "
-                        "groups never span two phase blocks. 'none' (default) writes none")
+                   help="block: add RCK labelling groups (agt=L) to rck.adjgroups.tsv, one per phase block and per-end "
+                        "junction read label (junction_hap_obs_end1/2, A or B, from obs/adjacency_allele_ends.tsv), so RCK "
+                        "puts those junction ends on one shared haplotype; groups never span two phase blocks. "
+                        "'none' (default) writes none")
     return ap.parse_args()
 
 
@@ -1278,6 +1332,8 @@ def run_one(name, target_chrs, adj, ext, win, args):
     nodes_df = node_statistics(nodes_df, edges_df)
     if not args.no_alleles:
         edges_df, blocks_df, spans = annotate_alleles(nodes_df, edges_df, args.snp_idx, args.adj_allele, args)
+        if getattr(args, 'adj_allele_ends', None) is not None:
+            edges_df = annotate_end_labels(edges_df, args.adj_allele_ends, args)
     tn, te, valid, grown = trim_graph(nodes_df, edges_df, args, amp_threshold)
     if not args.no_alleles:
         # every block of the trimmed subgraph, voted or not (votes come from the whole graph)
@@ -1326,6 +1382,12 @@ def main():
     if not args.no_alleles:
         args.snp_idx = load_snps(obs, tumor_cols)
         args.adj_allele = load_adjacency_alleles(obs)
+    args.adj_allele_ends = None
+    if args.diag_labeling_groups == 'block':
+        args.adj_allele_ends = load_adjacency_allele_ends(obs)
+        if args.adj_allele_ends is None:
+            sys.exit("--diag-labeling-groups block needs obs/adjacency_allele_ends.tsv (per-end junction read labels; "
+                     "written by src/simulation.py since yubi_CNP_ionic, or by a per-end haplotagger on real data)")
 
     args.rck = None
     args.profiles, args.profiles_n = load_clone_profiles(args)

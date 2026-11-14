@@ -1,0 +1,3 @@
+gid	aids	extra
+lab_chr3_25_A	sim00003,sim00004	agt=L;agl=1,0;phase_block=chr3:25;read_hap_obs=A
+lab_chr3_69_A	sim00004,sim00005	agt=L;agl=1,1;phase_block=chr3:69;read_hap_obs=A

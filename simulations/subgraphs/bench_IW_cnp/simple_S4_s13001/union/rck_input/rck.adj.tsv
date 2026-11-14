@@ -1,0 +1,13 @@
+aid	chr1	coord1	strand1	chr2	coord2	strand2	extra
+sim00003	chr6	39269001	-	chr6	67951999	+	at=N;#NOV=96;#REF=10,16;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00004	chr6	39371999	+	chr6	67392001	-	at=N;#NOV=100;#REF=10,5;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00005	chr6	67428999	+	chr6	67550999	+	at=N;#NOV=108;#REF=11,5;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00006	chr6	67429001	-	chr6	67551001	-	at=N;#NOV=98;#REF=7,9;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00010	chr8	126329001	-	chr8	131630999	+	at=N;#NOV=175;#REF=15,8;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00011	chr8	127228999	+	chr8	127793001	-	at=N;#NOV=162;#REF=9,19;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00012	chr8	127229001	-	chr8	127845999	+	at=N;#NOV=174;#REF=13,15;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00013	chr8	127792999	+	chr8	131277001	-	at=N;#NOV=167;#REF=20,13;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=B
+sim00015	chr16	29496001	-	chr16	44198001	-	at=N;#NOV=42;#REF=13,11;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00016	chr16	29643999	+	chr16	45027999	+	at=N;#NOV=39;#REF=10,14;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=B
+sim00018	chr22	38240001	-	chr22	41295001	-	at=N;#NOV=128;#REF=10,12;junction_hap=mixed;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00019	chr22	38498999	+	chr22	41380999	+	at=N;#NOV=142;#REF=13,15;junction_hap=mixed;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A

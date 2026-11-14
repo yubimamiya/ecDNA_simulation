@@ -1,0 +1,25 @@
+segments_subgraph	35
+segments_after_flanks	37
+flank_segments_added	2
+segments	84
+flank_segments	4
+cn_splits	0
+phase_blocks	45
+phase_blocks_decided	3
+novel_observed	16
+novel_imputed	20
+clones	['clone1', 'clone2']
+molecule_groups	4
+telomeres	2
+scnb_upper	126
+labeling_groups	4
+# dropped imputed_adj_inter_chr14_2: same positions as the reference adjacency chr14:21334000|21334001
+# dropped imputed_adj_inter_chr14_5: same positions as the reference adjacency chr14:21664000|21664001
+# dropped imputed_adj_inter_chr14_8: same positions as the reference adjacency chr14:21834000|21834001
+# dropped imputed_adj_inter_chr14_11: same positions as the reference adjacency chr14:21954000|21954001
+# dropped imputed_adj_inter_chr14_14: same positions as the reference adjacency chr14:21974000|21974001
+# dropped imputed_adj_inter_chr14_17: same positions as the reference adjacency chr14:21994000|21994001
+# dropped imputed_adj_inter_chr14_20: same positions as the reference adjacency chr14:22054000|22054001
+# dropped imputed_adj_inter_chr14_23: same positions as the reference adjacency chr14:22074000|22074001
+# dropped imputed_adj_inter_chr14_26: same positions as the reference adjacency chr14:22084000|22084001
+# labelling: chr14:22/B has one end only, no group

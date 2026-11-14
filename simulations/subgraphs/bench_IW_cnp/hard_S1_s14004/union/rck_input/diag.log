@@ -1,0 +1,21 @@
+segments_subgraph	13
+segments_after_flanks	16
+flank_segments_added	3
+segments	184
+flank_segments	5
+cn_splits	2
+phase_blocks	166
+phase_blocks_decided	5
+novel_observed	6
+novel_imputed	9
+clones	['clone1', 'clone2']
+molecule_groups	0
+telomeres	2
+scnb_upper	42
+labeling_groups	4
+# dropped imputed_adj_inter_chr2_5: same positions as the reference adjacency chr2:67010000|67010001
+# dropped imputed_adj_anchor_chr2_9: same positions as the reference adjacency chr2:67010000|67010001
+# chr2:92188001-93000000 (subgraph): only 0% covered by the clone profiles
+# chr2:93000001-94000000 (subgraph): only 0% covered by the clone profiles
+# chr2:94000001-94091000 (subgraph): only 0% covered by the clone profiles
+# labelling: chr2:68/B has one end only, no group

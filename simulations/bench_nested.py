@@ -93,12 +93,13 @@ SEED_COLUMNS = ["scenario", "slot", "try", "seed", "run", "accepted", "reasons",
                 "n_junctions", "segment_max_traversals", "shared_bp", "footprint_bp", "intervals_placed"]
 
 
-def configure(set_name, name, configs, runs, subgraphs, subgraphs_cnp, cnp_flags=None):
+def configure(set_name, name, configs, runs, subgraphs, subgraphs_cnp, cnp_flags=None, extra_subgraph_flags=()):
     """Point this module at another scenario set and its folders (bench_IW.py)."""
-    global SET, NAME, CONFIGS, RUNS, SUBGRAPHS, SUBGRAPHS_CNP, CNP_FLAGS
+    global SET, NAME, CONFIGS, RUNS, SUBGRAPHS, SUBGRAPHS_CNP, CNP_FLAGS, SUBGRAPH_FLAGS
     SET, NAME, CONFIGS, RUNS, SUBGRAPHS, SUBGRAPHS_CNP = set_name, name, configs, runs, subgraphs, subgraphs_cnp
     if cnp_flags is not None:
         CNP_FLAGS = list(cnp_flags)
+    SUBGRAPH_FLAGS = SUBGRAPH_FLAGS + list(extra_subgraph_flags)
 
 
 def spec():

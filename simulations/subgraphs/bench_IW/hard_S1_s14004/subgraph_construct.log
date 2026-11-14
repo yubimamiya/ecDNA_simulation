@@ -1,0 +1,59 @@
+[windows] 274375 bins after aggregation x10; depth sample = sim_tumor1; mode = tumor
+[alleles] 1734824 het SNPs indexed on 22 chromosomes
+[phase1] 6 adjacencies with #NOV >= 20.0, 18 path links; 10 breakpoint clusters (snap 1000 bp); 1 components with >= 2 nodes
+  rank 0 | nodes 10 | max #NOV 57 | chr2:28344000-191942999
+
+[rck-inputs] fitting depth per copy (purity / ploidy) from genome-wide depth and SNPs
+[rck-inputs] sim_tumor1: 32 segments; ploidy~2: score 0.114 gamma 14.890 purity 0.80; ploidy~4: score 0.119 gamma 8.915 purity 0.67; ploidy~6: score 0.125 gamma 6.966 purity 0.57
+[rck-inputs] sim_tumor1: depth per copy 14.890, junction reads per copy 6.500
+
+##### union: ['chr2']
+  chr2: 35 segments, 4 amplified (threshold 40.01, median 30.00)
+Final Trimmed Nodes: 28 / 30
+Final Trimmed Edges: 44 / 46
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 28
+Chromosomes Present (1): chr2
+
+Nodes per Chromosome:
+#CHR
+chr2    28
+
+Total Edges: 44
+
+Edge Types:
+EDGE_TYPE
+extremity          14
+reference          13
+imputed_variant    11
+variant             6
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 163.60 Megabases
+
+Candidate regions:
+  chr2:28315001-28415000
+  chr2:66865001-68253999
+  chr2:191083001-191967999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr2:191: 2/0 -> as observed
+    chr2:28: 0/2 -> FLIPPED
+    chr2:66: 4/0 -> as observed
+    chr2:67: 0/5 -> FLIPPED
+    chr2:68: 0/2 -> FLIPPED
+  segment haplotype calls (reference edges): A=6, unknown=5
+  junction read labels: A=6
+  expected from flanking BAF: A=6
+  consistent: 6 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 7
+>= 80.0% covered: 7 (100.0%)
+partial: 0
+missing: 0
+  RCK inputs: depth per copy 14.890, junction reads per copy 6.5, purity 0.80, tumor ploidy 1.75, 6 paths
+  -> wrote /n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis-cnp/simulations/subgraphs/bench_IW/hard_S1_s14004/union

@@ -1,0 +1,29 @@
+discovered_amplicons.json: 4 amplicon(s)
+  rank 0: 10 nodes, max #NOV 61, chr10
+  rank 1: 8 nodes, max #NOV 211, chr14
+  rank 2: 6 nodes, max #NOV 62, chr1
+  rank 3: 4 nodes, max #NOV 86, chr7
+========================================================================
+TRUTH
+  ecdna1: 5 segments, 0.70 Mb on chr1; 2 junctions (#NOV 46-62); haplotype B
+  ecdna2: 3 segments, 0.66 Mb on chr7; 3 junctions (#NOV 63-80); haplotype B
+  ecdna3: 7 segments, 1.30 Mb on chr10; 4 junctions (#NOV 42-61); haplotype B
+  ecdna4: 7 segments, 0.84 Mb on chr14; 5 junctions (#NOV 185-211); haplotype B
+  background junctions: 7 (#NOV max 4)
+========================================================================
+union: main species = ecdna3
+  subgraph span 3.77 Mb: ecdna1 0.70 Mb, ecdna2 0.66 Mb, ecdna3 1.30 Mb, ecdna4 0.84 Mb, not in any ecDNA 0.28 Mb
+  ecdna1: segments >= 80% covered 5/5, junctions 2/2
+  ecdna2: segments >= 80% covered 3/3, junctions 3/3
+  ecdna3: segments >= 80% covered 7/7, junctions 4/4
+  ecdna4: segments >= 80% covered 7/7, junctions 5/5
+  NOTE: also contains parts of ecdna1, ecdna2, ecdna4 (shared chromosomes)
+  allele: segment calls correct 28, wrong 0, unknown 4, borderline 0; junction labels correct 14, wrong 0, unphased 0
+  phase blocks: 8/8 oriented correctly, 0 undetermined
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder union: segments 5/5, junctions 2/2
+  ecdna2: OK   best folder union: segments 3/3, junctions 3/3
+  ecdna3: OK   best folder union: segments 7/7, junctions 4/4
+  ecdna4: OK   best folder union: segments 7/7, junctions 5/5
+  overall: PASS

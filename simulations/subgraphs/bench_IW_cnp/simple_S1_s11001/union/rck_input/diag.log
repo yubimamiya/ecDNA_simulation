@@ -1,0 +1,21 @@
+segments_subgraph	12
+segments_after_flanks	14
+flank_segments_added	2
+segments	62
+flank_segments	4
+cn_splits	0
+phase_blocks	48
+phase_blocks_decided	48
+novel_observed	3
+novel_imputed	12
+clones	['clone1', 'clone2']
+molecule_groups	0
+telomeres	2
+scnb_upper	16
+labeling_groups	2
+# dropped imputed_adj_inter_chr3_2: same positions as the reference adjacency chr3:26150000|26150001
+# dropped imputed_adj_inter_chr3_5: same positions as the reference adjacency chr3:26590000|26590001
+# dropped imputed_adj_inter_chr3_10: same positions as the reference adjacency chr3:69590000|69590001
+# dropped imputed_adj_inter_chr3_13: same positions as the reference adjacency chr3:69810000|69810001
+# labelling: chr3:24/B has one end only, no group
+# labelling: chr3:26/A has one end only, no group

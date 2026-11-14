@@ -1,0 +1,16 @@
+========================================================================
+TRUTH
+  ecdna1: 7 segments, 2.22 Mb on chr2; 6 junctions (#NOV 34-50); haplotype A
+  background junctions: 7 (#NOV max 8)
+========================================================================
+union: main species = ecdna1
+  subgraph span 163.60 Mb: ecdna1 2.22 Mb, not in any ecDNA 161.39 Mb
+  ecdna1: segments >= 80% covered 7/7, junctions 6/6
+  allele: segment calls correct 6, wrong 0, unknown 0, borderline 0; junction labels correct 6, wrong 0, unphased 0
+  phase blocks: 5/5 oriented correctly, 159 undetermined
+  DIAG rck_input/: 184 segments (5 flank), 2 copy-number splits, 6 novel + 9 imputed adjacencies, 0 molecule groups, clones clone1, clone2
+  DIAG copy numbers vs truth/rck/rck.scnt.tsv (frame undone): 184/184 segments match; 6 overlap more than one truth row (slivers below --refine-min-bp, or truth gaps)
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder union: segments 7/7, junctions 6/6
+  overall: PASS

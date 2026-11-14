@@ -1,0 +1,8 @@
+aid	chr1	coord1	strand1	chr2	coord2	strand2	extra
+imputed_adj_intra_chr13_1	chr13	113802000	+	chr13	113352001	-	at=N;#NOV=298.249;#REF=0,13;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr13_4	chr13	114242000	+	chr13	113802001	-	at=N;#NOV=258.734;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr13_5	chr13	113802001	-	chr13	113816999	+	at=N;#NOV=129.367;#REF=0,16;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr6_6	chr6	7560000	+	chr6	7340001	-	at=N;#NOV=229.077;#REF=0,7;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr6_9	chr6	8440000	+	chr6	7560001	-	at=N;#NOV=252.428;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr6_11	chr6	8450000	+	chr6	8440001	-	at=N;#NOV=53.9968;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr6_12	chr6	8440001	-	chr6	8441999	+	at=N;#NOV=26.9984;#REF=0,6;junction_hap=imputed;imputed=1;edge_type=imputed_variant

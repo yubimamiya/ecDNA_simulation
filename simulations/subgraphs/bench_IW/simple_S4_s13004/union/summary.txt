@@ -1,0 +1,54 @@
+target_chromosomes: chr1, chr10, chr14, chr7
+Final Trimmed Nodes: 112 / 140
+Final Trimmed Edges: 178 / 213
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 112
+Chromosomes Present (4): chr1, chr10, chr14, chr7
+
+Nodes per Chromosome:
+#CHR
+chr10    32
+chr7     30
+chr14    26
+chr1     24
+
+Total Edges: 178
+
+Edge Types:
+EDGE_TYPE
+extremity          56
+imputed_variant    56
+reference          52
+variant            14
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 3.77 Megabases
+
+Candidate regions:
+  chr14:31629001-32539000
+  chr7:100885001-101605000
+  chr10:127333001-128916999
+  chr1:133802001-134562000
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr10:127: 0/3 -> FLIPPED
+    chr10:128: 0/5 -> FLIPPED
+    chr14:31: 0/3 -> FLIPPED
+    chr14:32: 0/7 -> FLIPPED
+    chr1:133: 1/0 -> as observed
+    chr1:134: 3/0 -> as observed
+    chr7:100: 0/1 -> FLIPPED
+    chr7:101: 5/0 -> as observed
+  segment haplotype calls (reference edges): B=28, AB=8, unknown=7
+  junction read labels: B=14
+  expected from flanking BAF: B=14
+  consistent: 14 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 22
+>= 80.0% covered: 22 (100.0%)
+partial: 0
+missing: 0

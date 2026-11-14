@@ -1,0 +1,63 @@
+[windows] 274375 bins after aggregation x10; depth sample = sim_tumor1; mode = tumor
+[alleles] 1734824 het SNPs indexed on 22 chromosomes
+[clone-profiles] truth: /n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis-cnp/simulations/runs/bench_IW/hard_S2_s15005/truth/rck/rck.scnt.tsv; sample tumor1, tumor clones clone1 (u 0.499814), clone2 (u 0.300186)
+[phase1] 9 adjacencies with #NOV >= 20.0, 26 path links; 18 breakpoint clusters (snap 1000 bp); 2 components with >= 2 nodes
+  rank 0 | nodes 10 | max #NOV 55 | chr5:122798000-161047999
+  rank 1 | nodes 8 | max #NOV 401 | chr5:122866000-161003999
+
+[rck-inputs] fitting depth per copy (purity / ploidy) from genome-wide depth and SNPs
+[rck-inputs] sim_tumor1: 37 segments; ploidy~2: score 0.116 gamma 14.812 purity 0.80; ploidy~4: score 0.125 gamma 8.869 purity 0.67; ploidy~6: score 0.134 gamma 6.929 purity 0.57
+[rck-inputs] sim_tumor1: depth per copy 14.812, junction reads per copy 6.500
+
+##### union: ['chr5']
+  chr5: 13 segments, 10 amplified (threshold 32.51, median 22.50)
+Final Trimmed Nodes: 50 / 52
+Final Trimmed Edges: 86 / 88
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 50
+Chromosomes Present (1): chr5
+
+Nodes per Chromosome:
+#CHR
+chr5    50
+
+Total Edges: 86
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    28
+extremity          25
+reference          24
+variant             9
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 38.25 Megabases
+
+Candidate regions:
+  chr5:122770001-123251999
+  chr5:151914001-152339999
+  chr5:160918001-161072999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr5:122: 0/3 -> FLIPPED
+    chr5:123: 0/3 -> FLIPPED
+    chr5:151: 2/0 -> as observed
+    chr5:152: 3/0 -> as observed
+    chr5:160: 2/0 -> as observed
+    chr5:161: 0/4 -> FLIPPED
+  segment haplotype calls (reference edges): B=14, unknown=5, A=3
+  junction read labels: B=6, mixed=2, A=1
+  expected from flanking BAF: B=6, crossing=2, A=1
+  consistent: 9 (2 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 12
+>= 80.0% covered: 12 (100.0%)
+partial: 0
+missing: 0
+  RCK inputs: depth per copy 14.812, junction reads per copy 6.5, purity 0.80, tumor ploidy 1.75, 16 paths
+  DIAG (rck_input/): 71 segments (4 flank, 0 copy-number splits), 9 novel + 20 imputed adjacencies, 6 molecule groups, 5 labelling groups, 2 telomeres, 42 fragments, clones clone1, clone2
+  -> wrote /n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis-cnp/simulations/subgraphs/bench_IW_cnp/hard_S2_s15005/union

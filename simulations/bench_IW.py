@@ -13,7 +13,8 @@ set (bench_nested.configure), so seeds are taken, checked and recorded the same 
   placed     every species present, each with every interval it drew
   always     bulk copies per species within 10% of ecdna_proportions, every ecDNA junction >= 20 reads
 
-Each accepted run gets the union subgraph for the bulk route (subgraphs/bench_IW/) and, with
+Each accepted run gets the union subgraph (bench_nested's flags plus EXTRA_SUBGRAPH_FLAGS) for the
+bulk route (subgraphs/bench_IW/) and, with
 --cnp rebuild, the one for `rck-ecdna --model multiclone` (subgraphs/bench_IW_cnp/, built with
 --clone-profiles truth --diag-labeling-groups block).
 
@@ -49,6 +50,12 @@ RUNS = os.path.join(ROOT, "runs") if ROOT else os.path.join(HERE, "runs", "bench
 SUBGRAPHS = os.path.join(ROOT, "subgraphs") if ROOT else os.path.join(HERE, "subgraphs", "bench_IW")
 SUBGRAPHS_CNP = os.path.join(ROOT, "subgraphs_cnp") if ROOT else os.path.join(HERE, "subgraphs", "bench_IW_cnp")
 CNP_FLAGS = ["--clone-profiles", "truth", "--diag-labeling-groups", "block"]
+# Discovery: an amplicon is any component of >= 2 breakpoint clusters joined by junctions with >= 20
+# reads (bench_nested: >= 5 clusters, >= 5 reads). A one-interval species with two breakpoints has 4
+# clusters, so the bench_nested default dropped one (simple_S4_s13004 ecdna2); every accepted ecDNA
+# junction has >= 20 reads (the seed check), and the clone background's junctions here have <= 8.
+# On the other 23 accepted runs the union subgraph is byte-identical either way.
+EXTRA_SUBGRAPH_FLAGS = ["--min-component-nodes", "2", "--min-sv-support", "20"]
 
 
 def clone_profile(run_dir):
@@ -107,5 +114,5 @@ def extra_commands(sub):
 
 
 if __name__ == "__main__":
-    bn.configure("iw", "bench_IW", CONFIGS, RUNS, SUBGRAPHS, SUBGRAPHS_CNP, CNP_FLAGS)
+    bn.configure("iw", "bench_IW", CONFIGS, RUNS, SUBGRAPHS, SUBGRAPHS_CNP, CNP_FLAGS, EXTRA_SUBGRAPH_FLAGS)
     bn.main(doc=__doc__, extra=extra_commands)

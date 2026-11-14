@@ -1,0 +1,14 @@
+aid	chr1	coord1	strand1	chr2	coord2	strand2	extra
+imputed_adj_intra_chr15_1	chr15	24236000	+	chr15	24216001	-	at=N;#NOV=216.737;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr15_3	chr15	24216001	-	chr15	24220000	+	at=N;#NOV=108.368;#REF=0,14;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr15_4	chr15	24676000	+	chr15	24236001	-	at=N;#NOV=342.218;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr15_6	chr15	24236001	-	chr15	24230000	+	at=N;#NOV=171.109;#REF=0,91;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr15_7	chr15	24806000	+	chr15	24676001	-	at=N;#NOV=289.367;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_inter_chr15_8	chr15	24806000	+	chr15	50846001	-	at=N;#NOV=264.239;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr15_9	chr15	24676001	-	chr15	24666999	+	at=N;#NOV=144.684;#REF=0,125;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr15_10	chr15	50966000	+	chr15	50846001	-	at=N;#NOV=239.111;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr15_12	chr15	50846001	-	chr15	50842000	+	at=N;#NOV=119.555;#REF=0,24;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr15_13	chr15	51396000	+	chr15	50966001	-	at=N;#NOV=447.043;#REF=104,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr15_15	chr15	50966001	-	chr15	50969000	+	at=N;#NOV=223.521;#REF=0,102;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr15_16	chr15	51416000	+	chr15	51396001	-	at=N;#NOV=227.236;#REF=12,104;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr15_17	chr15	51396001	-	chr15	51394999	+	at=N;#NOV=113.618;#REF=104,104;junction_hap=imputed;imputed=1;edge_type=imputed_variant

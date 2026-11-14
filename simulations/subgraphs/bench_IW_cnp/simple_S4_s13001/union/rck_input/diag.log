@@ -1,0 +1,40 @@
+segments_subgraph	47
+segments_after_flanks	55
+flank_segments_added	8
+segments	120
+flank_segments	16
+cn_splits	4
+phase_blocks	64
+phase_blocks_decided	39
+novel_observed	12
+novel_imputed	43
+clones	['clone1', 'clone2']
+molecule_groups	3
+telomeres	8
+scnb_upper	82
+labeling_groups	7
+# dropped imputed_adj_inter_chr16_2: same positions as the reference adjacency chr16:29500000|29500001
+# dropped imputed_adj_inter_chr16_8: same positions as the reference adjacency chr16:44205000|44205001
+# dropped imputed_adj_inter_chr16_11: same positions as the reference adjacency chr16:44255000|44255001
+# dropped imputed_adj_inter_chr16_14: same positions as the reference adjacency chr16:44555000|44555001
+# dropped imputed_adj_inter_chr22_18: same positions as the reference adjacency chr22:38245000|38245001
+# dropped imputed_adj_inter_chr22_24: same positions as the reference adjacency chr22:41335000|41335001
+# dropped imputed_adj_anchor_chr22_25: same positions as the reference adjacency chr22:41295000|41295001
+# dropped imputed_adj_inter_chr22_27: same positions as the reference adjacency chr22:41385000|41385001
+# dropped imputed_adj_inter_chr6_32: same positions as the reference adjacency chr6:67397000|67397001
+# dropped imputed_adj_inter_chr6_35: same positions as the reference adjacency chr6:67897000|67897001
+# dropped imputed_adj_inter_chr6_38: same positions as the reference adjacency chr6:67907000|67907001
+# dropped imputed_adj_inter_chr6_41: same positions as the reference adjacency chr6:67947000|67947001
+# dropped imputed_adj_inter_chr8_46: same positions as the reference adjacency chr8:126335000|126335001
+# dropped imputed_adj_inter_chr8_49: same positions as the reference adjacency chr8:126895000|126895001
+# dropped imputed_adj_inter_chr8_52: same positions as the reference adjacency chr8:127435000|127435001
+# dropped imputed_adj_inter_chr8_56: same positions as the reference adjacency chr8:131625000|131625001
+# chr16:36311001-37000000 (subgraph): only 0% covered by the clone profiles
+# chr16:37000001-38000000 (subgraph): only 0% covered by the clone profiles
+# chr16:38000001-38266000 (subgraph): only 0% covered by the clone profiles
+# chr6:58553001-59000000 (subgraph): only 0% covered by the clone profiles
+# chr6:59000001-59830000 (subgraph): only 0% covered by the clone profiles
+# chr8:126335001-126895000 (subgraph): only 49% covered by the clone profiles
+# labelling: chr8:126/B has one end only, no group
+# labelling: chr16:44/A has one end only, no group
+# labelling: chr16:45/B has one end only, no group

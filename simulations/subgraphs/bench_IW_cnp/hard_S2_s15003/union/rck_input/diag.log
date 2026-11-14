@@ -1,0 +1,23 @@
+segments_subgraph	18
+segments_after_flanks	21
+flank_segments_added	3
+segments	98
+flank_segments	5
+cn_splits	2
+phase_blocks	75
+phase_blocks_decided	4
+novel_observed	9
+novel_imputed	7
+clones	['clone1', 'clone2']
+molecule_groups	4
+telomeres	2
+scnb_upper	132
+labeling_groups	4
+# dropped imputed_adj_inter_chr16_2: same positions as the reference adjacency chr16:84235000|84235001
+# dropped imputed_adj_inter_chr16_5: same positions as the reference adjacency chr16:84635000|84635001
+# dropped imputed_adj_inter_chr16_8: same positions as the reference adjacency chr16:85415000|85415001
+# chr16:36311001-37000000 (subgraph): only 0% covered by the clone profiles
+# chr16:37000001-38000000 (subgraph): only 0% covered by the clone profiles
+# chr16:38000001-38266000 (subgraph): only 0% covered by the clone profiles
+# labelling: chr16:85/A has one end only, no group
+# labelling: chr16:83/A has one end only, no group

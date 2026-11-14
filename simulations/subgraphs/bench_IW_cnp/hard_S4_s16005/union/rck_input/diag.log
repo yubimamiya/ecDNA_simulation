@@ -1,0 +1,35 @@
+segments_subgraph	46
+segments_after_flanks	50
+flank_segments_added	4
+segments	73
+flank_segments	8
+cn_splits	0
+phase_blocks	22
+phase_blocks_decided	4
+novel_observed	19
+novel_imputed	35
+clones	['clone1', 'clone2']
+molecule_groups	14
+telomeres	4
+scnb_upper	490
+labeling_groups	5
+# dropped imputed_adj_inter_chr8_2: same positions as the reference adjacency chr8:26690000|26690001
+# dropped imputed_adj_anchor_chr8_3: same positions as the reference adjacency chr8:26610000|26610001
+# dropped imputed_adj_inter_chr8_5: same positions as the reference adjacency chr8:26730000|26730001
+# dropped imputed_adj_anchor_chr8_6: same positions as the reference adjacency chr8:26690000|26690001
+# dropped imputed_adj_inter_chr8_8: same positions as the reference adjacency chr8:26740000|26740001
+# dropped imputed_adj_inter_chr8_11: same positions as the reference adjacency chr8:26820000|26820001
+# dropped imputed_adj_inter_chr8_14: same positions as the reference adjacency chr8:26830000|26830001
+# dropped imputed_adj_inter_chr8_17: same positions as the reference adjacency chr8:27040000|27040001
+# dropped imputed_adj_inter_chr8_20: same positions as the reference adjacency chr8:27050000|27050001
+# dropped imputed_adj_inter_chr8_23: same positions as the reference adjacency chr8:27130000|27130001
+# dropped imputed_adj_inter_chr8_26: same positions as the reference adjacency chr8:27150000|27150001
+# dropped imputed_adj_inter_chr8_29: same positions as the reference adjacency chr8:27160000|27160001
+# dropped imputed_adj_inter_chr8_32: same positions as the reference adjacency chr8:27210000|27210001
+# dropped imputed_adj_inter_chr8_38: same positions as the reference adjacency chr8:42590000|42590001
+# dropped imputed_adj_inter_chr8_41: same positions as the reference adjacency chr8:42640000|42640001
+# dropped imputed_adj_inter_chr8_44: same positions as the reference adjacency chr8:42650000|42650001
+# dropped imputed_adj_inter_chr8_47: same positions as the reference adjacency chr8:42740000|42740001
+# dropped imputed_adj_inter_chr8_50: same positions as the reference adjacency chr8:42750000|42750001
+# chr8:26936001-26985999 (subgraph): only 34% covered by the clone profiles
+# labelling: dropped groups chr8:26/A, chr8:26/B (RCK's refinement would merge them across blocks or labels)

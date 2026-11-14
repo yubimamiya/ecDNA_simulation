@@ -1,0 +1,78 @@
+{
+  "format": "rck-ecdna-subgraph-scale/1",
+  "created_by": "amplicon-allele-analysis simulations/subgraph_construct.py (rck_inputs.py); no truth used",
+  "sample": "sim_tumor1",
+  "depth_per_copy": 14.826785231508099,
+  "junction_reads_per_copy": 6.5,
+  "junction_reads_method": "set with --rck-junction-reads-per-copy",
+  "junction_sample": "sim_tumor1",
+  "purity": 0.8000000000000005,
+  "tumor_ploidy": 1.7461594732991954,
+  "cell_ploidy": 1.8335528260196303,
+  "background_cn": 1.8335528260196303,
+  "ploidy_class": 2,
+  "method": "segment lattice fit, ploidy class chosen jointly over 1 tumor sample(s)",
+  "alternatives": {
+    "2": {
+      "score": 0.12559405268353516,
+      "depth_per_copy": 14.826785231508099,
+      "purity": 0.8000000000000005,
+      "tumor_ploidy": 1.7461594732991954
+    },
+    "4": {
+      "score": 0.13397198150628187,
+      "depth_per_copy": 8.872904286980628,
+      "purity": 0.6700000000000004,
+      "tumor_ploidy": 3.62033650329188
+    },
+    "6": {
+      "score": 0.14404241426873438,
+      "depth_per_copy": 6.933649259667401,
+      "purity": 0.5700000000000003,
+      "tumor_ploidy": 5.366495976591076
+    }
+  },
+  "all_samples": {
+    "sim_normal": {
+      "depth_per_copy": 13.59668291091919,
+      "purity": 1.0,
+      "tumor_ploidy": 2.0,
+      "ploidy_class": 2,
+      "score": 0.0
+    },
+    "sim_tumor1": {
+      "depth_per_copy": 14.826785231508099,
+      "purity": 0.8000000000000005,
+      "tumor_ploidy": 1.7461594732991954,
+      "ploidy_class": 2,
+      "score": 0.12559405268353516
+    }
+  },
+  "region_flank_cn": [
+    {
+      "region": "chr1:126936001-191957000",
+      "flank_cn": 2.011
+    },
+    {
+      "region": "chr10:117035001-130061999",
+      "flank_cn": 1.813
+    },
+    {
+      "region": "chr6:68547001-139997000",
+      "flank_cn": 0.9983
+    },
+    {
+      "region": "chr8:34930001-37439999",
+      "flank_cn": 2.1207
+    },
+    {
+      "region": "chr8:134954001-135416999",
+      "flank_cn": 2.0207
+    }
+  ],
+  "files": {
+    "cn_profile": "cn_profile.tsv",
+    "paths": "paths.tsv"
+  },
+  "n_paths": 28
+}

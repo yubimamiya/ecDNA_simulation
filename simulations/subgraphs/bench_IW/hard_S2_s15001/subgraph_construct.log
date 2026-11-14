@@ -1,0 +1,58 @@
+[windows] 274375 bins after aggregation x10; depth sample = sim_tumor1; mode = tumor
+[alleles] 1734824 het SNPs indexed on 22 chromosomes
+[phase1] 8 adjacencies with #NOV >= 20.0, 23 path links; 15 breakpoint clusters (snap 1000 bp); 2 components with >= 2 nodes
+  rank 0 | nodes 8 | max #NOV 138 | chr17:11917000-42273999
+  rank 1 | nodes 7 | max #NOV 171 | chr17:11979000-12838999
+
+[rck-inputs] fitting depth per copy (purity / ploidy) from genome-wide depth and SNPs
+[rck-inputs] sim_tumor1: 34 segments; ploidy~2: score 0.115 gamma 14.813 purity 0.80; ploidy~4: score 0.123 gamma 8.856 purity 0.67; ploidy~6: score 0.128 gamma 6.913 purity 0.57
+[rck-inputs] sim_tumor1: depth per copy 14.813, junction reads per copy 6.500
+
+##### union: ['chr17']
+  chr17: 12 segments, 10 amplified (threshold 38.51, median 28.50)
+Final Trimmed Nodes: 42 / 44
+Final Trimmed Edges: 78 / 80
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 42
+Chromosomes Present (1): chr17
+
+Nodes per Chromosome:
+#CHR
+chr17    42
+
+Total Edges: 78
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    29
+extremity          21
+reference          20
+variant             8
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 30.36 Megabases
+
+Candidate regions:
+  chr17:11892001-13135000
+  chr17:42217001-42298999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr17:11: 3/0 -> as observed
+    chr17:12: 0/10 -> FLIPPED
+    chr17:13: 1/0 -> as observed
+    chr17:42: 2/0 -> as observed
+  segment haplotype calls (reference edges): B=13, unknown=3, AB=1
+  junction read labels: B=8
+  expected from flanking BAF: B=8
+  consistent: 8 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 11
+>= 80.0% covered: 11 (100.0%)
+partial: 0
+missing: 0
+  RCK inputs: depth per copy 14.813, junction reads per copy 6.5, purity 0.80, tumor ploidy 1.75, 15 paths
+  -> wrote /n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis-cnp/simulations/subgraphs/bench_IW/hard_S2_s15001/union

@@ -1218,6 +1218,10 @@ def parse_args():
                    help="Split a segment at a clone copy-number change only if both parts keep this many bp (default 500)")
     c.add_argument('--scnb-max', type=int, default=None,
                    help="Upper copy-number bound in rck.scnb.tsv (default max(10, 2 x the largest input copy number))")
+    c.add_argument('--diag-labeling-groups', choices=['none', 'block'], default='none',
+                   help="block: add RCK labelling groups (agt=L) to rck.adjgroups.tsv, one per phase block and junction "
+                        "read label (junction_hap A or B), so RCK puts those junction ends on one shared haplotype; "
+                        "groups never span two phase blocks. 'none' (default) writes none")
     return ap.parse_args()
 
 
@@ -1253,10 +1257,12 @@ def write_rck_diag(out, te, phase_blocks, args):
     paths_file = os.path.join(out, 'paths.tsv')
     paths = pd.read_csv(paths_file, sep='\t') if os.path.exists(paths_file) else None
     stats = rck_diag.write(os.path.join(out, rck_diag.DIR), diag, paths=paths, phase_blocks=phase_blocks,
-                           scnb_max=args.scnb_max)
+                           scnb_max=args.scnb_max, labeling=getattr(args, 'diag_labeling_groups', 'none'))
     print(f"  DIAG ({rck_diag.DIR}/): {stats['segments']} segments ({stats['flank_segments']} flank, "
           f"{stats['cn_splits']} copy-number splits), {stats['novel_observed']} novel + {stats['novel_imputed']} imputed "
-          f"adjacencies, {stats['molecule_groups']} molecule groups, {stats['telomeres']} telomeres, "
+          f"adjacencies, {stats['molecule_groups']} molecule groups, "
+          + (f"{stats['labeling_groups']} labelling groups, " if 'labeling_groups' in stats else "")
+          + f"{stats['telomeres']} telomeres, "
           f"{stats['phase_blocks']} fragments, clones {', '.join(stats['clones'])}")
 
 

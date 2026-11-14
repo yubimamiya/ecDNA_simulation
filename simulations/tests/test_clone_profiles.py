@@ -283,6 +283,55 @@ class TestDiagWrite(unittest.TestCase):
         self.assertEqual(diag['stats']['cn_splits'], 1)
 
 
+class TestLabelingGroups(unittest.TestCase):
+    """--diag-labeling-groups block: RCK labelling groups from junction_hap, within phase blocks."""
+    # three contiguous segments: blocks b1 (two segments) and b2
+    SEGS = [{'chrom': C, 'start': 1, 'end': 100, 'phase_block': 'b1'},
+            {'chrom': C, 'start': 101, 'end': 200, 'phase_block': 'b1'},
+            {'chrom': C, 'start': 201, 'end': 300, 'phase_block': 'b2'}]
+
+    @staticmethod
+    def adj(aid, p1, p2, hap):
+        return {'aid': aid, 'chr1': C, 'coord1': p1[0], 'strand1': p1[1], 'chr2': C, 'coord2': p2[0], 'strand2': p2[1],
+                'extra': {'junction_hap': hap, 'imputed': 0}}
+
+    def test_none_writes_nothing(self):
+        adjs = [self.adj('j1', (1, '-'), (200, '+'), 'A')]
+        self.assertEqual(rck_diag.labeling_groups(adjs, self.SEGS, 'none'), ([], []))
+
+    def test_one_group_per_block_and_label(self):
+        adjs = [self.adj('j1', (1, '-'), (200, '+'), 'A'),     # both ends in b1
+                self.adj('j2', (101, '-'), (300, '+'), 'A'),   # one end in b1, one in b2
+                self.adj('j3', (100, '+'), (201, '-'), 'mixed')]
+        groups, msg = rck_diag.labeling_groups(adjs, self.SEGS, 'block')
+        self.assertEqual(len(groups), 1)
+        g = groups[0]
+        self.assertEqual(g['gid'], 'lab_b1_A')
+        self.assertEqual(g['aids'], 'j1,j1,j2')
+        self.assertIn('agt=L;agl=0,1,0;', g['extra'])
+        self.assertTrue(any('b2/A has one end only' in m for m in msg))  # j2's other end: alone in b2
+
+    def test_groups_that_rck_would_merge_are_dropped(self):
+        # an A end at 100+ and a B end at 101- are the two sides of one reference adjacency: RCK's
+        # refinement would merge their groups into a contradiction
+        adjs = [self.adj('j1', (1, '-'), (100, '+'), 'A'),
+                self.adj('j2', (101, '-'), (200, '+'), 'B')]
+        groups, msg = rck_diag.labeling_groups(adjs, self.SEGS, 'block')
+        self.assertEqual(groups, [])
+        self.assertTrue(any('dropped groups b1/A, b1/B' in m for m in msg))
+        # the same across blocks: 200+ (b1) and 201- (b2) are reference partners
+        adjs = [self.adj('j1', (1, '-'), (200, '+'), 'A'),
+                self.adj('j2', (201, '-'), (300, '+'), 'A')]
+        groups, msg = rck_diag.labeling_groups(adjs, self.SEGS, 'block')
+        self.assertEqual(groups, [])
+
+    def test_groups_are_read_by_rck_format(self):
+        adjs = [self.adj('j1', (1, '-'), (200, '+'), 'B')]
+        groups, _ = rck_diag.labeling_groups(adjs, self.SEGS, 'block')
+        extra = dict(kv.split('=') for kv in groups[0]['extra'].split(';'))
+        self.assertEqual((extra['agt'], extra['agl']), ('L', '0,1'))
+
+
 class TestNoneModeDefault(unittest.TestCase):
     def test_default_is_none(self):
         import subgraph_construct
@@ -293,6 +342,7 @@ class TestNoneModeDefault(unittest.TestCase):
         finally:
             sys.argv = argv
         self.assertEqual(args.clone_profiles, 'none')
+        self.assertEqual(args.diag_labeling_groups, 'none')
         self.assertEqual(subgraph_construct.load_clone_profiles(args), (None, None))
 
 

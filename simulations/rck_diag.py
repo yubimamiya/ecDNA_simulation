@@ -287,6 +287,100 @@ def molecule_groups(paths, node_aid, observed_aids):
 
 
 # ---------------------------------------------------------------------------
+# labelling groups from junction_hap (--diag-labeling-groups block)
+# ---------------------------------------------------------------------------
+
+LABELING_MODES = ('none', 'block')
+
+
+def labeling_groups(observed, segments, mode='none'):
+    """RCK labelling groups (``agt=L``) from the junction read labels, within phase blocks.
+
+    Every observed novel adjacency whose ``junction_hap`` is ``A`` or ``B`` gives its label to both
+    of its ends, and each end is placed in the phase block (RCK fragment) of the segment it lies on.
+    The ends of one phase block with one label form a group if there are at least two. RCK forces
+    the ends of a labelling group onto one shared haplotype, in every clone, without fixing which
+    (``OptModelMultiClone.define_constraints_for_adjacency_groups_labeling``).
+
+    Read haplotags are comparable only within a phase block, so no group spans two blocks, and the
+    groups never say which haplotype (the observed A/B of a block is arbitrary in RCK's input).
+
+    RCK's group refinement (``refined_labeling_groups``, run by ``rck_run.py`` and by RCK-ecDNA's
+    multi-clone route) merges groups that share an extremity or whose ends lie on the two sides of
+    one reference adjacency. Such a merge would join two blocks, or an A and a B group of one block
+    (a contradiction), so every group in a merged component that holds more than one
+    (block, label) is dropped and reported.
+
+    Returns (groups, messages); groups are dicts with ``gid``, ``aids`` and ``extra``."""
+    if mode == 'none':
+        return [], []
+    if mode not in LABELING_MODES:
+        raise ValueError(f"unknown labelling-group mode {mode!r}")
+    starts = {(r['chrom'], r['start']): r for r in segments}
+    ends = {(r['chrom'], r['end']): r for r in segments}
+
+    def block_of(chrom, coord, strand):
+        seg = starts.get((chrom, coord)) if strand == '-' else ends.get((chrom, coord))
+        return None if seg is None else seg['phase_block']
+
+    def ref_partner(pos):
+        chrom, coord, strand = pos
+        if strand == '+' and (chrom, coord + 1) in starts:
+            return (chrom, coord + 1, '-')
+        if strand == '-' and (chrom, coord - 1) in ends:
+            return (chrom, coord - 1, '+')
+        return None
+
+    members, messages = {}, []
+    for a in observed:
+        hap = a['extra'].get('junction_hap')
+        if hap not in ('A', 'B'):
+            continue
+        for index, pos in ((0, (a['chr1'], a['coord1'], a['strand1'])), (1, (a['chr2'], a['coord2'], a['strand2']))):
+            blk = block_of(*pos)
+            if blk is None:
+                messages.append(f"labelling: {a['aid']} end {index} on no segment, left out")
+                continue
+            members.setdefault((blk, hap), []).append((a['aid'], index, pos))
+    keys = sorted(k for k, v in members.items() if len(v) >= 2)
+    # emulate RCK's refinement: union keys sharing a position or the two sides of a reference adjacency
+    parent = {k: k for k in keys}
+
+    def find(k):
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+
+    owner = {}
+    for k in keys:
+        for _, _, pos in members[k]:
+            for p in (pos, ref_partner(pos)):
+                if p is None:
+                    continue
+                if p in owner and find(owner[p]) != find(k):
+                    parent[find(owner[p])] = find(k)
+                owner.setdefault(p, k)
+    components = {}
+    for k in keys:
+        components.setdefault(find(k), []).append(k)
+    groups = []
+    for comp in components.values():
+        if len(comp) > 1:
+            messages.append("labelling: dropped groups " + ", ".join(f"{b}/{h}" for b, h in sorted(comp))
+                            + " (RCK's refinement would merge them across blocks or labels)")
+            continue
+        blk, hap = comp[0]
+        ends_ = members[comp[0]]
+        groups.append({'gid': f"lab_{str(blk).replace(':', '_')}_{hap}", 'aids': ','.join(a for a, _, _ in ends_),
+                       'extra': f"agt=L;agl={','.join(str(i) for _, i, _ in ends_)};phase_block={blk};junction_hap={hap}"})
+    for k, v in members.items():
+        if len(v) < 2:
+            messages.append(f"labelling: {k[0]}/{k[1]} has one end only, no group")
+    return sorted(groups, key=lambda g: g['gid']), messages
+
+
+# ---------------------------------------------------------------------------
 # formats
 # ---------------------------------------------------------------------------
 
@@ -360,7 +454,7 @@ def build(te, profiles, profiles_with_normal, snp_idx, block_size=1_000_000, fla
             'telomeres': telomeres_of(pieces), 'messages': messages, 'stats': stats, 'block_size': block_size}
 
 
-def write(out_dir, diag, paths=None, phase_blocks=None, scnb_max=None):
+def write(out_dir, diag, paths=None, phase_blocks=None, scnb_max=None, labeling='none'):
     """Write the DIAG folder ``out_dir`` (module docstring). Returns the stats dict."""
     os.makedirs(out_dir, exist_ok=True)
     clones, segs = diag['clones'], diag['segments']
@@ -398,7 +492,9 @@ def write(out_dir, diag, paths=None, phase_blocks=None, scnb_max=None):
 
     pd.DataFrame(diag['telomeres'], columns=['chr', 'coord', 'strand']).to_csv(os.path.join(out_dir, TEL), sep='\t', index=False)
     groups, gmsg = molecule_groups(paths, diag['node_aid'], {a['aid'] for a in observed})
-    pd.DataFrame(groups, columns=['gid', 'aids', 'extra']).to_csv(os.path.join(out_dir, GROUPS), sep='\t', index=False)
+    lgroups, lmsg = labeling_groups(observed, segs, labeling)
+    gmsg = gmsg + lmsg
+    pd.DataFrame(groups + lgroups, columns=['gid', 'aids', 'extra']).to_csv(os.path.join(out_dir, GROUPS), sep='\t', index=False)
     pd.DataFrame([{'clone': k, 'u': diag['u'][k]} for k in clones]).to_csv(os.path.join(out_dir, PROPS), sep='\t', index=False)
 
     seg_df = pd.DataFrame([{'chrom': r['chrom'], 'start': r['start'], 'end': r['end'], 'length': r['end'] - r['start'] + 1,
@@ -406,6 +502,8 @@ def write(out_dir, diag, paths=None, phase_blocks=None, scnb_max=None):
                             **{f"cn_{k}_{h}": r['cn'][k][i] for k in clones for i, h in enumerate('AB')}} for r in segs])
     seg_df.to_csv(os.path.join(out_dir, SEGMENTS), sep='\t', index=False)
     stats = dict(diag['stats'], molecule_groups=len(groups), telomeres=len(diag['telomeres']), scnb_upper=hi)
+    if labeling != 'none':  # kept out of diag.log otherwise, so the default output is unchanged
+        stats['labeling_groups'] = len(lgroups)
     with open(os.path.join(out_dir, LOG), 'w') as fh:
         for k, v in stats.items():
             fh.write(f"{k}\t{v}\n")

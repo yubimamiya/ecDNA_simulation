@@ -1,3 +1,0 @@
-/n/fs/scratch/ym3292/bench_nested_v2/rebuild/subgraphs/ctrl_separate_s603/union: 29 edges, 63 pieces, 22 edges entirely in oriented blocks, 37 phase blocks (30 unoriented)
-OK
-exit code 0

@@ -1,3 +1,0 @@
-/n/fs/scratch/ym3292/bench_nested_v2/grow/subgraphs/nest_samehap_6to1_s804/union: 25 edges, 73 pieces, 24 edges entirely in oriented blocks, 49 phase blocks (43 unoriented)
-OK
-exit code 0

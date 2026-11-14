@@ -1,3 +1,0 @@
-/n/fs/scratch/ym3292/bench_nested_v2/grow/subgraphs/ctrl_dup_s708/union: 18 edges, 29 pieces, 13 edges entirely in oriented blocks, 12 phase blocks (10 unoriented)
-OK
-exit code 0

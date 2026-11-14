@@ -130,6 +130,14 @@ every output is byte-identical to `yubi_dev` (checked on demo5, see below).
   - Check 6 in section 6.2, a limitation in section 7, the argument table in Appendix D and the
     tests in Appendix I.
 
+### Added (2026-11-14): per-species structure settings
+
+- **Simulator:** `l2_structures.target_size`, `nest_size_fraction` and `num_breakpoints` may be
+  lists, one entry per species (`src/structures.py::per_species`). bench_IW draws one size and one
+  breakpoint count per species. A scalar gives the same draws as before; `num_breakpoints: auto`
+  reads the species' own `target_size` entry, which for a scalar is the same value. Tests:
+  `tests/test_per_species.py` (5); the full suite, including the end-to-end demo8 rerun, passes.
+
 ### Added (2026-11-14): `clone_seed`
 
 - **Simulator: optional top-level `clone_seed`** (`src/io_utils.py::layer_seed`, `layer_rng`).

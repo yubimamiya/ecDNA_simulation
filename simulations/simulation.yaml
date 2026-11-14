@@ -119,20 +119,22 @@ l1_clones:
 # ---- L2: ecDNA structures (ported ecSimulator, plus haplotype labels) ---- #
 l2_structures:
   num_species: 2               # S, number of distinct ecDNA walks
-  target_size: 3000000         # bp; target amplicon size
+  target_size: 3000000         # bp; target amplicon size; a list gives one value per species
   origin: "episome"            # episome | chromothripsis | two-foldback | bfb
   num_intervals: 2             # non-overlapping reference intervals per amplicon
   same_chromosome: true        # require all intervals of one amplicon on one chromosome
   allow_interval_reuse: true   # let different amplicons reuse the same reference intervals
   nest_species: true           # draw every species after the first inside the first one's
                                # intervals, so its reference sequence is a subset (nested ecDNA)
-  nest_size_fraction: 0.5      # target size of a nested species, as a fraction of target_size
+  nest_size_fraction: 0.5      # target size of a nested species, as a fraction of target_size;
+                               # a list gives one per species (entry 0, the outer one, is unused)
   mean_segment_size: 150000    # bp; mean distance between breakpoints
   min_segment_size: 20000      # bp; shortest piece a breakpoint may create
   min_interval_size: 10000     # bp
   max_interval_size: 20000000  # bp
   flanking_length: 100000      # bp; padding around raw intervals in the background FASTA
-  num_breakpoints: 6           # integer, or auto: U{1..ceil(target_size/mean_segment_size)} - num_intervals
+  num_breakpoints: 6           # integer, or auto: U{1..ceil(target_size/mean_segment_size)} - num_intervals;
+                               # a list gives one per species
   require_oncogene_overlap: false  # reject amplicons that miss the oncogene target set
   p_cross: 0.2                 # hap_labels inherit: probability the haplotype switches between consecutive
                                # source intervals; per_step: at every step of the rearranged walk

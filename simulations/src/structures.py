@@ -411,6 +411,31 @@ def inherit_haplotypes(
     return [replace(step, hap=labels[int(step.hap)]) for step in steps]
 
 
+def per_species(block: dict, key: str, index: int, default=None):
+    """One species' value of an l2_structures key that may be a scalar or a per-species list.
+
+    Args:
+        block: The l2_structures block.
+        key: target_size, nest_size_fraction or num_breakpoints.
+        index: 0-based species index.
+        default: Value when the key is absent.
+
+    Returns:
+        The scalar itself, or entry `index` of the list.
+
+    Raises:
+        ValueError: the list is shorter than num_species.
+    """
+    value = block.get(key, default)
+    if not isinstance(value, list):
+        return value
+    if len(value) < int(block["num_species"]):
+        raise ValueError(
+            f"l2_structures.{key} has {len(value)} entries for {block['num_species']} species"
+        )
+    return value[index]
+
+
 def build_structures(
     cfg: dict,
     grid,
@@ -466,9 +491,12 @@ def build_structures(
     species: list[Species] = []
     for index in range(int(block["num_species"])):
         nested = nest and bool(species)
-        target = int(block["target_size"])
+        # NB: target_size, nest_size_fraction and num_breakpoints may be per-species lists;
+        # a scalar gives every species the same value, with the same draws as before.
+        size = int(per_species(block, "target_size", index))
+        target = size
         if nested:
-            target = int(target * float(block.get("nest_size_fraction", 0.5)))
+            target = int(target * float(per_species(block, "nest_size_fraction", index, 0.5)))
         sizes_bp = interval_sizes(
             count,
             target,
@@ -498,12 +526,9 @@ def build_structures(
             for first, last in intervals:
                 used.update(range(first, last))
 
-        setting = block["num_breakpoints"]
+        setting = per_species(block, "num_breakpoints", index)
         if setting == "auto":
-            ceiling = max(
-                1,
-                -(-int(block["target_size"]) // int(block["mean_segment_size"])),
-            )
+            ceiling = max(1, -(-size // int(block["mean_segment_size"])))
             num_bp = max(0, int(rng.integers(1, ceiling + 1)) - len(intervals))
         else:
             num_bp = int(setting)

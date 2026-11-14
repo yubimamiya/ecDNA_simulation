@@ -298,6 +298,9 @@ For each of `num_species` species:
    - When $R - \ell^{min} < 2\ell^{min}$, $R$ grows by $3\ell^{min}$, as ecSimulator does.
    - `origin: chromothripsis` forces 10 intervals; `two-foldback` and `bfb` force 1.
    - A nested species uses $T \cdot$ `nest_size_fraction`.
+   - `target_size`, `nest_size_fraction` and `num_breakpoints` may each be a list with one entry
+     per species (`per_species`); a scalar applies to every species, with the same draws as before.
+     `num_breakpoints: auto` uses the species' own `target_size` entry.
 2. **Placement.**
    - *Unnested* (`select_intervals`, a port of `select_interval_regions`): a whitelist region is drawn
      with probability proportional to its length, then a uniform start inside it. The interval is

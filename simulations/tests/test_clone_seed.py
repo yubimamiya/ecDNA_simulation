@@ -4,7 +4,8 @@ grid, phasing, clone tree, clone CNPs and (explicit) clone proportions, while th
 The runs stop after the mixture layer (about a second each); the count layer is what takes a minute.
 Without clone_seed, the in-process run is compared with the tracked demo8 truth/, which HEAD
 reproduced byte for byte before clone_seed existed. SIM_FULL_TESTS=1 also reruns demo8 end to end
-(about 70 s) and compares every tracked truth/ and obs/ table it writes (.gz by content).
+(about 70 s) and compares every tracked truth/ and obs/ table it writes (.gz by content, truth/aa/
+without its timestamp line; truth/aa/ needs the third_party/ecSimulator submodule initialised).
 
 Run from simulations/: python -m unittest tests/test_clone_seed.py
 """
@@ -93,8 +94,12 @@ def species_walks(state):
 
 
 def content(path):
-    """File bytes, decompressed for .gz, whose header carries a timestamp."""
-    return gzip.decompress(path.read_bytes()) if path.suffix == '.gz' else path.read_bytes()
+    """File bytes, decompressed for .gz, without the '# ecSimulator <version> <time>' line of the
+    truth/aa/ files: both carry the time of writing."""
+    data = gzip.decompress(path.read_bytes()) if path.suffix == '.gz' else path.read_bytes()
+    if data.startswith(b'# ecSimulator '):
+        data = data.split(b'\n', 1)[-1]
+    return data
 
 
 def events(state):
@@ -210,7 +215,7 @@ class FullRunUnchanged(unittest.TestCase):
             subprocess.run([sys.executable, str(HERE / 'src' / 'simulation.py'), '-c', str(DEMO / 'simulation.yaml'),
                             '-g', str(AUX.genome_size), '-b', str(AUX.region_bed), '-o', tmp, '--no-plots'],
                            check=True, capture_output=True)
-            # NB: truth/aa/ needs third_party/ecSimulator and the mixture files come from truth_mixture.py,
+            # NB: truth/aa/ needs the third_party/ecSimulator submodule and the mixture files come from truth_mixture.py,
             # so compare the tracked files this rerun wrote, which must include the core truth tables.
             written = [f for f in tracked if (Path(tmp) / f).is_file()]
             core = {f'truth/{x}' for x in ('clones.tsv', 'clone_tree.nwk', 'events.tsv', 'ecdna.tsv', 'phasing.tsv',

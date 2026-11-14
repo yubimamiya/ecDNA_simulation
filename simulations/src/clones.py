@@ -44,6 +44,7 @@ from genome import (
     revcomp,
     walk_adjacencies,
 )
+from io_utils import layer_rng
 
 log = logging.getLogger(__name__)
 
@@ -386,7 +387,7 @@ def build_clones(cfg: dict, grid, rng: np.random.Generator | None = None) -> Clo
     Raises:
         ValueError: the rate matrix names a branch class not in `branch_classes`.
     """
-    rng = rng or np.random.default_rng(cfg["random_seed"] + 1)
+    rng = rng or layer_rng(cfg, "clones")
     block = cfg["l1_clones"]
     haplotypes = tuple(cfg["haplotypes"])
     bin_size = int(cfg["bin_size"])

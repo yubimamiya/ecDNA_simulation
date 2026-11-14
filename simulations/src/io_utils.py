@@ -8,10 +8,10 @@ simulator_design.md Part C) belong in this module too as they are written.
 Author: Runpeng Luo (2026-09-22)
 
 Dependencies:
-    python >= 3.10, pyyaml
+    python >= 3.10, numpy, pyyaml
 
 Usage:
-    from io_utils import AuxFiles, check_files, ensure_outdir, load_config
+    from io_utils import AuxFiles, check_files, ensure_outdir, layer_rng, load_config
 
 Notes/References:
     Config layout: simulation.yaml, one block per layer, documented in simulation.md.
@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import yaml
 
 log = logging.getLogger(__name__)
@@ -41,6 +42,18 @@ GLOBAL_KEYS = (
     "haplotypes",
     "read_type",
 )
+
+# Seed key and offset of each layer's generator. grid and clones read clone_seed when it is
+# set, so configs that differ only in random_seed share the grid, phasing, clone tree and
+# clone CNPs; with clone_seed absent or null every layer reads random_seed, as before.
+LAYER_SEED = {
+    "grid": ("clone_seed", 0),
+    "clones": ("clone_seed", 1),
+    "structures": ("random_seed", 2),
+    "mixture": ("random_seed", 3),
+    "counts": ("random_seed", 4),
+    "allele_ends": ("random_seed", 41),
+}
 
 # Output split: obs/ is what a caller may consume, truth/ is what it is scored against,
 # plots/ is the PDF reports.
@@ -96,8 +109,44 @@ def load_config(path: Path, sections: Sequence[str] = ()) -> dict[str, Any]:
     if missing:
         raise KeyError(f"{path}: missing {', '.join(missing)}")
 
-    log.info("config %s: %d blocks, seed %s", path, len(cfg), cfg["random_seed"])
+    for key in ("random_seed", "clone_seed"):
+        value = cfg.get(key)
+        if key == "clone_seed" and value is None:
+            continue
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError(f"{path}: {key} must be an integer, got {value!r}")
+
+    log.info(
+        "config %s: %d blocks, seed %s, clone_seed %s",
+        path,
+        len(cfg),
+        cfg["random_seed"],
+        cfg.get("clone_seed"),
+    )
     return cfg
+
+
+def layer_seed(cfg: dict[str, Any], layer: str) -> int:
+    """The seed of one layer's generator, from LAYER_SEED.
+
+    Args:
+        cfg: parsed config.
+        layer: a key of LAYER_SEED.
+
+    Returns:
+        clone_seed + offset for grid and clones when clone_seed is set, otherwise
+        random_seed + offset.
+    """
+    key, offset = LAYER_SEED[layer]
+    base = cfg.get(key)
+    if base is None:
+        base = cfg["random_seed"]
+    return int(base) + offset
+
+
+def layer_rng(cfg: dict[str, Any], layer: str) -> np.random.Generator:
+    """A generator for one layer, seeded by layer_seed."""
+    return np.random.default_rng(layer_seed(cfg, layer))
 
 
 def check_files(paths: Iterable[Path]) -> None:

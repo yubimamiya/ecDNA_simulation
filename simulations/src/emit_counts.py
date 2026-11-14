@@ -40,6 +40,8 @@ import numpy as np
 import pandas as pd
 from scipy.special import ndtri
 
+from io_utils import layer_rng
+
 log = logging.getLogger(__name__)
 
 # Quantile grid the read-length expectations are evaluated on. A grid rather than a
@@ -262,7 +264,7 @@ def build_counts(cfg: dict, grid, clone_set, species, mixture, rng=None) -> Coun
     Returns:
         The emitted counts and tables.
     """
-    rng = rng or np.random.default_rng(cfg["random_seed"] + 4)
+    rng = rng or layer_rng(cfg, "counts")
     block = cfg["l4_counts"]
     lengths = read_length_model(cfg, rng)
     anchor = float(block["min_anchor"])
@@ -325,7 +327,7 @@ def build_counts(cfg: dict, grid, clone_set, species, mixture, rng=None) -> Coun
     clone_table = _clone_table(grid, clone_set, collapsed, aid_of_key, mixture, species)
     # NB: a separate generator, so every table above is the same as without the per-end table.
     ends = _allele_end_table(cfg, grid, adjacency, allele, collapsed, aid_of_key,
-                             np.random.default_rng(cfg["random_seed"] + 41))
+                             layer_rng(cfg, "allele_ends"))
     log.info(
         "counts: %d novel adjacencies, %d extremities, %d paths",
         len(adjacency),

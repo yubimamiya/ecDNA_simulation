@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from genome import cn_per_bin, is_reference, novel_multiset, reference_per_junction
+from io_utils import layer_rng
 
 log = logging.getLogger(__name__)
 
@@ -247,7 +248,7 @@ def build_mixture(cfg: dict, grid, clone_set, species, rng=None) -> Mixture:
     Raises:
         ValueError: clone_proportions is given with the wrong shape.
     """
-    rng = rng or np.random.default_rng(cfg["random_seed"] + 3)
+    rng = rng or layer_rng(cfg, "mixture")
     block = cfg["l3_mixture"]
     haplotypes = tuple(cfg["haplotypes"])
     nbins = grid.nbins

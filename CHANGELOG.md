@@ -130,6 +130,33 @@ every output is byte-identical to `yubi_dev` (checked on demo5, see below).
   - Check 6 in section 6.2, a limitation in section 7, the argument table in Appendix D and the
     tests in Appendix I.
 
+### Added (2026-11-14): `clone_seed`
+
+- **Simulator: optional top-level `clone_seed`** (`src/io_utils.py::layer_seed`, `layer_rng`).
+  When set, it seeds L0 grid and L1 clones (`clone_seed` + 0, + 1); `random_seed` keeps seeding
+  structures, mixture, counts and the per-end labels (+ 2, + 3, + 4, + 41).
+  - *Why:* bench_IW needs runs that share the clone tree, clone CNPs and clone proportions and
+    differ only in their ecDNA. With one seed, a new ecDNA seed also redrew the clones.
+  - Every generator, including the module fallbacks in `grid.py`, `clones.py`,
+    `structures.py`, `mixture.py` and `emit_counts.py`, now goes through `layer_rng`; no layer
+    reads `random_seed` directly. `simulation.py::_rng` is gone.
+  - `load_config` accepts `clone_seed` (integer or null) and rejects other values; it also
+    checks that `random_seed` is an integer.
+  - New truth file `truth/seeds.tsv` (`LAYER SEED_KEY SEED`).
+  - Clone proportions get no seed of their own: an explicit `l3_mixture.clone_proportions` draws
+    nothing from the mixture stream (`mixture.py::_draw_proportions`), so bench_IW sets them.
+  - Coupling checked: `build_clones` takes only the config, the grid and its generator, and no
+    later layer modifies the grid or the clone set. `--clone-tree` is still unused (§7), so the
+    tree always comes from the clones stream.
+- **Unchanged without `clone_seed`:** default `simulation.yaml`, demo7, demo8 and
+  `configs/bench_nested/ctrl_dup_s701.yaml` give the same `obs/` and `truth/` files as before
+  (`.gz` compared by content), plus `truth/seeds.tsv`. The tracked demo7/demo8 tables are
+  reproduced exactly.
+- Tests: `tests/test_clone_seed.py` (14; the end-to-end demo8 rerun needs `SIM_FULL_TESTS=1`).
+  Two demo8 configs with `clone_seed` 7, explicit proportions and `random_seed` 7 and 8 share the
+  grid, phasing, tree, events, per-bin and per-bp clone CNPs and proportions; their segment
+  tables and ecDNA walks differ.
+
 ### Changed (2026-11-13): per-end junction read labels
 
 - **Simulator: `obs/adjacency_allele_ends.tsv`** (`src/emit_counts.py::_allele_end_table`). It

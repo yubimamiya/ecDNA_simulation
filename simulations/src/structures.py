@@ -34,6 +34,7 @@ import numpy as np
 import pandas as pd
 
 from genome import Step, Walk, novel_multiset
+from io_utils import layer_rng
 
 log = logging.getLogger(__name__)
 
@@ -433,7 +434,7 @@ def build_structures(
     Raises:
         ValueError: require_oncogene_overlap is set without an oncogene BED.
     """
-    rng = rng or np.random.default_rng(cfg["random_seed"] + 2)
+    rng = rng or layer_rng(cfg, "structures")
     block = cfg["l2_structures"]
     bin_size = int(cfg["bin_size"])
     haplotypes = tuple(cfg["haplotypes"])

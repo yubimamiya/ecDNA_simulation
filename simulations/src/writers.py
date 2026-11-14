@@ -35,6 +35,7 @@ import numpy as np
 import pandas as pd
 
 from genome import cn_per_bin, novel_multiset
+from io_utils import LAYER_SEED, layer_seed
 
 log = logging.getLogger(__name__)
 
@@ -261,6 +262,19 @@ def write_truth(
     )
 
     (truth / "clone_tree.nwk").write_text(clone_set.newick() + "\n")
+
+    # NB: the seed each layer's generator was built from, so runs meant to share clones can
+    # be checked for it (same grid and clones seeds) from truth/ alone.
+    pd.DataFrame(
+        [
+            {
+                "LAYER": layer,
+                "SEED_KEY": key if cfg.get(key) is not None else "random_seed",
+                "SEED": layer_seed(cfg, layer),
+            }
+            for layer, (key, _) in LAYER_SEED.items()
+        ]
+    ).to_csv(truth / "seeds.tsv", sep="\t", index=False)
 
     first, last = segmentation.seg_first, segmentation.seg_last
     rows = []

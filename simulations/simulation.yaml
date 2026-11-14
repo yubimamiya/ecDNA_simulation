@@ -30,6 +30,14 @@
 
 # ---- global ---- #
 random_seed: 7
+# clone_seed: 11           # optional; when set, seeds L0 grid (het sites, phasing, phase blocks)
+                           # and L1 clones (tree, branch lengths, CNA events, CNPs) as
+                           # clone_seed + 0 and + 1, while random_seed keeps seeding structures,
+                           # mixture and counts (+2, +3, +4, +41). Configs that share clone_seed
+                           # and differ in random_seed share the clones and differ in their ecDNA.
+                           # Set l3_mixture.clone_proportions too: null draws them from the
+                           # mixture stream, i.e. from random_seed. Absent or null: grid and
+                           # clones use random_seed, as before. truth/seeds.tsv records each seed.
 reference: "GRCh38"        # reference build; keys ecSimulator's <ref>_centromere.bed,
                            # <ref>_wgMapabilityExcludable.bed and <ref>_census_oncomerge.gff,
                            # which ship as GRCh37 | GRCh38 | hg19 and use chr-prefixed names

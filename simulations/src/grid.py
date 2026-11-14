@@ -31,6 +31,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from io_utils import layer_rng
+
 log = logging.getLogger(__name__)
 
 
@@ -218,7 +220,7 @@ def build_grid(
     Returns:
         The grid and its germline truth.
     """
-    rng = rng or np.random.default_rng(cfg["random_seed"])
+    rng = rng or layer_rng(cfg, "grid")
     block = cfg["l0_grid"]
     bin_size = int(cfg["bin_size"])
     sizes = read_genome_size(genome_size, list(cfg["chromosomes"]))

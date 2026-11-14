@@ -108,8 +108,10 @@ Categories:
 
 Steps run in the fixed order grid → clones → structures → segments → mixture → counts → (reads) →
 plots (`src/simulation.py::STEPS`). Each step has its own random stream, seeded with
-`random_seed` + 0, 1, 2, 3, 4 (`src/simulation.py::_rng`). So when one layer changes, the earlier
-layers' draws stay the same. Only `chromosomes` (autosomes, `chr1`–`chr22`) are simulated. Every
+`random_seed` + 0, 1, 2, 3, 4 (`src/io_utils.py::layer_seed`; the per-end junction labels of S9
+use + 41). So when one layer changes, the earlier layers' draws stay the same. The optional
+top-level `clone_seed` replaces `random_seed` for grid (+ 0) and clones (+ 1) only; see
+`clone_seed` in Appendix B. Each run's seeds are in `truth/seeds.tsv`. Only `chromosomes` (autosomes, `chr1`–`chr22`) are simulated. Every
 number comes from `simulation.yaml`; `(.)` names the config block a step reads.
 
 Notation used throughout:
@@ -973,7 +975,8 @@ files, step set). The sweeps where identifiability breaks are:
 - `l4_counts.pi_phase`, through `l0_grid.snps_per_bin` and `l4_counts.read_length_mean`.
 
 Tests (stdlib `unittest`, from `simulations/`): `python -m unittest tests/test_hap_labels.py
-tests/test_truth_mixture.py`.
+tests/test_truth_mixture.py tests/test_clone_seed.py`. `SIM_FULL_TESTS=1` adds the ~70 s end-to-end
+rerun of demo8 in `test_clone_seed.py`.
 
 ## Appendix B: inputs and options
 
@@ -1002,6 +1005,21 @@ Options that change the model rather than the inputs:
 - `enforce_generalized_is`;
 - `wgd` and every other event class, through its row of the rate matrix (a zero row removes the
   class).
+
+Seeds (top-level keys):
+- `random_seed` (required) seeds every layer as `random_seed` + offset: grid 0, clones 1,
+  structures 2, mixture 3, counts 4, per-end junction labels 41.
+- `clone_seed` (optional, integer or null) seeds grid and clones instead, as `clone_seed` + 0 and
+  + 1. Grid and clones read nothing from later layers, so configs with the same `clone_seed` and
+  global and `l0_grid`/`l1_clones` blocks have the same het sites, phasing, phase blocks, clone
+  tree, events and per-bin clone CNPs, whatever their `random_seed` and `l2_structures`.
+  - Clone proportions come from the mixture stream (`random_seed`) when
+    `l3_mixture.clone_proportions` is null. Set them explicitly to share them as well; an explicit
+    value draws nothing.
+  - `truth/clones.tsv` is still indexed by the S4 segments, which include ecDNA breakpoints, so
+    its rows differ between such runs while its copy numbers per base pair do not.
+  - Absent or null, every output is identical to a run made before the key existed.
+  - `truth/seeds.tsv` records the seed and the key each layer used.
 
 ## Appendix C: output files
 
@@ -1143,6 +1161,7 @@ reads them from there.
 <OUTDIR>/truth/events.tsv       VERTEX_S VERTEX_T ORDER EVENT TYPE #CHR START END HAP
                                 DELTA_A DELTA_B SIZE BRANCH_CLASS EID SHARED_CLONES IS_ECDNA SPECIES
 <OUTDIR>/truth/clone_tree.nwk   the sampled tree, branch lengths t_e
+<OUTDIR>/truth/seeds.tsv        LAYER SEED_KEY SEED: the seed of each layer's generator (clone_seed or random_seed)
 <OUTDIR>/truth/clones.tsv       per clone k and segment j: a_jk, b_jk; genome length L_k
 <OUTDIR>/truth/segments.tsv     the S4 segmentation with CN_A, CN_B of the mixture (first tumour sample)
 <OUTDIR>/truth/proportions.tsv  SAMPLE KIND ID U V GENOME_LENGTH CLONE PSI PHI;

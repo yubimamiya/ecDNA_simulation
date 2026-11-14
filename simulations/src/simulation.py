@@ -55,7 +55,7 @@ Parameters
 Outputs:
     <OUTDIR>/obs/windows/   UGP-format window and snp tables with their .npz matrices
     <OUTDIR>/obs/           adjacency.tsv, extremity.tsv, path.tsv, adjacency_allele.tsv
-    <OUTDIR>/truth/         events.tsv, clone_tree.nwk, clones.tsv, segments.tsv,
+    <OUTDIR>/truth/         events.tsv, clone_tree.nwk, clones.tsv, seeds.tsv, segments.tsv,
                             proportions.tsv, ecdna.tsv, phasing.tsv, walks.walk,
                             rck/, aa/
     <OUTDIR>/plots/         clone_tree.pdf, clone_cnp.pdf, rdr_baf_1d.pdf, rdr_baf_2d.pdf
@@ -75,13 +75,18 @@ import logging
 from pathlib import Path
 from typing import Any, Callable
 
-import numpy as np
-
 from checks import run_checks
 from clones import build_clones
 from emit_counts import build_counts
 from grid import build_grid
-from io_utils import AuxFiles, check_files, ensure_outdir, list_outputs, load_config
+from io_utils import (
+    AuxFiles,
+    check_files,
+    ensure_outdir,
+    layer_rng,
+    list_outputs,
+    load_config,
+)
 from mixture import build_mixture
 from plots import build_plots
 from segments import build_segments
@@ -209,11 +214,6 @@ def required_aux(aux: AuxFiles, cfg: dict[str, Any], steps: list[str]) -> list[P
 # ---- layers ---- #
 
 
-def _rng(cfg: dict[str, Any], offset: int) -> np.random.Generator:
-    """A generator keyed off the config seed, one stream per layer."""
-    return np.random.default_rng(int(cfg["random_seed"]) + offset)
-
-
 def run_grid(
     cfg: dict[str, Any], aux: AuxFiles, outdir: Path, state: dict[str, Any]
 ) -> Any:
@@ -224,7 +224,7 @@ def run_grid(
         aux.region_bed,
         mappability_bed=aux.mappability_bed,
         snp_vcf=aux.snp_vcf,
-        rng=_rng(cfg, 0),
+        rng=layer_rng(cfg, "grid"),
     )
 
 
@@ -232,7 +232,7 @@ def run_clones(
     cfg: dict[str, Any], aux: AuxFiles, outdir: Path, state: dict[str, Any]
 ) -> Any:
     """L1: clone tree, per-clone allele-specific CNP and the adjacencies its CNAs imply."""
-    return build_clones(cfg, state["grid"], rng=_rng(cfg, 1))
+    return build_clones(cfg, state["grid"], rng=layer_rng(cfg, "clones"))
 
 
 def run_structures(
@@ -244,7 +244,7 @@ def run_structures(
         state["grid"],
         blacklist_beds=aux.blacklist_bed,
         oncogene_bed=aux.oncogene_bed,
-        rng=_rng(cfg, 2),
+        rng=layer_rng(cfg, "structures"),
     )
 
 
@@ -260,7 +260,7 @@ def run_mixture(
 ) -> Any:
     """L3: mixture multiplicity M(x) over vertices, adjacencies and paths."""
     return build_mixture(
-        cfg, state["grid"], state["clones"], state["structures"], rng=_rng(cfg, 3)
+        cfg, state["grid"], state["clones"], state["structures"], rng=layer_rng(cfg, "mixture")
     )
 
 
@@ -274,7 +274,7 @@ def run_counts(
         state["clones"],
         state["structures"],
         state["mixture"],
-        rng=_rng(cfg, 4),
+        rng=layer_rng(cfg, "counts"),
     )
     run_checks(
         cfg,

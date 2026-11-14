@@ -130,6 +130,15 @@ every output is byte-identical to `yubi_dev` (checked on demo5, see below).
   - Check 6 in section 6.2, a limitation in section 7, the argument table in Appendix D and the
     tests in Appendix I.
 
+### Changed (2026-11-13, after RCK step 3)
+
+- The two RCK issues worked around above are fixed on RCK `yubi_CNP_ionic`: `--scnb` is readable
+  (60ca24d), and PyVCF is imported only where a VCF is read (18dd969), so no `vcf` stub is needed.
+  `rck_diag.py`'s docstring and `subgraph_construct.md` 5.6 now say so. Outputs are unchanged.
+- RCK step 3 (`OptModelMultiCloneEcDNA`, `rck-ecdna --model multiclone --rck-input`) reads the
+  DIAG; see RCK `CHANGELOG.md` and `docs/multiclone_NEXT_STEPS.md`. It found that the
+  chromosome/ecDNA split is not identified without an extra rule (RCK NEXT_STEPS section 2a).
+
 ### Validation (2026-11-13, demo5)
 
 - **`--clone-profiles none` is byte-identical to `yubi_dev`.** `diff -r` against a build with

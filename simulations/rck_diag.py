@@ -9,9 +9,9 @@ own preprocessing leaves its ``input/`` folder):
     segments with per-clone allele-specific copy numbers in the observed phase frame
     (``extra``: ``cn={'clone1': {'A': .., 'B': ..}, ...}``, ``cnb=`` the bounds of
     ``rck.scnb.tsv``, ``kind=subgraph|flank``), tumor clones only. RCK reads the bounds from
-    the ``cnb`` entry (``extract_scnb_from_segments``); its ``--scnb`` reader fails on the
-    current code (``rck_run.py``: ``SegmentCopyNumberBoundaries.update`` is given an object,
-    not a dict), so ``rck.scnb.tsv`` is written for completeness but is not needed.
+    the ``cnb`` entry (``extract_scnb_from_segments``). ``rck.scnb.tsv`` holds the same bounds
+    for ``--scnb``, which RCK can read since RCK ``yubi_CNP_ionic`` 60ca24d (before, its reader
+    failed: ``SegmentCopyNumberBoundaries.update`` was given an object, not a dict).
 ``rck.adj.tsv`` (``--adjacencies``)
     the observed novel adjacencies (``at=N``; ``#NOV``, ``#REF`` of both ends,
     ``junction_hap``, ``imputed=0``). Reference adjacencies are not listed: RCK derives them

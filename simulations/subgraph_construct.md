@@ -785,9 +785,10 @@ kept first). Reference adjacencies are not listed: RCK derives them from consecu
 | `clone_proportions.tsv` | (none) | `clone, u`, tumor clones; only for bulk ecDNA proportions |
 | `diag_segments.tsv`, `diag.log` | (none) | every segment with origin, block and copy numbers; counts and what was dropped |
 
-The bounds are written twice because RCK's `--scnb` reader fails on the current code
-(`rck_run.py` passes a `SegmentCopyNumberBoundaries` object to `.update()`, which expects a
-dict); RCK reads the same bounds from the `cnb` entry of `--scnt` (`extract_scnb_from_segments`).
+The bounds are written twice: in the `cnb` entry of `--scnt`, which RCK reads natively
+(`extract_scnb_from_segments`), and in `rck.scnb.tsv` for `--scnb`. RCK's `--scnb` reader failed
+until RCK `yubi_CNP_ionic` 60ca24d (`rck_run.py` passed a `SegmentCopyNumberBoundaries` object to
+`.update()`, which expects a dict); with an older RCK, rely on the `cnb` entry.
 
 **Running the unmodified RCK on it.** Everything is aligned already, as RCK's own preprocessing
 would leave it, so run with `--no-pre` (with preprocessing on, RCK merges same-copy-number
@@ -802,8 +803,11 @@ python rck/rck_run.py --scnt rck_input/rck.scnt.tsv --adjacencies rck_input/rck.
 On demo5 (2026-11-13; 18 segments of which 8 flank, 3 novel adjacencies, 1 molecule group,
 9 fragments) it solves to optimality in 2 s with objective 0, every post-check passes, the
 fragment flips recover the true frame (A = 21 on the whole amplicon) and the ecDNA is a 20-copy
-circulation of the three junctions on haplotype A. `rck_run.py` imports PyVCF (`vcf`), which the
-gurobi env lacks; an empty `vcf` module on `PYTHONPATH` suffices, since the run never calls it.
+circulation of the three junctions on haplotype A. Before RCK `yubi_CNP_ionic` 18dd969,
+`rck_run.py` imported PyVCF (`vcf`), which the gurobi env lacks, and needed an empty `vcf` module
+on `PYTHONPATH`; it now imports it only where a VCF is read. RCK's multi-clone route
+(`rck-ecdna --model multiclone --rck-input rck_input/`, RCK `docs/ecDNA.md` §11) reads this folder
+the same way.
 
 ## 6. Checks against the truth
 

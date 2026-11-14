@@ -130,6 +130,59 @@ every output is byte-identical to `yubi_dev` (checked on demo5, see below).
   - Check 6 in section 6.2, a limitation in section 7, the argument table in Appendix D and the
     tests in Appendix I.
 
+### Added (2026-11-14): bench_IW
+
+Status, results and how to resume (Slurm array 32267060 was still running at the end of the
+session): RCK `results/bench_IW/NEXT_STEPS.md`. Design: `simulations/README.md` section 5.4.
+
+- **`make_scenarios.py --set iw`.**
+  - **Scenarios.** `simple_S{1,2,4}` and `hard_S{1,2,4}`.
+    - simple: disjoint species; `dup` kept (Yubi: allow repeats); cap of 2 traversals.
+    - hard: nested in the first species, outer 0.6–3 Mb for S >= 2 (Yubi: so that nested
+      species are >= 180 kb); S = 1 is ctrl_dup-like, cap 3.
+  - **Shared clones.** All configs share demo7's clones: `clone_seed: 7` and demo7's realised
+    clone proportions.
+  - **Drawn values.** `iw_draw` draws sizes, copies, intervals and breakpoints per species from
+    `default_rng(random_seed)` and writes them into the config; a `bench_iw:` block keeps the
+    drawn values. The 8 Mb footprint and 8x copy-ratio limits are enforced at draw time, so they
+    never cost a simulation.
+  - **Seed blocks.** 11001–16099.
+- **`bench_nested.py`** works on any set:
+  - `configure()` points it at another set and its folders, CNP flags and extra subgraph flags.
+  - New checks `capN`, `footprint` and `placed`.
+  - `seeds.tsv` gains `footprint_bp` and `intervals_placed`.
+  - bench_nested's own scenarios behave as before.
+- **`bench_IW.py`**: bench_nested pointed at the iw set, plus `check-shared`. Runs are on
+  `/n/fs/yubi-iw/runs/bench_IW/runs`, linked as `runs/bench_IW`.
+- **Results.**
+  - 24 of 30 candidates accepted, 4 per scenario. The rejections: one junction with 19 reads, two
+    over the traversal cap, two with an interval not placed, one nested species pushed outside
+    the outer one by a deletion, and one hard_S1 with no repeated segment.
+  - All 24 runs have identical clone CNPs (bp), proportions, tree and phasing.
+  - Simulation took about 1.5 min per candidate and 2 GB, run locally 6 at a time.
+- **Subgraph discovery deviates from bench_nested:** `--min-component-nodes 2 --min-sv-support 20`.
+  - *Why:* the default (>= 5 breakpoint clusters, >= 5 reads) dropped `simple_S4_s13004`'s
+    `ecdna2`, a one-interval species with 2 breakpoints, which gives 4 clusters.
+  - With 2 clusters alone, low-support clone-background SVs (<= 8 reads) became amplicons. Every
+    accepted ecDNA junction has >= 20 reads (the seed check), so >= 20 reads keeps exactly the
+    truth chromosomes in all 24 unions.
+  - The other 23 union subgraphs are byte-identical to the default build.
+  - All 48 subgraphs (union and multi-clone DIAG) contain every truth segment and junction.
+- **Local setup (not in git):** the `third_party/ecSimulator` (pinned `07a0e3c`) and
+  `third_party/cnplot` (pinned `1e8bfef`) submodules were initialised in this checkout.
+  - Without ecSimulator, `truth/aa/` is not written and the seed checker cannot count traversals.
+  - With it, the tracked demo `truth/aa/ecdna*` files are reproduced except their timestamp line.
+  - `tests/test_clone_seed.py`'s end-to-end comparison now skips that line (`6283c0e`).
+
+### Removed (2026-11-14): old bench configs and subgraphs
+
+- `simulations/configs/bench`, `configs/bench_nested` (with `seeds.tsv`), `subgraphs/bench` and
+  `subgraphs/bench_nested` (1,246 files), on Yubi's request, to make way for bench_IW. They
+  remain on `yubi_dev`.
+- Kept: `make_scenarios.py`, `bench_nested.py` and its sbatch (reused), the demo runs, and
+  `subgraphs/demo3` and `demo4`.
+- README and CHANGELOG mentions of the old paths are left as history.
+
 ### Added (2026-11-14): per-species structure settings
 
 - **Simulator:** `l2_structures.target_size`, `nest_size_fraction` and `num_breakpoints` may be

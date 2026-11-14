@@ -44,7 +44,7 @@ segments. The full mapping from code names to published terms is in RCK
 2. [Generative model](#2-generative-model) (S0–S11)
 3. [Self-checks](#3-self-checks)
 4. [Truth files and how they are derived](#4-truth-files-and-how-they-are-derived)
-5. [Benchmark scenarios](#5-benchmark-scenarios) (`make_scenarios.py`, `bench_nested.py`)
+5. [Benchmark scenarios](#5-benchmark-scenarios) (`make_scenarios.py`, `bench_nested.py`, `bench_IW.py`)
 6. [Demo runs](#6-demo-runs)
 7. [Known limitations](#7-known-limitations)
 - [Appendix A: install and run](#appendix-a-install-and-run)
@@ -864,6 +864,48 @@ the grown bench used 6). Every seed tried is recorded in `configs/bench_nested/s
 
 Accepted seeds then get a union subgraph and its checks. That is stage 2; see
 [subgraph_construct.md](subgraph_construct.md) and [Appendix E](#appendix-e-bench_nested-commands-and-layout).
+
+On `yubi_CNP_ionic`, bench_nested's configs and subgraphs were removed on 2026-11-14 (they remain on
+`yubi_dev`). The code stays, because bench_IW reuses it.
+
+### 5.4 `make_scenarios.py --set iw` (bench_IW; `yubi_CNP_ionic`, 2026-11-14)
+
+- **Design.** Two classes x S in {1, 2, 4} x 4 accepted seeds = 24 runs. Status, results and how
+  to resume are in RCK `results/bench_IW/NEXT_STEPS.md`.
+  - `simple`: species share no reference base. Segment repeats are allowed, at most 2 traversals.
+  - `hard`: every species nested in the first (outer 0.6–3 Mb); S = 1 is one species with
+    repeats or a fold-back, 2–3 traversals.
+- **Shared clones.** Every run shares demo7's grid, phasing, clone tree, clone CNPs and clone
+  proportions: `clone_seed: 7` plus demo7's realised `clone_proportions`.
+  `bench_IW.py check-shared` verifies this (`configs/bench_IW/shared_clones.tsv`).
+- **ecDNA settings** are drawn per seed by `iw_draw` from `default_rng(random_seed)` and written
+  into the config:
+  - per-species sizes, nest fractions and breakpoint counts (lists; see S3);
+  - copies per species, as `ecdna_proportions` and `ecdna_burden` under `abundance_mode:
+    per_sample`;
+  - `num_intervals`.
+
+  The bounds are AmpliconRepository statistics and are listed in `make_scenarios.py`.
+- **Seed checks.** `bench_nested.check_seed` with `IW_INTENT`: separate / nested / dup as in 5.3,
+  plus:
+  - `capN`: no segment traversed more than N times;
+  - `footprint`: union of species bases <= 8 Mb;
+  - `placed`: every species with every interval it drew.
+- **Subgraphs** use bench_nested's flags plus `--min-component-nodes 2 --min-sv-support 20`. The
+  default of >= 5 breakpoint clusters drops a one-interval species, which has 4.
+  - `--cnp rebuild` also builds the multi-clone DIAG with `--clone-profiles truth
+    --diag-labeling-groups block`.
+
+```bash
+cd simulations
+python bench_IW.py scenario simple_S4 --accept 4 --candidates 20   # resumable; seeds 13001-13020
+python bench_IW.py seeds; python bench_IW.py report; python bench_IW.py --cnp rebuild; python bench_IW.py check-shared
+```
+
+Layout:
+- `configs/bench_IW/` (tracked): configs, `seeds.tsv`, `shared_clones.tsv`.
+- `runs/bench_IW` (ignored): a link to `/n/fs/yubi-iw/runs/bench_IW/runs`.
+- `subgraphs/bench_IW/` and `subgraphs/bench_IW_cnp/` (tracked).
 
 ---
 

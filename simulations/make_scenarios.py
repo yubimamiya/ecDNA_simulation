@@ -19,12 +19,24 @@ the scenario's intent (NESTED_INTENT) and builds the subgraphs.
 
     python make_scenarios.py --set nested               # first two seeds of each scenario's block
     python make_scenarios.py --set nested --only ctrl_dup --seeds 703
+
+`--set iw` writes bench_IW (configs/bench_IW/): two classes (simple: species share no reference
+base; hard: species nested in the first, or one species with repeats) x S in {1, 2, 4}. Every
+config shares the demo7 grid, clone tree, clone CNPs and clone proportions (clone_seed 7 and
+demo7's realised clone_proportions); only random_seed and the ecDNA settings differ. The ecDNA
+settings are drawn from default_rng(random_seed) by iw_draw (sizes, copies, intervals, breakpoints,
+from AmpliconRepository statistics) and written into the config, so each config is self-contained.
+`bench_IW.py` simulates them, checks each seed (IW_INTENT) and builds the subgraphs.
+
+    python make_scenarios.py --set iw                   # first two seeds of each scenario's block
+    python make_scenarios.py --set iw --only hard_S4 --seeds 16001
 """
 
 import argparse
 import copy
 import os
 
+import numpy as np
 import yaml
 
 # a small, easy baseline: one ecDNA species, long reads, moderate copy number
@@ -117,11 +129,125 @@ NESTED_INTENT = {
 # until two pass the intent checks, at most five tries per accepted seed
 NESTED_SEEDS = {name: list(range(100 * i + 1, 100 * i + 11)) for i, name in enumerate(NESTED_SCENARIOS, start=1)}
 
+# bench_IW: demo7's grid and clones, ecDNA drawn per seed (iw_draw). clone_seed 7 with demo7's
+# realised tumor1 clone proportions reproduces demo7's clones exactly (both tumour clones present:
+# u = 0.50 and 0.30), whatever random_seed is.
+IW_CLONE_PROPORTIONS = [[0.2, 0.49981378091514816, 0.3001862190848519]]
+IW_BASE = {
+    "emit_reads": False,
+    "clone_seed": 7,
+    "l2_structures": {"origin": "episome", "hap_labels": "inherit", "p_cross": 0.2, "same_chromosome": True,
+                      "mean_segment_size": 150000, "min_segment_size": 20000},
+    "l3_mixture": {"clone_proportions": IW_CLONE_PROPORTIONS, "ecdna_positive_clones": None,
+                   "ecdna_clone_weights": [1.0, 0.5], "abundance_mode": "per_sample", "per_cell_sampling": False},
+}
+DEMO7_SV = {"del": 0.2, "dup": 0.3, "inv": 0.5, "trans": 0.3}
+IW_SCENARIOS = {
+    # species share no reference base; dup stays on (a segment may repeat), at most 2 traversals
+    "simple_S1": {"l2_structures": {"num_species": 1, "nest_species": False, "allow_interval_reuse": False,
+                                    "sv_probs": dict(DEMO7_SV, fback=0.0)}},
+    "simple_S2": {"l2_structures": {"num_species": 2, "nest_species": False, "allow_interval_reuse": False,
+                                    "sv_probs": dict(DEMO7_SV, fback=0.0)}},
+    "simple_S4": {"l2_structures": {"num_species": 4, "nest_species": False, "allow_interval_reuse": False,
+                                    "sv_probs": dict(DEMO7_SV, fback=0.0)}},
+    # one species with internal duplications or a fold-back (ctrl_dup-like), at most 3 traversals
+    "hard_S1": {"l2_structures": {"num_species": 1, "nest_species": False, "allow_interval_reuse": True,
+                                  "sv_probs": {"del": 0.0, "dup": 0.8, "inv": 0.3, "trans": 0.2, "fback": 0.1}}},
+    # every species after the first drawn inside the first one's intervals, at most 3 traversals
+    "hard_S2": {"l2_structures": {"num_species": 2, "nest_species": True, "allow_interval_reuse": True,
+                                  "sv_probs": dict(DEMO7_SV, fback=0.1)}},
+    "hard_S4": {"l2_structures": {"num_species": 4, "nest_species": True, "allow_interval_reuse": True,
+                                  "sv_probs": dict(DEMO7_SV, fback=0.1)}},
+}
+# bench_IW.py's checks (besides bulk ratio and >= 20 reads per junction): separate / nested / dup as
+# for bench_nested; capN: no segment traversed more than N times; footprint: union of the species'
+# reference bases <= IW_MAX_FOOTPRINT; placed: S species, each with every interval it drew
+IW_INTENT = {
+    "simple_S1": {"separate", "cap2", "footprint", "placed"},
+    "simple_S2": {"separate", "cap2", "footprint", "placed"},
+    "simple_S4": {"separate", "cap2", "footprint", "placed"},
+    "hard_S1": {"dup", "cap3", "footprint", "placed"},
+    "hard_S2": {"nested", "cap3", "footprint", "placed"},
+    "hard_S4": {"nested", "cap3", "footprint", "placed"},
+}
+IW_SEEDS = {name: list(range(10000 + 1000 * i + 1, 10000 + 1000 * i + 100)) for i, name in enumerate(IW_SCENARIOS, start=1)}
+IW_MAX_FOOTPRINT = 8_000_000
+# AmpliconRepository (2,963 human ecDNA features, AmpliconClassifier 2.0.1): size median 1.0 Mb,
+# 25-75th percentile 0.35-2.2 Mb; copy number median 9.5 (about 7.5 above a background of 2);
+# 87% of ecDNAs have max/median segment copy number <= 2, 96% <= 3; median interval 170 kb
+IW_SIZE = (1e6, 1.3, 3e5, 3e6)          # lognormal median, sigma, kept within [lo, hi] bp
+IW_OUTER_NESTED = (6e5, 3e6)            # outer species of hard S >= 2, so nested species are >= 180 kb
+IW_NEST_FRACTION = (0.3, 0.7)
+IW_COPIES = (8.0, 1.2, 4.0, 60.0)       # bulk copies per species: lognormal median, sigma, [lo, hi]
+IW_MAX_RATIO = 8.0
+IW_INTERVALS = {"simple": (1, 2), "hard": (2, 3)}
+IW_MAX_BREAKPOINTS = {"simple": 8, "hard": 10}
+
+
+def _truncated_lognormal(rng, median, sigma, lo, hi):
+    """A lognormal draw redrawn until it lies within [lo, hi]."""
+    while True:
+        value = float(np.exp(rng.normal(np.log(median), sigma)))
+        if lo <= value <= hi:
+            return value
+
+
+def iw_draw(name, seed):
+    """The ecDNA settings of one bench_IW scenario and seed, from default_rng(seed).
+
+    Draw order: sizes, copies, num_intervals, breakpoints. Sizes: simple, one per species, the set
+    redrawn until it sums to <= IW_MAX_FOOTPRINT (the species are disjoint); hard, the outer
+    species' size (0.6-3 Mb when S >= 2) and a nest_size_fraction per nested species. Copies: one
+    per species, the set redrawn until max / min <= IW_MAX_RATIO; ecdna_burden is their sum and
+    ecdna_proportions their shares (per_sample abundance, so tumor1's bulk copies equal them).
+    Breakpoints: U{2 .. min(cap, ceil(size / mean_segment_size))} per species.
+    """
+    cls, count = name.split("_S")
+    count = int(count)
+    rng = np.random.default_rng(seed)
+    median, sigma, lo, hi = IW_SIZE
+    fractions = [None]
+    if cls == "simple":
+        while True:
+            sizes = [_truncated_lognormal(rng, median, sigma, lo, hi) for _ in range(count)]
+            if sum(sizes) <= IW_MAX_FOOTPRINT:
+                break
+        species_sizes = sizes
+        target = [int(round(s, -3)) for s in sizes]
+    else:
+        outer = _truncated_lognormal(rng, median, sigma, *(IW_OUTER_NESTED if count > 1 else (lo, hi)))
+        fractions += [round(float(rng.uniform(*IW_NEST_FRACTION)), 3) for _ in range(count - 1)]
+        species_sizes = [outer] + [outer * f for f in fractions[1:]]
+        target = int(round(outer, -3))
+    c_median, c_sigma, c_lo, c_hi = IW_COPIES
+    while True:
+        copies = [_truncated_lognormal(rng, c_median, c_sigma, c_lo, c_hi) for _ in range(count)]
+        if max(copies) / min(copies) <= IW_MAX_RATIO:
+            break
+    copies = [round(c, 3) for c in copies]
+    total = round(sum(copies), 3)
+    intervals = int(rng.integers(IW_INTERVALS[cls][0], IW_INTERVALS[cls][1] + 1))
+    breakpoints = [int(rng.integers(2, max(2, min(IW_MAX_BREAKPOINTS[cls], int(np.ceil(s / 150000)))) + 1))
+                   for s in species_sizes]
+    l2 = {"target_size": target, "num_intervals": intervals, "num_breakpoints": breakpoints}
+    if cls == "hard" and count > 1:
+        l2["nest_size_fraction"] = fractions
+    return {"l2_structures": l2,
+            "l3_mixture": {"ecdna_burden": total, "ecdna_proportions": [round(c / total, 6) for c in copies]},
+            # not read by the simulator: the drawn values, for the record
+            "bench_iw": {"class": cls, "num_species": count, "species_size_bp": [int(round(s)) for s in species_sizes],
+                         "copies": copies}}
+
+
 SETS = {
     "bench": {"base": "simulation.yaml", "out": "configs/bench", "common": BASE, "scenarios": SCENARIOS,
               "seeds": [1, 2, 3]},
     "nested": {"base": NESTED_BASE_CONFIG, "out": os.path.join(HERE, "configs", "bench_nested"), "common": NESTED_BASE,
-               "scenarios": NESTED_SCENARIOS, "seeds": {name: seeds[:2] for name, seeds in NESTED_SEEDS.items()}},
+               "scenarios": NESTED_SCENARIOS, "seeds": {name: seeds[:2] for name, seeds in NESTED_SEEDS.items()},
+               "intent": NESTED_INTENT, "seed_blocks": NESTED_SEEDS},
+    "iw": {"base": NESTED_BASE_CONFIG, "out": os.path.join(HERE, "configs", "bench_IW"), "common": IW_BASE,
+           "scenarios": IW_SCENARIOS, "seeds": {name: seeds[:2] for name, seeds in IW_SEEDS.items()},
+           "intent": IW_INTENT, "seed_blocks": IW_SEEDS, "draw": iw_draw},
 }
 
 
@@ -149,6 +275,8 @@ def scenario_config(default, set_name, name, seed):
     """The config of one scenario and seed of a set, from the set's base config."""
     spec = SETS[set_name]
     cfg = merge(merge(default, spec["common"]), spec["scenarios"][name])
+    if "draw" in spec:
+        cfg = merge(cfg, spec["draw"](name, seed))
     cfg["random_seed"] = seed
     return cfg
 
@@ -164,12 +292,14 @@ def write_config(cfg, out, name, seed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--set", choices=sorted(SETS), default="bench",
-                        help="scenario set: bench (default) or nested (bench_nested, from the demo7 config)")
+                        help="scenario set: bench (default), nested (bench_nested) or iw (bench_IW), "
+                             "the last two from the demo7 config")
     parser.add_argument("--base", default=None, help="default config to start from (default: the set's base config)")
-    parser.add_argument("--out", default=None, help="directory for the generated configs (default: configs/bench, or configs/bench_nested next to this script)")
+    parser.add_argument("--out", default=None, help="directory for the generated configs (default: configs/bench, "
+                                                   "configs/bench_nested or configs/bench_IW next to this script)")
     parser.add_argument("--seeds", type=int, nargs="+", default=None,
-                        help="random_seed values, one config each (default: 1 2 3 for bench; for nested the first two "
-                             "of each scenario's NESTED_SEEDS block)")
+                        help="random_seed values, one config each (default: 1 2 3 for bench; for nested and iw the first two "
+                             "of each scenario's NESTED_SEEDS or IW_SEEDS block)")
     parser.add_argument("--only", nargs="+", default=None, help="generate only these scenarios")
     args = parser.parse_args()
 

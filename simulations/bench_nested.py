@@ -42,6 +42,10 @@ Layout (relative to simulations/):
                                                     rck-ecdna --model multiclone); the subgraphs above are untouched
 
 With BENCH_NESTED_ROOT set, these are $BENCH_NESTED_ROOT/configs, runs, subgraphs and subgraphs_cnp instead.
+
+bench_IW.py reuses this module for make_scenarios.py's `--set iw` (configure()), with the extra
+checks capN (no segment traversed more than N times), footprint (union of the species' bases at
+most make_scenarios.IW_MAX_FOOTPRINT) and placed (every species present, with every interval it drew).
 """
 
 import argparse
@@ -81,10 +85,25 @@ if RCK_PLOIDY:
     SUBGRAPH_FLAGS = SUBGRAPH_FLAGS + ["--rck-ploidy", RCK_PLOIDY]
 THETA_USED = 6.5
 CNP = False  # set by --cnp
+SET = "nested"  # make_scenarios.SETS entry; bench_IW.py sets "iw" through configure()
+NAME = "bench_nested"
 MIN_INSIDE, MIN_READS, MAX_RATIO_ERR, COVERAGE = 0.80, 20, 0.10, 80.0
 SEED_COLUMNS = ["scenario", "slot", "try", "seed", "run", "accepted", "reasons", "n_species", "nested_inside_min",
                 "n_crossing", "haplotypes", "bulk", "bulk_target", "bulk_ratio_err_max", "junction_reads_min",
-                "n_junctions", "segment_max_traversals", "shared_bp"]
+                "n_junctions", "segment_max_traversals", "shared_bp", "footprint_bp", "intervals_placed"]
+
+
+def configure(set_name, name, configs, runs, subgraphs, subgraphs_cnp, cnp_flags=None):
+    """Point this module at another scenario set and its folders (bench_IW.py)."""
+    global SET, NAME, CONFIGS, RUNS, SUBGRAPHS, SUBGRAPHS_CNP, CNP_FLAGS
+    SET, NAME, CONFIGS, RUNS, SUBGRAPHS, SUBGRAPHS_CNP = set_name, name, configs, runs, subgraphs, subgraphs_cnp
+    if cnp_flags is not None:
+        CNP_FLAGS = list(cnp_flags)
+
+
+def spec():
+    """The make_scenarios.SETS entry of the configured set."""
+    return make_scenarios.SETS[SET]
 
 
 def run_name(scenario, seed):
@@ -92,7 +111,7 @@ def run_name(scenario, seed):
 
 
 def log(msg):
-    print("[bench_nested] " + msg, flush=True)
+    print("[{n}] {m}".format(n=NAME, m=msg), flush=True)
 
 
 # ---------------------------------------------------------------------------------------------- #
@@ -102,8 +121,8 @@ def log(msg):
 def config_path(scenario, seed):
     path = os.path.join(CONFIGS, run_name(scenario, seed) + ".yaml")
     if not os.path.exists(path):
-        default = make_scenarios.load_base(make_scenarios.NESTED_BASE_CONFIG)
-        make_scenarios.write_config(make_scenarios.scenario_config(default, "nested", scenario, seed), CONFIGS, scenario, seed)
+        default = make_scenarios.load_base(spec()["base"])
+        make_scenarios.write_config(make_scenarios.scenario_config(default, SET, scenario, seed), CONFIGS, scenario, seed)
     return path
 
 
@@ -163,11 +182,15 @@ def bulk_copies(run_dir, sample="tumor1"):
     return {str(r.ID): float(r.PHI) for r in p.itertuples()}
 
 
-def target_shares(run_dir, species):
+def run_config(run_dir):
     path = os.path.join(run_dir, "simulation.yaml")  # the demo fixtures keep their config
     if not os.path.exists(path):
         path = os.path.join(CONFIGS, os.path.basename(run_dir.rstrip("/")) + ".yaml")
-    cfg = yaml.safe_load(open(path))
+    return yaml.safe_load(open(path))
+
+
+def target_shares(run_dir, species):
+    cfg = run_config(run_dir)
     given = cfg["l3_mixture"].get("ecdna_proportions")
     shares = np.full(len(species), 1.0) if given is None else np.asarray(given[:len(species)], dtype=float)
     return dict(zip(species, shares / shares.sum()))
@@ -175,7 +198,7 @@ def target_shares(run_dir, species):
 
 def check_seed(run_dir, scenario):
     """Intent checks of one simulated seed (module docstring). Returns a seeds.tsv row."""
-    intent = make_scenarios.NESTED_INTENT[scenario]
+    intent = spec()["intent"][scenario]
     segs = verify_subgraph.load_truth_segments(run_dir, 0.0)
     junc = verify_subgraph.load_truth_junctions(run_dir)
     ec = junc[junc["IS_ECDNA"]]
@@ -201,6 +224,18 @@ def check_seed(run_dir, scenario):
     traversals = max(max_traversals(run_dir, sp) for sp in species)
     if "dup" in intent and traversals < 2:
         reasons.append("no segment traversed twice")
+    for flag in intent:
+        if flag.startswith("cap") and traversals > int(flag[3:]):
+            reasons.append("a segment traversed {t} times (> {c})".format(t=traversals, c=flag[3:]))
+    footprint = bases(merged_intervals(segs))
+    if "footprint" in intent and footprint > make_scenarios.IW_MAX_FOOTPRINT:
+        reasons.append("footprint {f:.2f} Mb (> {m:.0f} Mb)".format(f=footprint / 1e6, m=make_scenarios.IW_MAX_FOOTPRINT / 1e6))
+    l2 = run_config(run_dir)["l2_structures"]
+    ecdna = pd.read_csv(os.path.join(run_dir, "truth", "ecdna.tsv"), sep="\t")
+    placed = ",".join(str(n) for n in ecdna["N_INTERVALS"])
+    if "placed" in intent and (len(ecdna) != int(l2["num_species"]) or (ecdna["N_INTERVALS"] != int(l2["num_intervals"])).any()):
+        reasons.append("{n} of {s} species, intervals placed {p} of {i}".format(
+            n=len(ecdna), s=l2["num_species"], p=placed, i=l2["num_intervals"]))
 
     bulk = bulk_copies(run_dir)
     target = target_shares(run_dir, species)
@@ -221,7 +256,8 @@ def check_seed(run_dir, scenario):
             "bulk": ",".join("%.2f" % bulk.get(sp, 0.0) for sp in species),
             "bulk_target": ",".join("%.3f" % target[sp] for sp in species),
             "bulk_ratio_err_max": round(max(errors), 4), "junction_reads_min": float(reads.min()) if len(reads) else None,
-            "n_junctions": len(ec), "segment_max_traversals": traversals, "shared_bp": shared}
+            "n_junctions": len(ec), "segment_max_traversals": traversals, "shared_bp": shared,
+            "footprint_bp": footprint, "intervals_placed": placed}
 
 
 # ---------------------------------------------------------------------------------------------- #
@@ -355,8 +391,8 @@ def write_atomic(frame, path):
 def cmd_scenario(args):
     """Simulate seeds until --accept pass, then build and check their subgraphs."""
     scenario = args.name
-    # --candidates N: the first N seeds of the scenario's block of 100 (default 10, NESTED_SEEDS)
-    first = make_scenarios.NESTED_SEEDS[scenario][0]
+    # --candidates N: the first N seeds of the scenario's block of 100 (default 10, NESTED_SEEDS / IW_SEEDS)
+    first = spec()["seed_blocks"][scenario][0]
     candidates = list(range(first, first + args.candidates))
     os.makedirs(RUNS, exist_ok=True)
     rows, accepted = [], []
@@ -406,8 +442,8 @@ def cmd_check_seed(args):
 
 
 def cmd_seeds(args):
-    """Merge the per-scenario records into configs/bench_nested/seeds.tsv."""
-    frames = [pd.read_csv(seed_record_path(s), sep="\t") for s in make_scenarios.NESTED_SCENARIOS if os.path.exists(seed_record_path(s))]
+    """Merge the per-scenario records into CONFIGS/seeds.tsv."""
+    frames = [pd.read_csv(seed_record_path(s), sep="\t") for s in spec()["scenarios"] if os.path.exists(seed_record_path(s))]
     if frames:
         os.makedirs(CONFIGS, exist_ok=True)
         write_atomic(pd.concat(frames, ignore_index=True)[SEED_COLUMNS], os.path.join(CONFIGS, "seeds.tsv"))
@@ -421,13 +457,13 @@ def accepted_runs():
         return []
     seeds = pd.read_csv(path, sep="\t")
     seeds = seeds[seeds["accepted"].astype(str).str.lower() == "true"]
-    order = {s: i for i, s in enumerate(make_scenarios.NESTED_SCENARIOS)}
+    order = {s: i for i, s in enumerate(spec()["scenarios"])}
     seeds = seeds.assign(o=seeds["scenario"].map(order)).sort_values(["o", "slot"])
     return list(zip(seeds["scenario"], seeds["run"]))
 
 
 def cmd_report(args):
-    """subgraphs/bench_nested/subgraph_checks.tsv: one row per accepted run with a checked subgraph."""
+    """SUBGRAPHS/subgraph_checks.tsv: one row per accepted run with a checked subgraph."""
     rows = []
     for scenario, run in accepted_runs():
         path = os.path.join(SUBGRAPHS, run, "subgraph_check.json")
@@ -443,14 +479,17 @@ def cmd_report(args):
     return 0
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main(doc=None, extra=None):
+    """Command line; bench_IW.py passes its own docstring and `extra(sub)` to add commands."""
+    global SUBGRAPHS, CNP
+    scenarios = list(spec()["scenarios"])
+    parser = argparse.ArgumentParser(description=doc or __doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--cnp", action="store_true",
-                        help="multi-clone variant: subgraphs (and the report) under subgraphs/bench_nested_cnp/, "
-                             "built with " + " ".join(CNP_FLAGS))
+                        help="multi-clone variant: subgraphs (and the report) under {d}, built with {f}".format(
+                            d=SUBGRAPHS_CNP, f=" ".join(CNP_FLAGS)))
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("scenario", help="simulate, check seeds, build and check subgraphs for one scenario")
-    p.add_argument("name", choices=list(make_scenarios.NESTED_SCENARIOS))
+    p.add_argument("name", choices=scenarios)
     p.add_argument("--accept", type=int, default=2, help="accepted seeds wanted (default 2)")
     p.add_argument("--max-tries", type=int, default=5, help="seeds tried per accepted seed (default 5)")
     p.add_argument("--candidates", type=int, default=10, choices=range(1, 100), metavar="{1..99}",
@@ -458,18 +497,19 @@ def main():
     p.set_defaults(func=cmd_scenario)
     p = sub.add_parser("check-seed", help="intent checks of one simulated run")
     p.add_argument("run_dir")
-    p.add_argument("name", choices=list(make_scenarios.NESTED_SCENARIOS))
+    p.add_argument("name", choices=scenarios)
     p.set_defaults(func=cmd_check_seed)
-    p = sub.add_parser("seeds", help="merge the per-scenario seed records into configs/bench_nested/seeds.tsv")
+    p = sub.add_parser("seeds", help="merge the per-scenario seed records into {c}/seeds.tsv".format(c=CONFIGS))
     p.set_defaults(func=cmd_seeds)
     p = sub.add_parser("rebuild", help="build and check the subgraphs of the accepted seeds from their simulations")
     p.add_argument("runs", nargs="*", help="only these runs (default: every accepted seed)")
     p.set_defaults(func=cmd_rebuild)
-    p = sub.add_parser("report", help="write subgraphs/bench_nested/subgraph_checks.tsv")
+    p = sub.add_parser("report", help="write {s}/subgraph_checks.tsv".format(s=SUBGRAPHS))
     p.set_defaults(func=cmd_report)
+    if extra is not None:
+        extra(sub)
     args = parser.parse_args()
     if args.cnp:
-        global SUBGRAPHS, CNP
         SUBGRAPHS, CNP = SUBGRAPHS_CNP, True
     sys.exit(args.func(args))
 

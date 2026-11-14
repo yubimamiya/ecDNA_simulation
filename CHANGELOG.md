@@ -130,6 +130,41 @@ every output is byte-identical to `yubi_dev` (checked on demo5, see below).
   - Check 6 in section 6.2, a limitation in section 7, the argument table in Appendix D and the
     tests in Appendix I.
 
+### Changed (2026-11-13): per-end junction read labels
+
+- **Simulator: `obs/adjacency_allele_ends.tsv`** (`src/emit_counts.py::_allele_end_table`). It
+  gives the phased junction reads per junction end, in the observed phase frame of the end's
+  block.
+  - Each phased read of `adjacency_allele.tsv` is assigned to the end whose het site it reports,
+    under the existing read model.
+  - *Why:* a junction has two ends, which can sit on different haplotypes, and a long-read
+    haplotagger tags each side of a split read in its own phase block. One label per junction
+    cannot describe a junction that crosses haplotypes.
+  - *Why the observed frame:* it is what a per-block haplotagger reports. It is the frame of the
+    DIAG's allele copy numbers, and it reveals no phase between blocks.
+  - A separate random generator keeps every other output identical. demo5 and demo7 regenerate
+    their tracked `obs/` exactly, and the new file is added to both. Tests:
+    `tests/test_allele_ends.py` (4).
+- **Subgraph step:** with `--diag-labeling-groups block`, each end gets its own label
+  (`junction_hap_obs_end1/2` and counts in `edges.tsv`; `hap_obs_end1/2` in `rck.adj.tsv`), and
+  the labelling groups are built from the per-end labels. The option now requires the per-end
+  file. Default outputs are byte-identical.
+- **Correction to the earlier measurement.** The first labelling-group version gave a junction's
+  `junction_hap` to both ends.
+  - Measured against the tracked bench_nested subgraphs, 16 of 88 A/B labels were on junctions that
+    cross haplotypes, plus 3 on the opposite haplotype.
+  - Those subgraphs were built from simulation runs of 2026-10-25, before the 2026-10-27 change to
+    how junction reads report haplotypes (`618697f`).
+  - On runs regenerated with the current simulator, all 88 A/B labels are right, and crossing
+    junctions are `mixed`, so the old version left them out rather than mislabelling them.
+- **Accuracy of the per-end labels:** on demo5, demo7 and 10 regenerated bench_nested cases, all
+  234 labelled ends are right, including the 58 ends of crossing junctions. The simulator's tags
+  are exact.
+- **Effect:**
+  - demo7 gets 5 groups (before: 1), and RCK-ecDNA's multi-clone run scores 1.0 absolute and 1.0
+    within blocks, with ψ 4/4 (before: 0.693 and 1.0).
+  - demo5 is unchanged (1.0).
+
 ### Added (2026-11-13, after RCK step 4)
 
 - **`--diag-labeling-groups block`** (`rck_diag.py::labeling_groups`, off by default). It writes

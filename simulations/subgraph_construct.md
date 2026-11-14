@@ -323,6 +323,22 @@ h_{\mathrm{junc}}=\begin{cases}
 where $h_{\mathrm{junc}}$ is the column `junction_hap`, $m_{\mathrm{ph}}$ is `--min-phased-reads` (5) and $\pi$ is `--junction-purity` (0.8). Imputed adjacencies get `imputed`, and junctions without
 allele data get `no_data`. The column `phased_frac` is $(r_A+r_B)/(r_A+r_B+r_U)$.
 
+**Per-end read labels** (`--diag-labeling-groups block` only; added 2026-11-13). With
+`obs/adjacency_allele_ends.tsv` (the simulator's per-end phased reads, README "Observations"), each
+end of an observed junction gets its own label from the reads attributed to that end:
+`junction_hap_obs_end1/2` (A, B, mixed or unphased, with the same $m_{\mathrm{ph}}$ and $\pi$) and
+the counts `NOV_A_obs_end1/2`, `NOV_B_obs_end1/2`.
+- Ends are matched by junction (`AID`) and extremity (the `EID` in `NODE_1` / `NODE_2`), not by
+  column order.
+- The labels are in the **observed** phase frame of the end's block, the frame of the DIAG's allele
+  copy numbers (section 5.6). They are meant for relations within a block.
+- They separate a junction that crosses haplotypes, which $h_{\mathrm{junc}}$ above can only call
+  `mixed`.
+- On demo5, demo7 and 10 regenerated bench_nested cases, all 234 labelled ends agree with the truth
+  (the truth haplotype in the block's observed frame), including the 58 ends of crossing
+  junctions. The simulator's haplotags are exact, so real data would do worse.
+- Without the option, these columns are not written and `edges.tsv` is unchanged.
+
 Each junction end also gets a **flank**: the segment beside it, up to `--allele-flank` bp, and
 stopping at the nearest other observed breakpoint more than `--bp-pair-gap` bp away. A `+` end is
 a segment's high end, so its flank lies to the left; a `-` end's flank lies to the right. The
@@ -795,9 +811,15 @@ labelling groups (`agt=L`).
   model.
 
 *What is written* (`rck_diag.py::labeling_groups`):
-1. Every observed novel adjacency whose `junction_hap` is `A` or `B` gives its label to both of
-   its ends. Those are the junctions with at least `--min-phased-reads` phased reads and at least
-   `--junction-purity` on one haplotype. `mixed`, `unphased`, `no_data` and `imputed` give nothing.
+1. Every end of an observed novel adjacency whose **per-end** read label
+   (`junction_hap_obs_end1/2`, section 3.3) is `A` or `B` is used. The option needs
+   `obs/adjacency_allele_ends.tsv` and refuses to run without it. `mixed`, `unphased`, `no_data`
+   and `imputed` give nothing.
+   - *Why per end (changed 2026-11-13; the first version gave a junction's single `junction_hap`
+     to both ends):* a junction that crosses haplotypes has one end on A and the other on B. One
+     label for both ends would force one of them onto the wrong haplotype as soon as it shares a
+     block with another grouped end. On the current simulator such junctions get `junction_hap`
+     `mixed` and were simply left out. Per-end labels put their ends in the right groups.
 2. Each end is placed in the phase block of the segment it lies on.
 3. The ends of one block with one label form one group (`gid` `lab_<block>_<label>`, `aids`, and
    `agl` = which end of each adjacency, 0 or 1), if there are at least two.
@@ -819,18 +841,23 @@ if their ends sit on the two sides of one reference adjacency.
 *Limits.*
 - RCK's groups can only say "same haplotype". That the A ends and the B ends of a block are on
   opposite haplotypes is not passed on.
-- The constraint is hard: a wrong `junction_hap` would force a wrong labelling, and the purity
+- The constraint is hard: a wrong per-end label would force a wrong labelling, and the purity
   threshold is the only guard.
 - At such an extremity, RCK's group also covers an imputed adjacency (when RCK-ecDNA reads
   `rck.adj.imputed.tsv`): it must then use the same haplotype or stay unused.
 
 *Effect.*
-- With the option, only `rck.adjgroups.tsv` and `diag.log` change. Without it, the DIAG is
-  byte-identical (checked on demo7).
-- demo5 gets one group (block chr17:5, A, 3 ends); its result was already exact and stays so.
-- demo7 gets one group (block chr4:171, A, 8 ends of 6 junctions). RCK-ecDNA's multi-clone run
-  then recovers both nested species with exact per-clone copies (26/13, 14/7; before: 2 of 4
-  exact), and scores 1.0 within phase blocks (RCK `docs/ecDNA.md` §11.4).
+- With the option, `edges.tsv` gains the per-end columns, and `rck.adj.tsv` gains
+  `hap_obs_end1/2`, `rck.adjgroups.tsv` the groups and `diag.log` the messages. Without it,
+  every output is byte-identical (checked on demo7).
+- demo5 gets one group (block chr17:5, B in its observed frame, 3 ends); its result stays exact.
+- demo7 gets 5 groups (blocks chr4:171 A and B, 172 B, 186 B, 187 B). RCK-ecDNA's multi-clone run
+  recovers both nested species with exact per-clone copies (26/13, 14/7) and scores 1.0, both
+  absolute and within phase blocks (RCK `docs/ecDNA.md` §11.4).
+  - The groups in neighbouring blocks, linked by the junctions and the copy numbers, now also fix
+    the relative phase of the blocks.
+  - With the first, single-label version demo7 had 1 group, ψ 4/4, and 0.693 absolute and 1.0
+    within blocks.
 
 **Outputs** (`<subgraph>/rck_input/`):
 
@@ -1277,7 +1304,7 @@ Allele columns in `edges.tsv` (section 3):
 | Applies to | Columns |
 |---|---|
 | Reference edges | `n_snps A_count B_count BAF BAF_lo BAF_hi BAF_observed n_blocks depth_A depth_B seg_hap phase_status` |
-| Variant edges | `AID ORIENT_1 ORIENT_2 NOV_A NOV_B NOV_U phased_frac frac_B junction_hap BAF_end1 n_snps_end1 hap_end1 BAF_end2 n_snps_end2 hap_end2 expected_hap allele_consistent used_for_phase_orient` |
+| Variant edges | `AID ORIENT_1 ORIENT_2 NOV_A NOV_B NOV_U phased_frac frac_B junction_hap BAF_end1 n_snps_end1 hap_end1 BAF_end2 n_snps_end2 hap_end2 expected_hap allele_consistent used_for_phase_orient`; with `--diag-labeling-groups block` also `NOV_A_obs_end1 NOV_A_obs_end2 NOV_B_obs_end1 NOV_B_obs_end2 junction_hap_obs_end1 junction_hap_obs_end2` (observed frame, section 3.3) |
 
 Imputed adjacencies get `junction_hap = imputed`. All A/B values are on the oriented (true)
 haplotype scale unless the name says `observed`.
@@ -1464,8 +1491,10 @@ python -m unittest tests/test_clone_profiles.py       # clone profiles, observed
 `test_clone_profiles.py` covers parsing `rck.scnt.tsv` and `best.seg.ucn` (tumor clones, `U`,
 sample choice), the observed-frame decision and swap, segment refinement (block ends, adjacency
 ends, copy-number changes and slivers), flanks (filled and open gaps, anchors, chromosome end),
-dropped adjacencies, molecule groups, labelling groups (one per block and label, single ends and
-`mixed` left out, groups RCK's refinement would merge dropped, RCK's group format), the written
+dropped adjacencies, molecule groups, labelling groups (one per block and per-end label, a
+crossing junction's ends in different groups, single ends and `mixed` left out, groups RCK's
+refinement would merge dropped, RCK's group format), per-end read labels (thresholds, reading
+`adjacency_allele_ends.tsv`, ends matched by extremity), the written
 files read back in RCK's formats, and that `--clone-profiles` and `--diag-labeling-groups` default
 to `none`.
 

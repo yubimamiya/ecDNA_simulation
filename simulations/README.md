@@ -1039,10 +1039,27 @@ the same as a GRIDSS2 run's tables [Cameron et al. 2021](https://github.com/Runp
 <OUTDIR>/obs/extremity.tsv         EID #CHR START END POS0 #REF #NOV VAF
 <OUTDIR>/obs/path.tsv              PID PATH NSTEP #NOV
 <OUTDIR>/obs/adjacency_allele.tsv  AID #NOV_A #NOV_B #NOV_U
+<OUTDIR>/obs/adjacency_allele_ends.tsv  AID EID-1 #NOV_A-1 #NOV_B-1 EID-2 #NOV_A-2 #NOV_B-2
 ```
 
 - `AID` is a novel adjacency, and `#NOV` its spanning reads $N_e$.
 - `EID` is an extremity (`chr:pos+` or `chr:pos-`, a 1 bp window).
+- `adjacency_allele.tsv` splits `#NOV` into phase-informative reads on haplotype A or B (true
+  frame) and uninformative ones (`#NOV_U`). An informative read reports the haplotype of the het
+  site it covers at *one* end, so a junction that crosses haplotypes reports either end's
+  haplotype with equal probability.
+- `adjacency_allele_ends.tsv` (added on `yubi_CNP_ionic`, 2026-11-13) gives the same phased reads
+  **per junction end**, in the **observed phase frame of that end's phase block**, as a long-read
+  haplotagger working per phase block would report them.
+  - Each phased read is assigned to the end whose site it covers: for a true phasing $(h, x)$ the
+    $h$ reads are at end 1, for $(x, h)$ at end 2, and for $(h, h)$ at either end with equal
+    probability (binomial).
+  - Its haplotype is then swapped where the end's block is observed flipped (the majority
+    orientation $\xi$ of the block's het sites; per-site switch errors are ignored).
+  - Ends in a block without het sites get no tagged reads.
+  - It is drawn from its own generator (seed + 41), so every other output is unchanged: demo5
+    and demo7 regenerate their tracked `obs/` exactly.
+  - Code: `src/emit_counts.py::_allele_end_table`; tests: `tests/test_allele_ends.py`.
 - `PATH` serialises a walk as `EID@ORIENT` steps joined by `,`. `ORIENT` is `-` at a segment's
   low-coordinate extremity and `+` at its high one. A walk of $k$ segments has $2k$ steps:
   $(2i, 2i+1)$ are one segment, and $(2i+1, 2i+2)$ are one adjacency. The same `EID` twice with

@@ -1,0 +1,41 @@
+segments_subgraph	48
+segments_after_flanks	56
+flank_segments_added	8
+segments	121
+flank_segments	16
+cn_splits	4
+phase_blocks	64
+phase_blocks_decided	39
+novel_observed	12
+novel_imputed	43
+clones	['clone1', 'clone2']
+molecule_groups	4
+telomeres	8
+scnb_upper	82
+labeling_groups	7
+# dropped imputed_adj_inter_chr16_2: same positions as the reference adjacency chr16:29500000|29500001
+# dropped imputed_adj_inter_chr16_8: same positions as the reference adjacency chr16:44235000|44235001
+# dropped imputed_adj_inter_chr16_11: same positions as the reference adjacency chr16:44335000|44335001
+# dropped imputed_adj_inter_chr16_14: same positions as the reference adjacency chr16:44535000|44535001
+# dropped imputed_adj_inter_chr16_16: same positions as the reference adjacency chr16:44725000|44725001
+# dropped imputed_adj_inter_chr22_19: same positions as the reference adjacency chr22:38245000|38245001
+# dropped imputed_adj_inter_chr22_25: same positions as the reference adjacency chr22:41335000|41335001
+# dropped imputed_adj_anchor_chr22_26: same positions as the reference adjacency chr22:41295000|41295001
+# dropped imputed_adj_inter_chr22_28: same positions as the reference adjacency chr22:41385000|41385001
+# dropped imputed_adj_inter_chr6_33: same positions as the reference adjacency chr6:67397000|67397001
+# dropped imputed_adj_inter_chr6_36: same positions as the reference adjacency chr6:67497000|67497001
+# dropped imputed_adj_inter_chr6_39: same positions as the reference adjacency chr6:67907000|67907001
+# dropped imputed_adj_inter_chr6_42: same positions as the reference adjacency chr6:67947000|67947001
+# dropped imputed_adj_inter_chr8_47: same positions as the reference adjacency chr8:126335000|126335001
+# dropped imputed_adj_inter_chr8_50: same positions as the reference adjacency chr8:126875000|126875001
+# dropped imputed_adj_inter_chr8_53: same positions as the reference adjacency chr8:127435000|127435001
+# dropped imputed_adj_inter_chr8_57: same positions as the reference adjacency chr8:131625000|131625001
+# chr16:36311001-37000000 (subgraph): only 0% covered by the clone profiles
+# chr16:37000001-38000000 (subgraph): only 0% covered by the clone profiles
+# chr16:38000001-38266000 (subgraph): only 0% covered by the clone profiles
+# chr6:58553001-59000000 (subgraph): only 0% covered by the clone profiles
+# chr6:59000001-59830000 (subgraph): only 0% covered by the clone profiles
+# chr8:126335001-126875000 (subgraph): only 47% covered by the clone profiles
+# labelling: chr8:126/B has one end only, no group
+# labelling: chr16:44/A has one end only, no group
+# labelling: chr16:45/B has one end only, no group

@@ -1,0 +1,3 @@
+/n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis-cnp/simulations/subgraphs/bench_IW_intpsi_cnp/hard_S2_s15003/union: 15 edges, 87 pieces, 14 edges entirely in oriented blocks, 73 phase blocks (69 unoriented)
+OK
+exit code 0

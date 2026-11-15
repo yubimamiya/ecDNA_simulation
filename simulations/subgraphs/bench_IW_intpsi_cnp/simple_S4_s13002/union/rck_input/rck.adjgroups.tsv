@@ -1,0 +1,12 @@
+gid	aids	extra
+path00066	sim00017,sim00018	agt=M;support=1
+path00067	sim00017,sim00020	agt=M;support=1
+lab_chr10_117_A	sim00024,sim00025	agt=L;agl=0,0;phase_block=chr10:117;read_hap_obs=A
+lab_chr1_127_B	sim00002,sim00003,sim00004	agt=L;agl=0,0,0;phase_block=chr1:127;read_hap_obs=B
+lab_chr1_191_B	sim00001,sim00002,sim00003,sim00004,sim00005,sim00005	agt=L;agl=1,1,1,1,0,1;phase_block=chr1:191;read_hap_obs=B
+lab_chr6_139_A	sim00008,sim00009,sim00010,sim00010	agt=L;agl=1,1,0,1;phase_block=chr6:139;read_hap_obs=A
+lab_chr6_68_A	sim00008,sim00009	agt=L;agl=0,0;phase_block=chr6:68;read_hap_obs=A
+lab_chr8_135_A	sim00017,sim00018,sim00019,sim00020	agt=L;agl=1,1,1,1;phase_block=chr8:135;read_hap_obs=A
+lab_chr8_35_A	sim00014,sim00015,sim00016	agt=L;agl=0,0,0;phase_block=chr8:35;read_hap_obs=A
+lab_chr8_36_B	sim00013,sim00015,sim00017,sim00018,sim00019,sim00020	agt=L;agl=1,1,0,0,0,0;phase_block=chr8:36;read_hap_obs=B
+lab_chr8_37_B	sim00014,sim00016,sim00021	agt=L;agl=1,1,0;phase_block=chr8:37;read_hap_obs=B

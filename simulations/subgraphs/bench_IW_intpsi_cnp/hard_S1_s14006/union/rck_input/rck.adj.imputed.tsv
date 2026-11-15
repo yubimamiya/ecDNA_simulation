@@ -1,0 +1,15 @@
+aid	chr1	coord1	strand1	chr2	coord2	strand2	extra
+imputed_adj_intra_chr7_1	chr7	43070000	+	chr7	42460001	-	at=N;#NOV=329.292;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_inter_chr7_2	chr7	43070000	+	chr7	46470001	-	at=N;#NOV=286.139;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr7_3	chr7	42460001	-	chr7	42463000	+	at=N;#NOV=164.646;#REF=0,14;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr7_4	chr7	46480000	+	chr7	46470001	-	at=N;#NOV=242.985;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr7_6	chr7	46470001	-	chr7	46476000	+	at=N;#NOV=121.493;#REF=0,10;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr7_7	chr7	46590000	+	chr7	46480001	-	at=N;#NOV=595.055;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr7_9	chr7	46480001	-	chr7	46476000	+	at=N;#NOV=297.528;#REF=0,10;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr7_10	chr7	47100000	+	chr7	46590001	-	at=N;#NOV=665.342;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr7_12	chr7	47770000	+	chr7	47100001	-	at=N;#NOV=325.928;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr7_14	chr7	47100001	-	chr7	47102999	+	at=N;#NOV=162.964;#REF=0,15;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr7_15	chr7	48150000	+	chr7	47770001	-	at=N;#NOV=599.135;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr7_17	chr7	47770001	-	chr7	47775000	+	at=N;#NOV=299.568;#REF=0,141;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr7_18	chr7	48160000	+	chr7	48150001	-	at=N;#NOV=239.986;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr7_19	chr7	48150001	-	chr7	48153999	+	at=N;#NOV=119.993;#REF=0,8;junction_hap=imputed;imputed=1;edge_type=imputed_variant

@@ -1,0 +1,32 @@
+discovered_amplicons.json: 1 amplicon(s)
+  rank 0: 33 nodes, max #NOV 209, chr5
+========================================================================
+TRUTH
+  ecdna1: 10 segments, 1.06 Mb on chr5; 8 junctions (#NOV 49-65); haplotype A
+  ecdna2: 5 segments, 0.51 Mb on chr5; 4 junctions (#NOV 52-64); haplotype mixed
+  ecdna3: 5 segments, 0.45 Mb on chr5; 3 junctions (#NOV 185-209); haplotype B
+  ecdna4: 5 segments, 0.41 Mb on chr5; 4 junctions (#NOV 50-81); haplotype A
+  background junctions: 7 (#NOV max 5)
+========================================================================
+union: main species = ecdna1
+  subgraph span 151.09 Mb: ecdna1 1.06 Mb, ecdna2 0.51 Mb, ecdna3 0.45 Mb, ecdna4 0.41 Mb, not in any ecDNA 150.03 Mb
+  ecdna1: segments >= 80% covered 10/10, junctions 8/8
+  ecdna2: segments >= 80% covered 5/5, junctions 4/4
+  ecdna3: segments >= 80% covered 5/5, junctions 3/3
+  ecdna4: segments >= 80% covered 5/5, junctions 4/4
+  NOTE: also contains parts of ecdna2, ecdna3, ecdna4 (shared chromosomes)
+  allele: segment calls correct 24, wrong 5, unknown 10, borderline 0; junction labels correct 19, wrong 0, unphased 0
+    ! chr5:61519001-61581000 (ecdna1) called B, truth A, BAF 0.90, n_snps 39
+    ! chr5:61645001-61665000 (ecdna1+ecdna2+ecdna3) called A, truth B, BAF 0.19, n_snps 12
+    ! chr5:61665001-61702999 (ecdna1+ecdna2+ecdna3) called A, truth B, BAF 0.19, n_snps 23
+    ! chr5:61703001-61765999 (ecdna1+ecdna2+ecdna3) called A, truth B, BAF 0.19, n_snps 33
+    ! chr5:61766001-61775000 (ecdna1+ecdna2+ecdna3) called A, truth B, BAF 0.17, n_snps 5
+  phase blocks: 3/4 oriented correctly, 148 undetermined
+    ! block chr5:61: called -1, truth +1 (truth purity 1.00)
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder union: segments 10/10, junctions 8/8
+  ecdna2: OK   best folder union: segments 5/5, junctions 4/4
+  ecdna3: OK   best folder union: segments 5/5, junctions 3/3
+  ecdna4: OK   best folder union: segments 5/5, junctions 4/4
+  overall: CHECK ABOVE

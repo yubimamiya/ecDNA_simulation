@@ -1,0 +1,30 @@
+segments_subgraph	20
+segments_after_flanks	22
+flank_segments_added	2
+segments	60
+flank_segments	4
+cn_splits	2
+phase_blocks	34
+phase_blocks_decided	4
+novel_observed	8
+novel_imputed	17
+clones	['clone1', 'clone2']
+molecule_groups	4
+telomeres	2
+scnb_upper	134
+labeling_groups	3
+# dropped imputed_adj_inter_chr17_2: same positions as the reference adjacency chr17:11940000|11940001
+# dropped imputed_adj_inter_chr17_5: same positions as the reference adjacency chr17:11980000|11980001
+# dropped imputed_adj_inter_chr17_8: same positions as the reference adjacency chr17:12010000|12010001
+# dropped imputed_adj_inter_chr17_11: same positions as the reference adjacency chr17:12230000|12230001
+# dropped imputed_adj_inter_chr17_14: same positions as the reference adjacency chr17:12420000|12420001
+# dropped imputed_adj_inter_chr17_17: same positions as the reference adjacency chr17:12520000|12520001
+# dropped imputed_adj_inter_chr17_20: same positions as the reference adjacency chr17:12840000|12840001
+# dropped imputed_adj_anchor_chr17_21: same positions as the reference adjacency chr17:12520000|12520001
+# dropped imputed_adj_inter_chr17_23: same positions as the reference adjacency chr17:13100000|13100001
+# chr17:22813001-23000000 (subgraph): only 0% covered by the clone profiles
+# chr17:23000001-24000000 (subgraph): only 0% covered by the clone profiles
+# chr17:24000001-25000000 (subgraph): only 0% covered by the clone profiles
+# chr17:25000001-26000000 (subgraph): only 0% covered by the clone profiles
+# chr17:26000001-26617000 (subgraph): only 0% covered by the clone profiles
+# labelling: chr17:13/B has one end only, no group

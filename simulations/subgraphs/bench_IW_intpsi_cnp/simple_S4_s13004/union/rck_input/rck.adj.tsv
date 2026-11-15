@@ -1,0 +1,15 @@
+aid	chr1	coord1	strand1	chr2	coord2	strand2	extra
+sim00001	chr1	133835001	-	chr1	134382001	-	at=N;#NOV=67;#REF=14,7;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00002	chr1	134381999	+	chr1	134530999	+	at=N;#NOV=51;#REF=17,13;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00007	chr7	100912001	-	chr7	101575999	+	at=N;#NOV=69;#REF=18,16;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=B
+sim00008	chr7	101103999	+	chr7	101312999	+	at=N;#NOV=84;#REF=14,15;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00009	chr7	101104001	-	chr7	101313001	-	at=N;#NOV=78;#REF=12,13;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00012	chr10	127366001	-	chr10	128891999	+	at=N;#NOV=49;#REF=6,10;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00013	chr10	127433999	+	chr10	128063999	+	at=N;#NOV=39;#REF=13,12;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00014	chr10	127472001	-	chr10	128409999	+	at=N;#NOV=38;#REF=18,17;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00015	chr10	128064001	-	chr10	128602001	-	at=N;#NOV=34;#REF=15,13;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00016	chr14	31662001	-	chr14	32089001	-	at=N;#NOV=198;#REF=14,16;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00017	chr14	31901999	+	chr14	32088999	+	at=N;#NOV=195;#REF=15,13;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00018	chr14	31902001	-	chr14	32504999	+	at=N;#NOV=214;#REF=13,17;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00019	chr14	32197999	+	chr14	32266999	+	at=N;#NOV=206;#REF=14,10;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00020	chr14	32198001	-	chr14	32267001	-	at=N;#NOV=203;#REF=17,10;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A

@@ -1,0 +1,39 @@
+segments_subgraph	58
+segments_after_flanks	69
+flank_segments_added	11
+segments	236
+flank_segments	21
+cn_splits	0
+phase_blocks	168
+phase_blocks_decided	87
+novel_observed	19
+novel_imputed	53
+clones	['clone1', 'clone2']
+molecule_groups	2
+telomeres	10
+scnb_upper	34
+labeling_groups	9
+# dropped imputed_adj_inter_chr1_2: same positions as the reference adjacency chr1:127217000|127217001
+# dropped imputed_adj_inter_chr1_5: same positions as the reference adjacency chr1:127337000|127337001
+# dropped imputed_adj_inter_chr1_7: same positions as the reference adjacency chr1:127597000|127597001
+# dropped imputed_adj_inter_chr1_13: same positions as the reference adjacency chr1:191697000|191697001
+# dropped imputed_adj_inter_chr1_16: same positions as the reference adjacency chr1:191917000|191917001
+# dropped imputed_adj_inter_chr10_21: same positions as the reference adjacency chr10:117058000|117058001
+# dropped imputed_adj_inter_chr10_27: same positions as the reference adjacency chr10:129068000|129068001
+# dropped imputed_adj_inter_chr10_30: same positions as the reference adjacency chr10:129798000|129798001
+# dropped imputed_adj_inter_chr6_39: same positions as the reference adjacency chr6:139917000|139917001
+# dropped imputed_adj_inter_chr6_42: same positions as the reference adjacency chr6:139927000|139927001
+# dropped imputed_adj_inter_chr6_45: same positions as the reference adjacency chr6:139987000|139987001
+# dropped imputed_adj_inter_chr8_50: same positions as the reference adjacency chr8:35840000|35840001
+# dropped imputed_adj_anchor_chr8_51: same positions as the reference adjacency chr8:34930000|34930001
+# dropped imputed_adj_inter_chr8_53: same positions as the reference adjacency chr8:36430000|36430001
+# dropped imputed_adj_inter_chr8_56: same positions as the reference adjacency chr8:36500000|36500001
+# dropped imputed_adj_inter_chr8_59: same positions as the reference adjacency chr8:36980000|36980001
+# dropped imputed_adj_inter_chr8_65: same positions as the reference adjacency chr8:135335000|135335001
+# dropped imputed_adj_inter_chr8_68: same positions as the reference adjacency chr8:135415000|135415001
+# path path00075: uses an imputed adjacency, no group
+# labelling: chr1:126/A has one end only, no group
+# labelling: chr8:34/B has one end only, no group
+# labelling: chr8:134/A has one end only, no group
+# labelling: chr10:128/B has one end only, no group
+# labelling: chr10:130/B has one end only, no group

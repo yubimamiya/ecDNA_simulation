@@ -1,0 +1,23 @@
+discovered_amplicons.json: 2 amplicon(s)
+  rank 0: 11 nodes, max #NOV 278, chr8
+  rank 1: 10 nodes, max #NOV 72, chr7
+========================================================================
+TRUTH
+  ecdna1: 8 segments, 1.86 Mb on chr7; 5 junctions (#NOV 40-72); haplotype A
+  ecdna2: 9 segments, 1.08 Mb on chr8; 6 junctions (#NOV 218-241); haplotype A
+  background junctions: 7 (#NOV max 6)
+========================================================================
+union: main species = ecdna1
+  subgraph span 20.42 Mb: ecdna1 1.86 Mb, ecdna2 1.08 Mb, not in any ecDNA 17.47 Mb
+  ecdna1: segments >= 80% covered 8/8, junctions 5/5
+  ecdna2: segments >= 80% covered 9/9, junctions 6/6
+  NOTE: also contains parts of ecdna2 (shared chromosomes)
+  allele: segment calls correct 18, wrong 0, unknown 1, borderline 0; junction labels correct 11, wrong 0, unphased 0
+  phase blocks: 9/9 oriented correctly, 16 undetermined
+  DIAG rck_input/: 69 segments (15 flank), 0 copy-number splits, 11 novel + 23 imputed adjacencies, 2 molecule groups, clones clone1, clone2
+  DIAG copy numbers vs truth/rck/rck.scnt.tsv (frame undone): 69/69 segments match; 8 overlap more than one truth row (slivers below --refine-min-bp, or truth gaps)
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder union: segments 8/8, junctions 5/5
+  ecdna2: OK   best folder union: segments 9/9, junctions 6/6
+  overall: PASS

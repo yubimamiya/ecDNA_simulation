@@ -1,0 +1,8 @@
+aid	chr1	coord1	strand1	chr2	coord2	strand2	extra
+sim00003	chr2	203121001	-	chr2	203141001	-	at=N;#NOV=29;#REF=11,64;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00004	chr2	203121001	-	chr2	203563999	+	at=N;#NOV=41;#REF=11,14;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00005	chr2	203140999	+	chr2	203486001	-	at=N;#NOV=27;#REF=62,13;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00006	chr2	203195999	+	chr2	203564001	-	at=N;#NOV=42;#REF=57,17;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00007	chr2	203196001	-	chr2	216265999	+	at=N;#NOV=31;#REF=43,7;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00008	chr2	203285999	+	chr2	203485999	+	at=N;#NOV=42;#REF=60,15;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00009	chr2	203726999	+	chr2	216084001	-	at=N;#NOV=34;#REF=15,11;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B

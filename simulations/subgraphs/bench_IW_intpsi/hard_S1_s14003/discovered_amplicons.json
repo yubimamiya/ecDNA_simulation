@@ -1,0 +1,16 @@
+[
+  {
+    "amplicon_id": 0,
+    "node_count": 7,
+    "max_support": 41.0,
+    "target_chromosomes": [
+      "chr13"
+    ],
+    "breakpoint_spans": {
+      "chr13": [
+        45667000,
+        63596999
+      ]
+    }
+  }
+]

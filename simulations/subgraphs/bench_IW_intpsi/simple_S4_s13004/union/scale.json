@@ -1,0 +1,74 @@
+{
+  "format": "rck-ecdna-subgraph-scale/1",
+  "created_by": "amplicon-allele-analysis simulations/subgraph_construct.py (rck_inputs.py); no truth used",
+  "sample": "sim_tumor1",
+  "depth_per_copy": 14.743300039207597,
+  "junction_reads_per_copy": 6.5,
+  "junction_reads_method": "set with --rck-junction-reads-per-copy",
+  "junction_sample": "sim_tumor1",
+  "purity": 0.8000000000000005,
+  "tumor_ploidy": 1.7460665934870105,
+  "cell_ploidy": 1.83801141869677,
+  "background_cn": 1.83801141869677,
+  "ploidy_class": 2,
+  "method": "segment lattice fit, ploidy class chosen jointly over 1 tumor sample(s)",
+  "alternatives": {
+    "2": {
+      "score": 0.11779744385959873,
+      "depth_per_copy": 14.743300039207597,
+      "purity": 0.8000000000000005,
+      "tumor_ploidy": 1.7460665934870105
+    },
+    "4": {
+      "score": 0.12529584854478254,
+      "depth_per_copy": 8.832286555995882,
+      "purity": 0.6700000000000004,
+      "tumor_ploidy": 3.607025246981339
+    },
+    "6": {
+      "score": 0.13167210055611886,
+      "depth_per_copy": 6.8908902357165935,
+      "purity": 0.5700000000000003,
+      "tumor_ploidy": 5.35858031467252
+    }
+  },
+  "all_samples": {
+    "sim_normal": {
+      "depth_per_copy": 13.641680204868317,
+      "purity": 1.0,
+      "tumor_ploidy": 2.0,
+      "ploidy_class": 2,
+      "score": 0.0
+    },
+    "sim_tumor1": {
+      "depth_per_copy": 14.743300039207597,
+      "purity": 0.8000000000000005,
+      "tumor_ploidy": 1.7460665934870105,
+      "ploidy_class": 2,
+      "score": 0.11779744385959873
+    }
+  },
+  "region_flank_cn": [
+    {
+      "region": "chr1:133827001-134537000",
+      "flank_cn": 1.9479
+    },
+    {
+      "region": "chr10:127358001-128891999",
+      "flank_cn": 1.9557
+    },
+    {
+      "region": "chr14:31662001-32514000",
+      "flank_cn": 1.9752
+    },
+    {
+      "region": "chr7:100910001-101580000",
+      "flank_cn": 2.159
+    }
+  ],
+  "files": {
+    "cn_profile": "cn_profile.tsv",
+    "paths": "paths.tsv"
+  },
+  "n_paths": 24
+}

@@ -1,0 +1,55 @@
+[windows] 274375 bins after aggregation x10; depth sample = sim_tumor1; mode = tumor
+[alleles] 1734824 het SNPs indexed on 22 chromosomes
+[phase1] 7 adjacencies with #NOV >= 20.0, 21 path links; 10 breakpoint clusters (snap 1000 bp); 1 components with >= 2 nodes
+  rank 0 | nodes 10 | max #NOV 54 | chr2:203121000-216265999
+
+[rck-inputs] fitting depth per copy (purity / ploidy) from genome-wide depth and SNPs
+[rck-inputs] sim_tumor1: 41 segments; ploidy~2: score 0.117 gamma 14.905 purity 0.80; ploidy~4: score 0.126 gamma 8.888 purity 0.67; ploidy~6: score 0.131 gamma 6.955 purity 0.57
+[rck-inputs] sim_tumor1: depth per copy 14.905, junction reads per copy 6.500
+
+##### union: ['chr2']
+  chr2: 38 segments, 6 amplified (threshold 40.01, median 30.00)
+Final Trimmed Nodes: 40 / 42
+Final Trimmed Edges: 63 / 65
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 40
+Chromosomes Present (1): chr2
+
+Nodes per Chromosome:
+#CHR
+chr2    40
+
+Total Edges: 63
+
+Edge Types:
+EDGE_TYPE
+extremity          20
+reference          19
+imputed_variant    17
+variant             7
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 13.14 Megabases
+
+Candidate regions:
+  chr2:203096001-203768000
+  chr2:216059001-216290999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr2:203: 0/12 -> FLIPPED
+    chr2:216: 0/2 -> FLIPPED
+  segment haplotype calls (reference edges): A=10, unknown=4, AB=1
+  junction read labels: A=7
+  expected from flanking BAF: A=7
+  consistent: 7 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 8
+>= 80.0% covered: 8 (100.0%)
+partial: 0
+missing: 0
+  RCK inputs: depth per copy 14.905, junction reads per copy 6.5, purity 0.80, tumor ploidy 1.75, 12 paths
+  -> wrote /n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis-cnp/simulations/subgraphs/bench_IW_intpsi/simple_S1_s11003/union

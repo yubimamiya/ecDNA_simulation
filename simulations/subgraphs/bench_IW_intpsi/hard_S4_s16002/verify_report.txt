@@ -1,0 +1,24 @@
+========================================================================
+TRUTH
+  ecdna1: 5 segments, 1.16 Mb on chr15; 4 junctions (#NOV 88-112); haplotype B
+  ecdna2: 6 segments, 0.53 Mb on chr15; 6 junctions (#NOV 21-44); haplotype B
+  ecdna3: 4 segments, 0.46 Mb on chr15; 4 junctions (#NOV 51-61); haplotype A
+  ecdna4: 3 segments, 0.46 Mb on chr15; 1 junctions (#NOV 28-28); haplotype B
+  background junctions: 7 (#NOV max 6)
+========================================================================
+union: main species = ecdna1
+  subgraph span 27.20 Mb: ecdna1 1.16 Mb, ecdna2 0.53 Mb, ecdna3 0.46 Mb, ecdna4 0.46 Mb, not in any ecDNA 26.04 Mb
+  ecdna1: segments >= 80% covered 5/5, junctions 4/4
+  ecdna2: segments >= 80% covered 6/6, junctions 6/6
+  ecdna3: segments >= 80% covered 4/4, junctions 4/4
+  ecdna4: segments >= 80% covered 3/3, junctions 1/1
+  NOTE: also contains parts of ecdna2, ecdna3, ecdna4 (shared chromosomes)
+  allele: segment calls correct 23, wrong 0, unknown 0, borderline 0; junction labels correct 15, wrong 0, unphased 0
+  phase blocks: 3/3 oriented correctly, 25 undetermined
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder union: segments 5/5, junctions 4/4
+  ecdna2: OK   best folder union: segments 6/6, junctions 6/6
+  ecdna3: OK   best folder union: segments 4/4, junctions 4/4
+  ecdna4: OK   best folder union: segments 3/3, junctions 1/1
+  overall: PASS

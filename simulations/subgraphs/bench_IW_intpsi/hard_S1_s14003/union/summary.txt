@@ -1,0 +1,49 @@
+target_chromosomes: chr13
+Final Trimmed Nodes: 24 / 26
+Final Trimmed Edges: 43 / 45
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 24
+Chromosomes Present (1): chr13
+
+Nodes per Chromosome:
+#CHR
+chr13    24
+
+Total Edges: 43
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    16
+extremity          12
+reference          11
+variant             4
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 17.94 Megabases
+
+Candidate regions:
+  chr13:45637001-47036999
+  chr13:62380001-63627000
+
+Extended along amplified runs:
+  chr13:45662001-47011999 (depth > 43.34)
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr13:45: 1/0 -> as observed
+    chr13:46: 0/1 -> FLIPPED
+    chr13:47: 1/0 -> as observed
+    chr13:62: 0/1 -> FLIPPED
+    chr13:63: 0/5 -> FLIPPED
+  segment haplotype calls (reference edges): B=7, unknown=3, AB=1
+  junction read labels: B=4
+  expected from flanking BAF: B=4
+  consistent: 4 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 5
+>= 80.0% covered: 5 (100.0%)
+partial: 0
+missing: 0

@@ -1,0 +1,31 @@
+discovered_amplicons.json: 4 amplicon(s)
+  rank 0: 9 nodes, max #NOV 185, chr8
+  rank 1: 6 nodes, max #NOV 155, chr22
+  rank 2: 6 nodes, max #NOV 109, chr6
+  rank 3: 6 nodes, max #NOV 53, chr16
+========================================================================
+TRUTH
+  ecdna1: 4 segments, 0.34 Mb on chr22; 2 junctions (#NOV 127-155); haplotype mixed
+  ecdna2: 4 segments, 0.98 Mb on chr16; 2 junctions (#NOV 38-42); haplotype B
+  ecdna3: 4 segments, 0.66 Mb on chr6; 4 junctions (#NOV 90-102); haplotype A
+  ecdna4: 8 segments, 1.87 Mb on chr8; 4 junctions (#NOV 169-185); haplotype A
+  background junctions: 7 (#NOV max 5)
+========================================================================
+union: main species = ecdna4
+  subgraph span 52.71 Mb: ecdna1 0.34 Mb, ecdna2 0.98 Mb, ecdna3 0.66 Mb, ecdna4 1.87 Mb, not in any ecDNA 48.85 Mb
+  ecdna1: segments >= 80% covered 4/4, junctions 2/2
+  ecdna2: segments >= 80% covered 4/4, junctions 2/2
+  ecdna3: segments >= 80% covered 4/4, junctions 4/4
+  ecdna4: segments >= 80% covered 8/8, junctions 4/4
+  NOTE: also contains parts of ecdna1, ecdna2, ecdna3 (shared chromosomes)
+  allele: segment calls correct 25, wrong 0, unknown 5, borderline 0; junction labels correct 12, wrong 0, unphased 0
+  phase blocks: 8/8 oriented correctly, 48 undetermined
+  DIAG rck_input/: 121 segments (16 flank), 4 copy-number splits, 12 novel + 43 imputed adjacencies, 4 molecule groups, clones clone1, clone2
+  DIAG copy numbers vs truth/rck/rck.scnt.tsv (frame undone): 121/121 segments match; 18 overlap more than one truth row (slivers below --refine-min-bp, or truth gaps)
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder union: segments 4/4, junctions 2/2
+  ecdna2: OK   best folder union: segments 4/4, junctions 2/2
+  ecdna3: OK   best folder union: segments 4/4, junctions 4/4
+  ecdna4: OK   best folder union: segments 8/8, junctions 4/4
+  overall: PASS

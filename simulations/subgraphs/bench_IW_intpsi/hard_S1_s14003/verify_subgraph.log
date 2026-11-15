@@ -1,0 +1,16 @@
+discovered_amplicons.json: 1 amplicon(s)
+  rank 0: 7 nodes, max #NOV 41, chr13
+========================================================================
+TRUTH
+  ecdna1: 5 segments, 2.54 Mb on chr13; 4 junctions (#NOV 27-41); haplotype B
+  background junctions: 7 (#NOV max 7)
+========================================================================
+union: main species = ecdna1
+  subgraph span 17.94 Mb: ecdna1 2.54 Mb, not in any ecDNA 15.40 Mb
+  ecdna1: segments >= 80% covered 5/5, junctions 4/4
+  allele: segment calls correct 7, wrong 0, unknown 1, borderline 0; junction labels correct 4, wrong 0, unphased 0
+  phase blocks: 5/5 oriented correctly, 14 undetermined
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder union: segments 5/5, junctions 4/4
+  overall: PASS

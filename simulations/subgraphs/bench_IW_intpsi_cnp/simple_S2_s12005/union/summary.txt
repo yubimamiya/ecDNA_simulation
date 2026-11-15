@@ -1,0 +1,51 @@
+target_chromosomes: chr6, chr8
+Final Trimmed Nodes: 54 / 62
+Final Trimmed Edges: 85 / 95
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 54
+Chromosomes Present (2): chr6, chr8
+
+Nodes per Chromosome:
+#CHR
+chr6    36
+chr8    18
+
+Total Edges: 85
+
+Edge Types:
+EDGE_TYPE
+extremity          27
+imputed_variant    26
+reference          24
+variant             8
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 16.37 Megabases
+
+Candidate regions:
+  chr8:61825001-61888999
+  chr8:130340001-131561999
+  chr6:131592001-132692000
+  chr6:145872001-146822000
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr6:131: 0/1 -> FLIPPED
+    chr6:132: 0/3 -> FLIPPED
+    chr6:145: 0/1 -> FLIPPED
+    chr6:146: 5/0 -> as observed
+    chr8:130: 1/0 -> as observed
+    chr8:131: 0/3 -> FLIPPED
+    chr8:61: 2/0 -> as observed
+  segment haplotype calls (reference edges): B=11, unknown=4, A=3, AB=2
+  junction read labels: B=8
+  expected from flanking BAF: B=8
+  consistent: 8 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 11
+>= 80.0% covered: 11 (100.0%)
+partial: 0
+missing: 0

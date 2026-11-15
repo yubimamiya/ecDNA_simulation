@@ -1,0 +1,17 @@
+aid	chr1	coord1	strand1	chr2	coord2	strand2	extra
+sim00007	chr14	21322001	-	chr14	21759001	-	at=N;#NOV=79;#REF=8,287;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00008	chr14	21336001	-	chr14	21919001	-	at=N;#NOV=82;#REF=75,444;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00009	chr14	21383999	+	chr14	22117001	-	at=N;#NOV=78;#REF=72,58;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=A
+sim00010	chr14	21384001	-	chr14	22116999	+	at=N;#NOV=61;#REF=88,45;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=A
+sim00011	chr14	21581001	-	chr14	22290999	+	at=N;#NOV=34;#REF=155,77;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=A
+sim00012	chr14	21665001	-	chr14	22078999	+	at=N;#NOV=133;#REF=164,119;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=B
+sim00013	chr14	21724999	+	chr14	21736001	-	at=N;#NOV=61;#REF=223,207;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00014	chr14	21736001	-	chr14	21774999	+	at=N;#NOV=65;#REF=207,311;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00015	chr14	21758999	+	chr14	63548999	+	at=N;#NOV=74;#REF=305,21;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00016	chr14	21787999	+	chr14	21802001	-	at=N;#NOV=26;#REF=275,276;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00017	chr14	21834999	+	chr14	21940999	+	at=N;#NOV=138;#REF=154,201;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00018	chr14	21835001	-	chr14	21940999	+	at=N;#NOV=132;#REF=201,201;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00019	chr14	21835001	-	chr14	21941001	-	at=N;#NOV=124;#REF=201,234;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00020	chr14	21976999	+	chr14	21993001	-	at=N;#NOV=132;#REF=265,242;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00021	chr14	22056999	+	chr14	22056999	+	at=N;#NOV=54;#REF=268,268;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00022	chr14	22305999	+	chr14	63512001	-	at=N;#NOV=65;#REF=16,11;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=B

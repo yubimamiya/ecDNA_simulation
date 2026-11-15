@@ -1,0 +1,60 @@
+target_chromosomes: chr16, chr22, chr6, chr8
+Final Trimmed Nodes: 104 / 120
+Final Trimmed Edges: 172 / 190
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 104
+Chromosomes Present (4): chr16, chr22, chr6, chr8
+
+Nodes per Chromosome:
+#CHR
+chr8     30
+chr6     28
+chr16    26
+chr22    20
+
+Total Edges: 172
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    60
+extremity          52
+reference          48
+variant            12
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 52.71 Megabases
+
+Candidate regions:
+  chr16:29465001-29668999
+  chr16:44170001-45052999
+  chr22:38210001-38523999
+  chr22:41270001-41430000
+  chr6:39244001-39396999
+  chr6:67362001-67982000
+  chr8:126300001-127870999
+  chr8:131250001-131660000
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr16:29: 0/2 -> FLIPPED
+    chr16:44: 0/2 -> FLIPPED
+    chr16:45: 1/0 -> as observed
+    chr6:39: 2/0 -> as observed
+    chr6:67: 6/0 -> as observed
+    chr8:126: 0/1 -> FLIPPED
+    chr8:127: 5/0 -> as observed
+    chr8:131: 0/2 -> FLIPPED
+  segment haplotype calls (reference edges): A=20, unknown=11, AB=7, B=6
+  junction read labels: A=8, B=2, mixed=2
+  expected from flanking BAF: A=10, B=2
+  consistent: 10 (0 not used to orient blocks), inconsistent: 2
+    ! sim00018: reads A/B=76/79 but ends look A/A (BAF 0.05/0.04)
+    ! sim00019: reads A/B=62/65 but ends look A/A (BAF 0.05/0.04)
+=== Truth Coverage ===
+segments: 20
+>= 80.0% covered: 20 (100.0%)
+partial: 0
+missing: 0

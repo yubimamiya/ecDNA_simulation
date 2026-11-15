@@ -1,0 +1,21 @@
+segments_subgraph	14
+segments_after_flanks	16
+flank_segments_added	2
+segments	44
+flank_segments	4
+cn_splits	0
+phase_blocks	27
+phase_blocks_decided	4
+novel_observed	6
+novel_imputed	12
+clones	['clone1', 'clone2']
+molecule_groups	0
+telomeres	2
+scnb_upper	74
+labeling_groups	4
+# dropped imputed_adj_inter_chr20_2: same positions as the reference adjacency chr20:37733000|37733001
+# dropped imputed_adj_inter_chr20_8: same positions as the reference adjacency chr20:61053000|61053001
+# dropped imputed_adj_anchor_chr20_9: same positions as the reference adjacency chr20:60503000|60503001
+# dropped imputed_adj_inter_chr20_11: same positions as the reference adjacency chr20:61073000|61073001
+# dropped imputed_adj_inter_chr20_14: same positions as the reference adjacency chr20:61213000|61213001
+# chr20:60503001-60967999 (subgraph): only 45% covered by the clone profiles

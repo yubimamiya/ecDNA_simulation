@@ -1,0 +1,61 @@
+[windows] 274375 bins after aggregation x10; depth sample = sim_tumor1; mode = tumor
+[alleles] 1734824 het SNPs indexed on 22 chromosomes
+[phase1] 5 adjacencies with #NOV >= 20.0, 15 path links; 10 breakpoint clusters (snap 1000 bp); 1 components with >= 2 nodes
+  rank 0 | nodes 10 | max #NOV 53 | chr2:4671000-231358999
+
+[rck-inputs] fitting depth per copy (purity / ploidy) from genome-wide depth and SNPs
+[rck-inputs] sim_tumor1: 36 segments; ploidy~2: score 0.121 gamma 14.906 purity 0.80; ploidy~4: score 0.130 gamma 8.911 purity 0.67; ploidy~6: score 0.140 gamma 6.964 purity 0.57
+[rck-inputs] sim_tumor1: depth per copy 14.906, junction reads per copy 6.500
+
+##### union: ['chr2']
+  chr2: 16 segments, 7 amplified (threshold 40.01, median 30.00)
+  [extend] chr2:4671001-6400000 amplified run (depth > 40.01)
+Final Trimmed Nodes: 36 / 38
+Final Trimmed Edges: 57 / 59
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 36
+Chromosomes Present (1): chr2
+
+Nodes per Chromosome:
+#CHR
+chr2    36
+
+Total Edges: 57
+
+Edge Types:
+EDGE_TYPE
+extremity          18
+reference          17
+imputed_variant    17
+variant             5
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 226.69 Megabases
+
+Candidate regions:
+  chr2:4646001-6425000
+  chr2:231118001-231383999
+
+Extended along amplified runs:
+  chr2:4671001-6400000 (depth > 40.01)
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr2:231: 4/0 -> as observed
+    chr2:4: 0/1 -> FLIPPED
+    chr2:5: 0/4 -> FLIPPED
+    chr2:6: 0/1 -> FLIPPED
+  segment haplotype calls (reference edges): A=10, unknown=3, AB=1
+  junction read labels: A=5
+  expected from flanking BAF: A=5
+  consistent: 5 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 8
+>= 80.0% covered: 8 (100.0%)
+partial: 0
+missing: 0
+  RCK inputs: depth per copy 14.906, junction reads per copy 6.5, purity 0.80, tumor ploidy 1.75, 6 paths
+  -> wrote /n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis-cnp/simulations/subgraphs/bench_IW_intpsi/simple_S1_s11002/union

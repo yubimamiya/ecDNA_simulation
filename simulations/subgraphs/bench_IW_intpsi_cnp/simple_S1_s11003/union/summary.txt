@@ -1,0 +1,43 @@
+target_chromosomes: chr2
+Final Trimmed Nodes: 40 / 42
+Final Trimmed Edges: 63 / 65
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 40
+Chromosomes Present (1): chr2
+
+Nodes per Chromosome:
+#CHR
+chr2    40
+
+Total Edges: 63
+
+Edge Types:
+EDGE_TYPE
+extremity          20
+reference          19
+imputed_variant    17
+variant             7
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 13.14 Megabases
+
+Candidate regions:
+  chr2:203096001-203768000
+  chr2:216059001-216290999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr2:203: 0/12 -> FLIPPED
+    chr2:216: 0/2 -> FLIPPED
+  segment haplotype calls (reference edges): A=10, unknown=4, AB=1
+  junction read labels: A=7
+  expected from flanking BAF: A=7
+  consistent: 7 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 8
+>= 80.0% covered: 8 (100.0%)
+partial: 0
+missing: 0

@@ -443,6 +443,13 @@ negative binomial with that mean and size $r$ = `per_cell_dispersion`. Under `pe
 without per-cell sampling, $\varphi_s/\varphi_{s'} = \pi_s/\pi_{s'}$ whatever the $w_k$ and
 $u_k$. The bench scenarios rely on this (§5).
 
+With `integer_psi: true` (default false; `yubi_CNP_ionic`, 2026-11-14), each $\psi_{s,k}$ is then
+replaced by $\max(1, \mathrm{round}(\psi_{s,k}))$ for a carrier ($\psi_{s,k} > 0$), before
+$\varphi$ and the mixture multiplicities below are formed. The reads, `truth/ecdna.tsv`,
+`truth/proportions.tsv` and the RCK clone karyotypes (§4, which always fold in
+$\mathrm{round}(\psi_{s,k})$) then carry the same per-clone copies. Under `per_sample` the realised
+burden then differs from $\Phi$ by the rounding. Nothing else is drawn differently.
+
 **Mixture multiplicity.** For any element $x$ (bin $i$ on haplotype $h$, novel adjacency, or path):
 
 ```math
@@ -683,6 +690,12 @@ gets $\mathrm{round}(\psi_{s,k})$ extra copies of each species $s$, on the speci
 adjacencies. Without them the ecDNA's novel adjacencies would have no copy number to balance
 against. `truth/clones.tsv` keeps the chromosome-only profile, and `truth/ecdna.tsv` keeps $\psi$.
 
+> **Unless `integer_psi` is true, these karyotypes do not match the reads.** The reads and
+> `truth/ecdna.tsv` use the real-valued $\psi$ and its $\varphi$; the karyotypes use the rounded
+> one. A method given these karyotypes as input (RCK `--model multiclone` via `subgraph_construct.py
+> --clone-profiles truth`) can at best report $\sum_k u_k\,\mathrm{round}(\psi_{s,k})$, which was up
+> to 4.7% away from $\varphi_s$ on bench_IW. bench_IW_intpsi (§5.5) sets `integer_psi: true`.
+
 The values written are:
 - *Segment copy numbers:* the rounded mean over the segment's bins.
 - *Adjacency copy numbers:* per clone and per phasing.
@@ -870,6 +883,10 @@ On `yubi_CNP_ionic`, bench_nested's configs and subgraphs were removed on 2026-1
 
 ### 5.4 `make_scenarios.py --set iw` (bench_IW; `yubi_CNP_ionic`, 2026-11-14)
 
+> **Superseded by bench_IW_intpsi (5.5)** for the benchmark itself: bench_IW's per-clone ecDNA
+> copies are real-valued, so its multi-clone input and its scoring truth disagree. bench_IW is kept
+> unchanged for the record.
+
 - **Design.** Two classes x S in {1, 2, 4} x 4 accepted seeds = 24 runs. Status, results and how
   to resume are in RCK `results/bench_IW/NEXT_STEPS.md`.
   - `simple`: species share no reference base. Segment repeats are allowed, at most 2 traversals.
@@ -906,6 +923,39 @@ Layout:
 - `configs/bench_IW/` (tracked): configs, `seeds.tsv`, `shared_clones.tsv`.
 - `runs/bench_IW` (ignored): a link to `/n/fs/yubi-iw/runs/bench_IW/runs`.
 - `subgraphs/bench_IW/` and `subgraphs/bench_IW_cnp/` (tracked).
+
+### 5.5 `make_scenarios.py --set iw_intpsi` (bench_IW_intpsi; `yubi_CNP_ionic`, 2026-11-14)
+
+bench_IW (5.4) with one change, `l3_mixture.integer_psi: true` (§2): every clone's ecDNA copies are
+whole numbers before the reads are simulated. It replaces bench_IW as the benchmark; bench_IW is
+kept unchanged for the record.
+
+- **Why.** In bench_IW, $\psi$ is real-valued (`per_sample` divides the drawn burden by
+  $\sum_k u_k w_k$). The reads and the scoring truth carry it, but the multi-clone route's input
+  (`--clone-profiles truth`, from `truth/rck/`) carries $\mathrm{round}(\psi)$ (§4). Scoring that
+  route against $\varphi$ charged it up to 4.7% for its input. Rounding $\psi$ before the reads
+  makes the reads, that input and the scoring truth agree, so every method is scored against one
+  truth. The alternative, rounded truth for the multi-clone route only, would score the methods
+  against different truths. Yubi's decision; the reasoning is in the CHANGELOG (2026-11-14).
+- **Same seeds and draws.** Scenarios, seed blocks, `iw_draw`, checks and subgraph flags are
+  bench_IW's. A seed gives the same structures and clones as in bench_IW. Only $\psi$, $\varphi$
+  and everything drawn from them (depth, junction and path reads) change. The accepted seeds can
+  differ, because the read-based checks see new counts.
+- **Copies.** The drawn `ecdna_burden` / `ecdna_proportions` are the target. The realised
+  $\varphi_s = \sum_k u_k\,\mathrm{round}(\psi_{s,k})$ moves each species' share by at most 5.7%
+  over bench_IW's 30 candidates, inside the 10% bulk check.
+
+```bash
+cd simulations
+python bench_IW.py --set iw_intpsi scenario simple_S4 --accept 4 --candidates 20
+python bench_IW.py --set iw_intpsi seeds; python bench_IW.py --set iw_intpsi report
+python bench_IW.py --set iw_intpsi --cnp rebuild; python bench_IW.py --set iw_intpsi check-shared
+```
+
+`--set` must come first. Layout as 5.4 with `bench_IW_intpsi` in place of `bench_IW`:
+`configs/bench_IW_intpsi/`, `runs/bench_IW_intpsi` (a link to
+`/n/fs/yubi-iw/runs/bench_IW_intpsi/runs`), `subgraphs/bench_IW_intpsi/` and
+`subgraphs/bench_IW_intpsi_cnp/`.
 
 ---
 

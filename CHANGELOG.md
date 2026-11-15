@@ -130,6 +130,83 @@ every output is byte-identical to `yubi_dev` (checked on demo5, see below).
   - Check 6 in section 6.2, a limitation in section 7, the argument table in Appendix D and the
     tests in Appendix I.
 
+### Changed (2026-11-14, evening): whole-number psi; bench_IW_intpsi replaces bench_IW
+
+Plan and status: RCK `results/bench_IW/NEXT_STEPS.md` ("Resume here"); RCK `CHANGELOG.md` has the
+check of bench_IW's methods array (32267060). Design: `simulations/README.md` sections 2, 4 and 5.5.
+
+- **The problem.** bench_IW's per-clone ecDNA copies (psi) are real numbers.
+  - `per_sample` abundance sets psi_{s,k} = burden x share_s x w_k / sum_k u_k w_k, and the
+    divisor (0.6499 for demo7's clones) makes psi fractional. Example: hard_S4_s16006 ecdna1 has
+    16.26 and 8.13 copies in clone1 and clone2.
+  - The reads, `truth/ecdna.tsv` and `truth/proportions.tsv` use psi as drawn. The bulk ecDNA
+    copies are PHI_s = sum_k u_k psi_k (10.57).
+  - `writers._clone_cn_with_ecdna` folds round(psi) into the clone karyotypes in `truth/rck/`,
+    because RCK has no extrachromosomal element. Those karyotypes are the multi-clone route's
+    input (`subgraph_construct.py --clone-profiles truth`): 1 + 16 = 17 copies in clone1, 9 in
+    clone2.
+  - So that route could at best report sum_k u_k round(psi_k) (10.40). RCK's `bench_metrics`
+    scores it against PHI_s (10.57); the gap was up to 4.7% over the 24 runs (simple_S1_s11001:
+    5.20 vs 4.97).
+- **Decision (Yubi, 2026-11-14): make psi whole by construction**, so the reads, the multi-clone
+  input and the scoring truth carry the same numbers, and all four methods are scored against
+  one truth.
+  - *Rejected:* rebuilding the truth from round(psi) for the multi-clone route only. No
+    re-simulation, but the methods would share one table while being scored against truths up to
+    4.7% apart.
+  - *Also rejected:* the rounded truth for every method. Bulk RCK, CoRAL and CycleExtractor see
+    only the reads, which carry the unrounded PHI, so they would be scored against copy numbers
+    their data do not support.
+  - *Accepted cost:* re-simulating the 24 cases, rebuilding the 48 subgraphs and rerunning every
+    method (RCK `NEXT_STEPS`).
+- **Simulator: `l3_mixture.integer_psi`** (`src/mixture.py::_abundance`), commit `2363469`.
+  - true replaces each carrier's psi by max(1, round(psi)) before PHI and the mixture copy
+    numbers are formed. A carrier keeps at least one copy, so rounding never removes a species
+    from a clone.
+  - Absent or false (the default) changes nothing: the full suite passes, including the
+    `SIM_FULL_TESTS=1` demo8 rerun, and `--set iw` still writes byte-identical bench_IW configs.
+  - It draws nothing, so every random stream is unchanged.
+  - Under `per_sample`, the realised burden differs from `ecdna_burden` by the rounding.
+  - Tests: `tests/test_integer_psi.py` (7). They cover rounding, the false default, unchanged
+    layers, karyotypes equal to psi, PHI = sum_k u_k psi_k in the tumour copy numbers, the
+    one-copy floor and a non-boolean value.
+- **`make_scenarios.py --set iw_intpsi` and `bench_IW.py --set iw_intpsi`** (first argument):
+  bench_IW's scenarios, seed blocks, draws, checks and subgraph flags, plus `integer_psi: true`.
+  - Folders: `configs/bench_IW_intpsi/`, `subgraphs/bench_IW_intpsi{,_cnp}/` (tracked);
+    `runs/bench_IW_intpsi` (a link to `/n/fs/yubi-iw/runs/bench_IW_intpsi/runs`, ignored).
+  - bench_IW's configs, seeds, runs and subgraphs are not modified; they stay for the record.
+- **Results (simulated locally, 6 scenarios at a time, about 7 min in total).**
+  - The 30 candidates are bench_IW's. **The same 24 seeds are accepted**, and the 6 rejections
+    have the same reasons. The one difference is that simple_S2_s12001's weakest junction now
+    has 17 reads (bench_IW: 19).
+  - Compared with bench_IW, run by run:
+    - **identical:** clone CNPs, clone tree, phasing, events and every species walk (AA cycle
+      segments as well), so `segment_max_traversals` and the species sizes are unchanged;
+    - **changed, as intended:** psi (now whole numbers, 3–85), PHI, the mixture copy numbers in
+      `truth/segments.tsv` and everything drawn from them (depth, junction and long-read path
+      counts).
+  - In every run psi is a whole number and PHI_s = sum_k u_k psi_k exactly.
+  - Rounding moves a species' bulk share by at most 3.4% on the accepted runs, inside the 10%
+    check. The weakest accepted junction still has 21 reads.
+  - All 24 union subgraphs pass their checks.
+  - All 24 multi-clone DIAGs (`--cnp rebuild`, about 10 min) pass theirs, including
+    `verify_subgraph` check 6 (DIAG copy numbers vs `truth/rck/`).
+  - `check-shared`: clones identical across all 24 runs (`configs/bench_IW_intpsi/shared_clones.tsv`).
+  - **Multi-clone input against bench_IW.**
+    - Because round(psi) did not change, `truth/rck/rck.scnt.tsv` and `rck.acnt.tsv` are
+      byte-identical to bench_IW's in every run. The clone karyotypes were already right; it was
+      the reads and the scoring truth that moved to them.
+    - `rck.adjgroups.tsv` differs in 18 runs; it is built from the new reads.
+    - The DIAGs carry the same per-clone copy numbers at every position both cover. Segment
+      boundaries, imputed adjacencies, molecule groups and the outer extent (by at most 40 kb in
+      7 runs) differ, because they follow the observed data.
+    - One exception, one base: in hard_S2_s15005 the observed junction is at chr5:152,314,999,
+      one base short of the truth breakpoint (152,315,000), in both builds. bench_IW's DIAG kept
+      the 1-bp sliver at 152,315,000 as its own segment (B = 12 in clone1, correct); the new DIAG
+      merged it into the flank (B = 1). The junction attaches at the same position in both, and
+      check 6 tolerates slivers below `--refine-min-bp`. Not changed: an existing segmentation
+      behaviour, not caused by integer psi.
+
 ### Added (2026-11-14): bench_IW
 
 Status, results and how to resume (Slurm array 32267060 was still running at the end of the

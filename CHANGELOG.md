@@ -14,6 +14,40 @@ credentials). It implements steps 1 and 2 of the multi-clone plan, RCK
 `docs/multiclone_NEXT_STEPS.md`. Everything is off by default: without `--clone-profiles`
 every output is byte-identical to `yubi_dev` (checked on demo5, see below).
 
+### Changed (2026-11-15): `simulations/subgraph_construct.md` checked against the code
+
+Documentation only; no code or output changed. Every step of stage 2 was re-read against
+`subgraph_construct.py`, `rck_inputs.py`, `clone_profiles.py` and `rck_diag.py`, and the notation
+was aligned with RCK's paper (Aganezov & Raphael 2020, Methods, read from PMC7545144; the
+Supplemental Methods were not available).
+- **New section 0:**
+  - the labelled DIAG in RCK's definition, and which element is built from which subgraph object;
+  - where the DIAG is assembled: `rck_input/` for the multi-clone route, by RCK-ecDNA itself for
+    the bulk route;
+  - a notation table separating RCK's symbols from new ones;
+  - the in-memory data structures, and the coordinate conventions.
+- **Symbols renamed** where they reused an RCK letter or each other: `m` → $m_{\mathrm{snp}}$,
+  block index `j` → `b`, γ-fit tumor ploidy ψ → $\Pi_T$, class `C` → `K`, `κ`/`β_k` of the γ fit →
+  $\kappa_{\mathrm{BAF}}$/$e^{\mathrm{BAF}}_k$, `ρ^ref` → `REF(x)`, segmentation penalty β →
+  $\Lambda_c$, clone index `k` → `i`.
+- **Corrected:**
+  - labelling groups are written with `read_hap_obs=`, not `junction_hap=`;
+  - `--diag-labeling-groups` uses the per-end labels, not `junction_hap`;
+  - the reference-join drop in `rck_diag.py` applies to any adjacency, not only imputed ones;
+  - `allele_consistent` is empty unless the label is A, B or mixed.
+- **Documented** behaviour the text left out:
+  - missing bins count as 0 in bin aggregation;
+  - NaN replacement happens per chromosome in `build_full_graph`;
+  - Binseg is greedy, with a per-change-point penalty;
+  - the snapping order for imputed extremities;
+  - `anchor` and `inter` edges can duplicate a reference adjacency;
+  - `CN_*`, the γ fit and θ use the raw 1 kb windows, not the aggregated or normal-corrected depth;
+  - samples without usable SNP blocks get median depth / 2;
+  - the PELT fit leaves chromosomes with fewer than 6 blocks unsegmented;
+  - the steps of the DIAG writer in order, with the observed-frame LLR as an equation;
+  - the per-end read-label input file and the `rck_input/` output in the appendices;
+  - a one-base difference between the subgraph's SNP lookup and the DIAG's frame check.
+
 ### Added
 
 - **`simulations/clone_profiles.py`, the HATCHet stand-in** (plan 3.1).

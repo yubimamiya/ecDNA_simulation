@@ -1,10 +1,11 @@
-# Stage 2: breakpoint subgraph construction (`subgraph_construct.py`, `rck_inputs.py`)
+# Stage 2: breakpoint subgraph and labelled DIAG construction (`subgraph_construct.py`, `rck_inputs.py`, `clone_profiles.py`, `rck_diag.py`)
 
 Stage 2 of the pipeline turns the observations of one simulated tumor (stage 1,
 [`simulations/README.md`](README.md)) into an **ecDNA breakpoint subgraph** with allele-specific
-observations. Stage 3 ([RCK `rck-ecdna`](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/ecDNA.md))
-then decomposes that subgraph into ecDNA species. The overview of the whole pipeline, the
-provenance table, the glossary and the references are in RCK
+observations, and from it the **labelled diploid interval adjacency graph (DIAG)** that RCK-ecDNA
+(stage 3, [RCK `rck-ecdna`](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/ecDNA.md)) takes
+as input. Section 0 defines the DIAG and says which part of it is written here. The overview of
+the whole pipeline, the provenance table, the glossary and the references are in RCK
 [`docs/pipeline/`](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/README.md).
 
 ```
@@ -24,8 +25,18 @@ obs/ (stage 1)  ──► Phase 1: discovery ──► candidate amplicons (disc
                  CN columns, cn_profile.tsv, paths.tsv (clipped), segment_blocks.tsv
                           │
                           ▼
-                 subgraph folder ─► rck-ecdna (stage 3)
-                 verify_subgraph.py / check_segment_blocks.py (checks against truth, simulations only)
+                 subgraph folder (nodes.tsv, edges.tsv, scale.json, segment_blocks.tsv, ...)
+                          │
+             ┌────────────┴─────────────────────────────┐
+             ▼                                          ▼
+   with --clone-profiles: rck_diag.py          bulk route: RCK-ecDNA builds the
+   writes the labelled DIAG, rck_input/        DIAG from the folder itself
+   (RCK's own formats; section 5.6)            (RCK docs/ecDNA.md §2, subgraph_io.py)
+             │                                          │
+             ▼                                          ▼
+   rck-ecdna --model multiclone / rck_run.py   rck-ecdna --subgraph-dir (default model)
+
+   verify_subgraph.py / check_segment_blocks.py (checks against truth, simulations only)
 ```
 
 Only `obs/` is read. Nothing in this stage reads `truth/`, except the optional checks
@@ -35,11 +46,13 @@ deliberate exception**: `--clone-profiles truth` (section 5.6) reads the per-clo
 HATCHet, whose output RCK's multi-clone model takes as input. It is off by default, and with it
 off every output is byte-identical to `yubi_dev`.
 
-**Terminology.** This document uses RCK's terms [Aganezov & Raphael 2020](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#aganezov2020) and gives the code's name on first
-use. A *junction* in the code (`variant` edge, row of `adjacency.tsv`) is a **novel adjacency**. A
-code `extremity` edge, which joins the two sides of one breakpoint position along the reference, is
-a **reference adjacency**, and its two nodes are **extremities**. A code `reference` edge is a
-**segment** (AA calls it a *sequence edge* [Deshpande et al. 2019](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#deshpande2019)). The full mapping is in
+**Terminology.** This document uses RCK's terms and symbols [Aganezov & Raphael 2020](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#aganezov2020) wherever the concept is the
+same, and gives the code's name on first use. A *junction* in the code (`variant` edge, row of
+`adjacency.tsv`) is a **novel adjacency**. A code `extremity` edge, which joins the two sides of
+one breakpoint position along the reference, is a **reference adjacency**, and its two nodes are
+**extremities**. A code `reference` edge is a **segment** (AA calls it a *sequence edge*
+[Deshpande et al. 2019](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#deshpande2019)). Section 0.2 lists every symbol and whether it is RCK's or new here. The full
+code-name mapping is in
 [`docs/pipeline/glossary.md`](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/glossary.md).
 
 **Where the code comes from.** Phases 1 and 2 began as two Colab notebooks written by Yubi
@@ -54,6 +67,7 @@ purity/ploidy idea), the step says so.
 
 ## Contents
 
+0. [Output, notation, data structures and coordinates](#0-output-notation-data-structures-and-coordinates)
 1. [Phase 1: discovery](#1-phase-1-discovery)
 2. [Phase 2: graph construction](#2-phase-2-graph-construction)
 3. [Allele annotation](#3-allele-annotation)
@@ -70,6 +84,167 @@ purity/ploidy idea), the step says so.
 
 ---
 
+## 0. Output, notation, data structures and coordinates
+
+### 0.1 The labelled DIAG
+
+**RCK's definition** (Aganezov & Raphael 2020, Methods, "Diploid interval adjacency graph").
+- **Segments.** The reference genome $R$ is cut into $m$ segments $j\in\{1,\dots,m\}$.
+- **Extremities.** Segment $j$ has a copy $j^H=[j^H_t,j^H_h]$ on each haplotype $H\in\{A,B\}$, with
+  tail $j^H_t$ (start) and head $j^H_h$ (end).
+- **The graph.** The DIAG is $D(R,\tilde A_N)=(V,E)$ with:
+  - vertices $V=\{j^H_\sigma \mid j\in\{1..m\},\ \sigma\in\{t,h\},\ H\in\{A,B\}\}$;
+  - edges $E=E_S\cup E_A$.
+- **Edge sets.**
+  - Segment edges: $E_S=\{\{j^H_t,j^H_h\}\}$.
+  - Reference adjacency edges $E_R\subseteq E_A$: $\{j^H_h,(j+1)^H_t\}$, always on one haplotype.
+  - Novel adjacency edges: $E_N=E_A\setminus E_R$.
+- **Novel adjacencies.** Each measured novel adjacency $a=\{j_\sigma,k_{\sigma'}\}$ has no haplotype
+  label. The set of them is $\tilde A_N$. Each contributes its four labelled versions
+  $h(a)=\{\{j^H_\sigma,k^{H'}_{\sigma'}\}\mid H,H'\in\{A,B\}\}$. RCK's code names these labellings
+  AA, AB, BA and BB (`rck/core/structures.py::Phasing`); the paper does not name them.
+- **Telomeres.** $T(R)$ is the set of extremities that begin and end chromosomes. Only there may an
+  inferred genome have copy-number excess.
+
+**"Labelled"** means the graph carries, besides its topology, the evidence RCK-ecDNA needs:
+- per segment, observed copy numbers:
+  - for the bulk route, cell-averaged `CN_TOTAL`, `CN_A`, `CN_B` (section 5.3);
+  - for the multi-clone route, per-clone allele-specific copy numbers, which are RCK's input
+    $\tilde C$ (section 5.6);
+- the fragments $\mathcal F$ (here the phase blocks), inside which A/B is one unknown flip;
+- per novel adjacency:
+  - read support $\mathrm{NOV}(a)$;
+  - the read-based haplotype labels: $h_{\mathrm{junc}}$, and the per-end labels;
+  - whether it is observed or imputed;
+- telomere positions, molecule groups $\mathcal U$ (long-read paths), and optionally labelling
+  groups.
+
+It does **not** carry inferred copy numbers ($\mu_i$ in RCK) or chosen labellings. Stage 3 infers
+those.
+
+| DIAG element (RCK term) | Built here from | Multi-clone input (`rck_input/`, section 5.6) | Bulk-route input (subgraph folder) |
+|---|---|---|---|
+| segment $j$ | `reference` edge; flanked and refined in `rck_diag.py` | `rck.scnt.tsv` | `edges.tsv` `reference` rows, `segment_blocks.tsv` |
+| extremities $j_t$, $j_h$ | the ends of segment edges: node `<EID>_-` is the tail of the segment to its right, `<EID>_+` the head of the segment to its left | implicit in `rck.scnt.tsv` | `nodes.tsv` |
+| reference adjacency ($E_R$) | `extremity` edge | not listed: RCK derives it from consecutive segments | `edges.tsv` `extremity` rows (`#REF`) |
+| novel adjacency $a\in\tilde A_N$ | `variant` edge | `rck.adj.tsv` | `edges.tsv` `variant` rows |
+| candidate novel adjacency (**new**, not in RCK) | `imputed_variant` edge (section 2.4) | `rck.adj.imputed.tsv` | `edges.tsv` `imputed_variant` rows |
+| haplotype labelling ($h(a)$; AA/AB/BA/BB) | not chosen here; evidence only: $h_{\mathrm{junc}}$, per-end labels (section 3.3) | `extra` of `rck.adj.tsv`; labelling groups | `junction_hap` columns |
+| fragment $f\in\mathcal F$ | phase block (section 3.1) | `rck.fragments.tsv` | `phase_blocks.tsv`, `segment_blocks.tsv` |
+| telomere positions (extend $T(R)$) | segment ends with no neighbouring segment | `rck.telomeres.tsv` | none: RCK-ecDNA derives its own *terminals* |
+| molecule group $u\in\mathcal U$ | long-read path with ≥ 2 observed novel adjacencies | `rck.adjgroups.tsv` (`agt=M`) | `paths.tsv` |
+| labelling group (RCK **code**, not in the paper) | per-end read labels within one phase block | `rck.adjgroups.tsv` (`agt=L`) | none |
+
+**Where the DIAG is assembled.**
+- *Multi-clone route.* `rck_diag.py` writes the labelled DIAG in RCK's own formats (section 5.6).
+  The unmodified `rck_run.py --no-pre` reads it, as does `rck-ecdna --model multiclone --rck-input`.
+- *Bulk route.* This stage writes the subgraph folder. RCK-ecDNA's `subgraph_io.py::build_graph`
+  turns it into its normalised DIAG. That step:
+  - contracts phantom segments;
+  - merges parallel adjacencies;
+  - sets terminals;
+  - derives the allowed labellings from `junction_hap`.
+
+  It is documented in RCK `docs/ecDNA.md` §2, not here.
+
+### 0.2 Notation
+
+Symbols are **RCK's** (Aganezov & Raphael 2020, Methods) when the concept is the same, and **new**
+otherwise. A new symbol never reuses an RCK letter for a different meaning. Read counts and options
+are written by their column or flag name.
+
+*RCK (paper).*
+
+| Symbol | Meaning | Used in |
+|---|---|---|
+| $m$, $j$ | number of segments, segment index (DIAG segments only) | 0.1, 5.6 |
+| $j^H$, $j^H_t$, $j^H_h$; $H\in\{A,B\}$, $\sigma\in\{t,h\}$ | haplotype-specific segment, its tail and head | 0.1 |
+| $D=(V,E)$, $E_S$, $E_R$, $E_N$ | DIAG, its segment, reference-adjacency and novel-adjacency edges | 0.1 |
+| $a$, $\tilde A_N$, $h(a)$ | unlabelled novel adjacency, the set of them, its four labelled versions | 0.1, 1, 2 |
+| $T(R)$ | reference telomeres | 0.1, 5.6 |
+| $f$, $\mathcal F$ | fragment, set of fragments (one allele flip each) | 0.1, 3, 5.6 |
+| $L(j)$ | length of segment $j$ in bp | 5.6 |
+| $n$, $i$, $G_i$ | number of clones (derived genomes), clone index, clone $i$ | 5.6, 6.2 |
+| $a_{i,j}$, $b_{i,j}$ | haplotype-specific (A, B) copy number of segment $j$ in clone $i$ | 5.6, 6.2 |
+| $\hat c_{i,j}$, $\check c_{i,j}$ | allele-specific (unlabelled) input copy numbers; $\tilde C=(\hat C,\check C)$ | 5.6 |
+| $\mu_i$ | inferred copy number of every edge in clone $i$ (stage 3; not computed here) | 0.1 |
+| $u$, $\mathcal U$ | molecule group (novel adjacencies from one derived genome), set of them | 5.6 |
+| $P$ | adjacency utilisation: at least a fraction $P$ of $\tilde A_N$ must be present. RCK's code takes `fp` = $1-P$ (`--run-nas-fp`, default 0.1) | 5.6 |
+
+*RCK (code, not in the paper):* the labelling names AA/AB/BA/BB; labelling groups (`agt=L`); a
+group's `fp`; the per-fragment flip variable `FRAGMENT_ALLELE`; the `--telomere-positions` input,
+which adds telomeres to $T(R)$.
+
+*New in this pipeline.*
+
+| Symbol | Meaning | Section |
+|---|---|---|
+| $\mathrm{NOV}(a)$, $\mathrm{REF}(x)$ | read support of novel adjacency $a$ (`#NOV`), reads continuing along the reference at extremity $x$ (`#REF`) | 1, 2.5, 5.2 |
+| $d_i$, $d^T_i$, $d^N_i$ | depth of bin $i$; tumor and normal depth | 2.1 |
+| $T_c$, $\tilde d_c$, $\operatorname{MAD}_c$, $k_{\mathrm{mad}}$, $k_{\mathrm{cn}}$ | amplification threshold of chromosome $c$ and its parts | 2.2 |
+| $x_1..x_{N_c}$, $s$, $\bar x_s$, $\mathcal S_c$, $\Lambda_c$, $\lambda_{\mathrm{pen}}$ | bin depths of chromosome $c$, a depth segment, its mean, the set of depth segments, the segmentation penalty and its scale | 2.3 |
+| $D_v$, $S_v$, $Z_v$, $p_v$, $\Delta_v$, $q_v$, $\mathbf m_{\mathrm{bg}}$, $\Sigma_{\mathrm{bg}}$ | node depth, novel-adjacency support, robust z-score and p-value, Mahalanobis distance and p-value, background mean and covariance | 2.6 |
+| $L_{\mathrm{pb}}$, $b$ | phase-block length, phase-block index | 3.1 |
+| $N^A$, $N^B$, $\mathrm{BAF}$, $\bar d_e$, $m_{\mathrm{snp}}$, $\kappa$, $h_{\mathrm{seg}}$ | phased SNP counts, B-allele fraction, segment edge depth (`WEIGHT`), minimum SNPs, haplotype cut-off, segment haplotype call | 3.2 |
+| $r_A$, $r_B$, $r_U$, $f_B$, $m_{\mathrm{ph}}$, $\pi$, $h_{\mathrm{junc}}$ | junction reads by haplotype, B share, minimum phased reads, purity, junction label | 3.3 |
+| $o_b$, $V^{\mathrm{same}}_b$, $V^{\mathrm{flip}}_b$ | phase-block orientation and its votes | 3.4 |
+| $X_{\max}$, $\mathrm{buf}$ | region growth limit (`--max-extend`), seed padding (`--local-buffer`) | 4.2–4.3 |
+| $\gamma$, $\theta$ | depth per copy, junction reads per copy | 5 |
+| $g$, $q$, $N_q$, $x_q$, $\delta_q$, $c_{\mathrm{od}}$, $D_g$, $\bar d_g$, $r_g$, $\tilde d$ | 1 Mb block, 100 kb sub-block, its SNP count and BAF, corrected squared imbalance, over-dispersion, block imbalance, block depth, relative depth, median block depth | 5.1 |
+| $k$, $R_k$, $M_k$, $w_k$ | PELT segment of the γ fit, its relative depth, minor-allele BAF, weight | 5.1 |
+| $\rho$, $c_{\mathrm{med}}$, $\tau_k$, $n^{\mathrm{maj}}_k$, $n^{\mathrm{min}}_k$, $\hat n^{\mathrm{maj}}_k$, $\hat n^{\mathrm{min}}_k$, $e_k$, $\hat m_k$, $e^{\mathrm{BAF}}_k$, $\kappa_{\mathrm{BAF}}$, $\mathcal S(\rho,c_{\mathrm{med}})$ | purity, copy number at median depth, cell-averaged copy number, tumor allele copy numbers and their rounded values, lattice distance, predicted mBAF, BAF term and its weight, grid score | 5.1 |
+| $\Pi_T$, $\Pi_C$, $K$, $\gamma_K$ | tumor ploidy, cell ploidy, ploidy class, depth per copy of class $K$ | 5.1 |
+| $\mathcal X_{\mathrm{bg}}$, $\bar d_x$, $\gamma_1$ | background extremities, local depth at extremity $x$, γ of the first tumor sample | 5.2 |
+| $\mathrm{CN}^{\mathrm{tot}}$, $\mathrm{CN}^A$, $\mathrm{CN}^B$, $\mathrm{CN}$ | observed segment and adjacency copy numbers | 5.3 |
+| $u_i$, $\bar p_j$, $\mathrm{LLR}_b$ | cell fraction of clone $i$, expected bulk BAF of DIAG segment $j$, observed-frame log-likelihood ratio of block $b$ | 5.6 |
+
+### 0.3 Data structures
+
+| Step | Structure | Contents | Code |
+|---|---|---|---|
+| inputs | pandas tables `adj`, `ext` | `obs/adjacency.tsv`, `obs/extremity.tsv`; chromosome names normalised to `chr*`, EIDs as strings | `load_svs` |
+| inputs | window table | `#CHR START END DEPTH [NDEPTH]` after bin aggregation (section 2.1) | `load_windows`, `aggregate_windows` |
+| discovery | link list, `eid_pos` | `(EID_a, EID_b, NOV)` from `path.tsv`; EID → (chromosome, position) | `load_paths` |
+| discovery | undirected `networkx.Graph` | nodes = breakpoint clusters `chrom:anchor`; one edge per joined cluster pair, weight = largest support | `discover_amplicons` |
+| full graph | node dict → `nodes_df` | `NODE_ID → {EID, #CHR, POS, ORIENT, SOURCE}` | `build_full_graph` |
+| full graph | edge list → `edges_df` | one row per edge, parallel edges allowed (an edge *list*, not a simple graph): `NODE_1 NODE_2 EDGE_TYPE WEIGHT CHROM_1 POS_1 CHROM_2 POS_2`, plus `AID ORIENT_1 ORIENT_2` on adjacencies | `build_full_graph` |
+| full graph | `amp_threshold` | chromosome → $T_c$ | `build_full_graph` |
+| alleles | SNP prefix-sum index | `{chrom: (sorted POS0, cumA, cumB)}`; counts in $[lo,hi)$ by two binary searches | `load_snps`, `allele_counts` |
+| alleles | block pieces, votes, orientation, spans | `[(block, n_snps, A, B)]` per span; `block → [same, flip]`; `block → {1, −1, 0}`; edge → its spans | `block_pieces`, `annotate_alleles` |
+| trimming | seed sets, intervals, runs | node-ID sets; chromosome → `[s, e]` list; chromosome → amplified runs `[(lo, hi)]`; `networkx` graph for connected pieces | `trim_graph`, `amplified_runs` |
+| RCK inputs | `Observations` | raw window depth of every sample, per-chromosome `(starts, ends, row index)` arrays, SNP matrices | `rck_inputs.py` |
+| RCK inputs | γ grid | per purity, a 1401 × (number of segments) array of candidate states | `_fit` |
+| DIAG | clone-profile table | long table `chrom start end clone u cn_A cn_B` (1-based inclusive), and its per-chromosome index | `clone_profiles.py` |
+| DIAG | pieces, cut points | `(chrom, start, end, kind)`; chromosome → set of forced segment ends | `rck_diag.py` |
+| DIAG | adjacency records, `node_aid` | RCK columns plus `extra`; `frozenset(NODE_1, NODE_2) → aid` for the molecule groups | `novel_adjacencies` |
+| DIAG | union–find over (block, label) keys | reproduces RCK's labelling-group merge | `labeling_groups` |
+
+### 0.4 Coordinates
+
+- **Windows and SNPs** (`obs/`): 0-based half-open bins $[\mathrm{START},\mathrm{END})$; SNP
+  positions `POS0` are 0-based.
+- **Extremities.** A simulator extremity row `chr:p±` has `START` = `POS0` = $p$ and `END` =
+  $p+1$. It gives two nodes, `<EID>_+` at `START` and `<EID>_-` at `END`, joined by its `extremity`
+  edge. The two sides of one breakpoint are two rows, `p+` and `(p+1)-`. The segment edge between
+  them is 0–1 bp long: a phantom segment (section 3.2).
+- **Segment edges.** A segment edge between consecutive extremities $x_1<x_2$ spans
+  $[\mathrm{POS\_1},\mathrm{POS\_2}]=[x_1.\mathrm{END},\,x_2.\mathrm{START}]$.
+  - SNP counts use $[\mathrm{POS\_1},\mathrm{POS\_2})$ on `POS0`.
+  - Depth for $\mathrm{CN}^{\mathrm{tot}}$ uses $[\mathrm{POS\_1},\mathrm{POS\_2}+1)$ (section 5.3).
+- **Novel adjacency ends** sit at `START` for a `+` end and at `END` for a `-` end.
+- **DIAG** (`rck_diag.py`). A segment edge becomes RCK's 1-based inclusive segment
+  $(\mathrm{chr},\mathrm{POS\_1},\mathrm{POS\_2})$.
+  - A `+` adjacency end at $p$ is the head of the segment ending at $p$; a `-` end at $p$ is the
+    tail of the segment starting at $p$.
+  - Reference adjacencies are $\{(\mathrm{chr},p,+),(\mathrm{chr},p+1,-)\}$, as in RCK
+    `docs/Adjacencies.md`.
+  - These coordinates line up with `truth/rck/` (`verify_subgraph.py` check 6).
+  - The observed-frame check of section 5.6 counts SNPs with `POS0` in
+    $[\mathrm{start}-1,\mathrm{end})$. That is one base more, at the start, than the subgraph's
+    lookup over the same segment.
+
+---
+
 ## 1. Phase 1: discovery
 
 > **Provenance:** (c) new: Yubi Mamiya's notebook `colo320_graphconstruction_run1_chrdiscovery`
@@ -79,21 +254,33 @@ purity/ploidy idea), the step says so.
 
 Discovery finds groups of breakpoints that belong together. Each group is one candidate amplicon.
 
-1. Keep the novel adjacencies with read support $n_e \ge$ `--min-sv-support` (column `#NOV` of
-   `adjacency.tsv`).
-2. If `path.tsv` exists (and `--no-paths` is not given), keep the long-read paths with
-   $n_p \ge$ `--min-path-support` (default: `--min-sv-support`). Every pair of consecutive
-   extremities in a path becomes a link. This connects the two ends of the same segment, which
-   the novel-adjacency table alone never connects.
+**Input:** `adjacency.tsv`, `extremity.tsv`, optionally `path.tsv`. **Output:**
+`discovered_amplicons.json`, one record per amplicon (`amplicon_id`, `node_count`, `max_support`,
+`target_chromosomes`, `breakpoint_spans`).
+
+1. Keep the novel adjacencies $a$ with read support $\mathrm{NOV}(a)\ge$ `--min-sv-support`
+   (column `#NOV` of `adjacency.tsv`). Each contributes a link between its two breakpoint
+   positions `(#CHR-1, START-1)` and `(#CHR-2, START-2)`. `START` is used for both orientations.
+2. If `path.tsv` exists and `--no-paths` is not given, read it.
+   - Keep the long-read paths whose `#NOV` $\ge$ `--min-path-support` (default:
+     `--min-sv-support`).
+   - Every pair of consecutive, distinct extremity tokens in a path becomes a link with the path's
+     `#NOV` as weight. This connects the two ends of one segment, which the novel-adjacency table
+     alone never connects.
+   - A token's position comes from `extremity.tsv` (`START`), else from `adjacency.tsv`, else from
+     the token itself (`chr:pos`). A link with an unplaceable end is dropped.
 3. Snap breakpoints on one chromosome into clusters. Positions are sorted, and a position starts
    a new cluster when it is more than `--snap-dist` bp after the current cluster's first
-   position (its *anchor*). The two sides of one junction, for example `chr4:6344999+` and
-   `chr4:6345000-`, are 1 bp apart and fall into one cluster.
-4. Build an undirected graph on the clusters, with one edge per adjacency or path link. When
-   several links join the same two clusters, the edge keeps the largest support. Its connected
-   components with at least `--min-component-nodes` clusters are the candidate amplicons.
-5. Rank the amplicons by cluster count, then by their strongest support, $\max_e n_e$, both
-   descending. Rank 0 is the largest.
+   position (its *anchor*). The cluster is named `chrom:anchor`. The two sides of one junction,
+   for example `chr4:6344999+` and `chr4:6345000-`, are 1 bp apart and fall into one cluster.
+4. Build an undirected simple graph on the clusters, with one edge per adjacency or path link.
+   When several links join the same two clusters, the edge keeps the largest weight. Its
+   connected components with at least `--min-component-nodes` clusters are the candidate
+   amplicons.
+   - `target_chromosomes`: the chromosomes of a component's clusters.
+   - `breakpoint_spans`: the lowest and highest anchor per chromosome.
+5. Rank the amplicons by cluster count, then by their strongest edge weight (`max_support`), both
+   descending. Rank 0 is the largest. `amplicon_id` is the component's index before ranking.
 
 **Why steps 2 and 3 exist.** Without them the original notebook split the demo3 ecDNA into
 separate 2-node pieces and found nothing (Appendix G).
@@ -117,8 +304,9 @@ all of them with `--union`. The output is the **full graph**, before trimming.
 ### 2.1 Depth signal
 
 The tumor depth per 1 kb bin (`window.depth.npz`) is taken from the column(s) chosen by
-`--sample`, averaged over columns for `mean-tumor`. Every `--agg-bins` consecutive bins are then
-merged into one bin, with a length-weighted mean.
+`--sample`, averaged over columns for `mean-tumor`. Every `--agg-bins` consecutive bins of a
+chromosome are then merged into one bin, with a length-weighted mean in which a missing (NaN) bin
+counts as depth 0 (`aggregate_windows`).
 
 With `--depth-mode normal-corrected`, depth is replaced by a library-normalised tumor/normal
 ratio, expressed in tumor-depth units:
@@ -128,11 +316,11 @@ d_i \;\leftarrow\; \frac{d^{T}_i / \sum_j d^{T}_j}{d^{N}_i / \sum_j d^{N}_j}\;\c
 ```
 
 where:
-- $d^{T}_i$ is the tumor depth of bin $i$ and $d^{N}_i$ the matched normal's;
-- the sums and the median run over all bins.
+- $d^{T}_i$ is the tumor depth of aggregated bin $i$ and $d^{N}_i$ the matched normal's;
+- the sums and the median run over all aggregated bins of the genome, ignoring missing values.
 
-Missing values are replaced by the chromosome median before segmentation. Computed by
-`subgraph_construct.py::load_windows`.
+Computed by `subgraph_construct.py::load_windows`, after aggregation. Then, per chromosome in
+`build_full_graph`, any missing or infinite value is replaced by that chromosome's median.
 
 ### 2.2 Amplification threshold
 
@@ -143,8 +331,8 @@ T_c \;=\; \min\!\Big(\tilde d_c + k_{\mathrm{mad}}\cdot 1.4826\,\operatorname{MA
 ```
 
 where:
-- $\tilde d_c$ is the median of the chromosome's aggregated bin depths;
-- $\operatorname{MAD}_c$ is their median absolute deviation, which scipy's
+- $\tilde d_c$ is the median of the chromosome's aggregated bin depths (missing values ignored);
+- $\operatorname{MAD}_c$ is their median absolute deviation (after the replacement above), which scipy's
   `median_abs_deviation(..., scale='normal')` multiplies by $1.4826$, so the term is a robust
   estimate of the standard deviation [Rousseeuw & Croux 1993](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#rousseeuw1993);
 - $k_{\mathrm{mad}}$ is `--mad-mult` (1.5) and $k_{\mathrm{cn}}$ is `--cn-mult` (1.5).
@@ -159,31 +347,42 @@ $T_c$ is stored per chromosome and reused by region growth (section 4.3). Comput
 > BIC-type penalty [Yao 1988](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#yao1988) with a free scale. **Code:**
 > `subgraph_construct.py::build_full_graph` (`rpt.Binseg(model="l2", min_size=--min-seg-bins)`).
 
-Each chromosome's bin depth vector $x_1,\dots,x_n$ is cut into segments by binary segmentation.
-Segmentation stops when no split lowers the penalised cost
+These *depth segments* are intervals of bins, not yet DIAG segments: the DIAG's segments are the
+segment edges of section 2.5.
+
+Each chromosome's bin depth vector $x_1,\dots,x_{N_c}$ is cut into depth segments by greedy
+binary segmentation (`ruptures.Binseg`, `jump=1`, `min_size` = `--min-seg-bins`). At each step the
+split with the largest decrease in L2 cost is made, and splitting stops when the best decrease is
+below $\Lambda_c$. This approximately minimises
 
 ```math
-\sum_{s}\sum_{i\in s}\big(x_i-\bar x_s\big)^2 \;+\; \beta\,|\mathcal S|,
+\sum_{s\in\mathcal S_c}\sum_{i\in s}\big(x_i-\bar x_s\big)^2 \;+\; \Lambda_c\,\big(|\mathcal S_c|-1\big),
 \qquad
-\beta \;=\; \widehat{\operatorname{Var}}(x)\,\ln n\,\cdot\,\lambda_{\mathrm{pen}}
+\Lambda_c \;=\; \widehat{\operatorname{Var}}(x)\,\ln N_c\,\cdot\,\lambda_{\mathrm{pen}}
 ```
 
 where:
-- $\mathcal S$ is the set of segments $s$ and $\bar x_s$ is the mean of segment $s$;
-- $\widehat{\operatorname{Var}}(x)$ is the variance of the chromosome's bins, including any
-  amplified bins;
+- $\mathcal S_c$ is the set of depth segments $s$ and $\bar x_s$ is the mean of segment $s$;
+- $\widehat{\operatorname{Var}}(x)$ is the population variance (`np.var`) of the chromosome's
+  bins, including any amplified bins;
 - $\lambda_{\mathrm{pen}}$ is `--penalty-scale` (1.0).
 
-A segment is **amplified** when $\bar x_s > T_c$.
+A chromosome with fewer than 2 bins, or with zero variance, is one depth segment. A depth segment
+is **amplified** when $\bar x_s > T_c$.
 
 ### 2.4 Extremities, imputed extremities and imputed adjacencies
 
-The ends of each amplified segment snap to an observed extremity (row of `extremity.tsv`) within
-`--tolerance` bp. If there is none, a new **imputed extremity** `imputed_ext_<chr>_<n>` is created
-with reference read count `#REF = 0`.
+An amplified depth segment $s$ spans $[\ell_s, h_s]$: $\ell_s$ is the `START` of its first bin
+and $h_s$ the `END` of its last bin. Each end is snapped in this order:
+1. to the observed extremity (row of `extremity.tsv` on that chromosome) whose `START` is nearest,
+   if it is within `--tolerance` bp;
+2. otherwise to an imputed extremity already created on that chromosome within `--tolerance` bp;
+3. otherwise to a new **imputed extremity** `imputed_ext_<chr>_<n>`, with `START` = the position,
+   `END` = position + 1 and reference read count `#REF = 0`.
 
-Three kinds of **imputed adjacency** (`EDGE_TYPE = imputed_variant`) are proposed for each
-amplified segment $s$ with mean depth $\bar x_s$:
+Three kinds of **imputed adjacency** (`EDGE_TYPE = imputed_variant`, `AID`
+`imputed_adj_<kind>_<chr>_<n>`) are proposed for each amplified depth segment $s$, with mean depth
+$\bar x_s$. In the table, $s+1$ is the next amplified depth segment on the chromosome:
 
 | kind | joins | weight |
 |---|---|---|
@@ -192,22 +391,44 @@ amplified segment $s$ with mean depth $\bar x_s$:
 | `anchor` | $s$'s start (−) to the nearest observed extremity (+), if within `--max-anchor-dist` | $\bar x_s/2$ |
 
 The weight of an imputed adjacency is a **depth, not a read count**. This matters for seeds
-(section 4.1). Imputed adjacencies stand for junctions the SV caller may have missed. Stage 3
-charges a penalty for each one it uses.
+(section 4.1). Imputed adjacencies are this pipeline's own (they have no counterpart in RCK's
+$\tilde A_N$). They stand for junctions the SV caller may have missed, and stage 3 charges a
+penalty for each one it uses.
+
+The `anchor` target is the nearest *observed* extremity by `START`. That can be the extremity $s$'s
+start was snapped to, in which case the anchor joins that extremity's own `+` and `-` nodes and
+duplicates its reference adjacency. `inter` edges between two adjacent depth segments can do the
+same. Such duplicates are left in `edges.tsv`. `rck_diag.py` drops them (section 5.6), and
+RCK-ecDNA merges them into the reference adjacency (RCK `docs/ecDNA.md` §2.3).
 
 ### 2.5 The full graph
 
-- **Nodes.** Each extremity $E$ gives two nodes, $E_+$ at `START` and $E_-$ at `END`. The ID is
-  `<EID>_<orient>`.
-- **Extremity edges** (reference adjacencies) join $E_+$ and $E_-$, with weight `#REF`: reads
-  that continue along the reference across the breakpoint.
-- **Reference edges** (segments) join consecutive extremities along the chromosome,
-  $E_{i,-} \to E_{i+1,+}$, with weight equal to the mean bin depth over the span
-  (`avg_depth_local`). Boundary nodes `<chr>_START_None` and `<chr>_END_None` close each
-  chromosome.
+Built per target chromosome from **every** extremity on it (observed and imputed), not only those
+near an amplicon; trimming (section 4.4) removes the rest.
+
+- **Nodes.** Each extremity $x$ gives two nodes, $x_+$ at `START` and $x_-$ at `END`, with IDs
+  `<EID>_+` and `<EID>_-` and `SOURCE = extremity`.
+  - In RCK's terms, $x_+$ is the head of the segment to its left and $x_-$ the tail of the segment
+    to its right.
+  - An adjacency end whose EID is not in `extremity.tsv` creates a node with `SOURCE = adjacency`
+    and no extremity edge.
+- **Extremity edges** (reference adjacencies) join $x_+$ and $x_-$, with weight $\mathrm{REF}(x)$
+  (`#REF`): reads that continue along the reference across the breakpoint. Imputed extremities
+  have weight 0, which is not a measurement (RCK-ecDNA ignores it, RCK `docs/ecDNA.md` §2.1).
+- **Reference edges** (segments) join consecutive extremities along the chromosome, $x_{k,-}$ to
+  $x_{k+1,+}$, with sorting by `START`.
+  - The weight is `avg_depth_local`: the mean of the bins overlapping
+    $(x_k.\mathrm{END},\,x_{k+1}.\mathrm{START})$. When no bin overlaps, it is the bin containing
+    $x_k.\mathrm{END}$, else 0.
+  - Boundary nodes `<chr>_START_None` (position 0) and `<chr>_END_None` (the last bin's `END`),
+    with `SOURCE = chromosome_boundary`, close each chromosome with two more reference edges.
 - **Variant edges** (novel adjacencies) are the rows of `adjacency.tsv` with both ends on target
-  chromosomes, joining `EID-1_ORIENT-1` and `EID-2_ORIENT-2` with weight `#NOV`. The imputed
-  adjacencies are added the same way.
+  chromosomes.
+  - Each joins `<EID-1>_<ORIENT-1>` and `<EID-2>_<ORIENT-2>` with weight $\mathrm{NOV}(a)$.
+  - An end sits at `START` if its orientation is `+` and at `END` if `-`.
+  - The imputed adjacencies are added the same way, with `EDGE_TYPE = imputed_variant`.
+
+The result is an edge list in which parallel edges are kept (section 0.3).
 
 ### 2.6 Node statistics
 
@@ -215,8 +436,10 @@ charges a penalty for each one it uses.
 > [Rousseeuw & Croux 1993](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#rousseeuw1993) and a Mahalanobis distance [Mahalanobis 1936](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#mahalanobis1936). **Code:**
 > `subgraph_construct.py::node_statistics`.
 
-For each node $v$, $D_v$ (`node_depth`) is the largest weight among its reference and extremity
-edges, and $S_v$ (`var_support`) is the sum of its variant and imputed-variant edge weights.
+Computed on the full graph, before trimming. For each node $v$, $D_v$ (`node_depth`) is the
+largest weight among its reference and extremity edges, and $S_v$ (`var_support`) is the sum of
+its variant and imputed-variant edge weights (0 when it has none). The medians and MAD run over all
+nodes of the full graph.
 
 ```math
 Z_v=\frac{D_v-\operatorname{median}_u D_u}{\max\!\big(1.4826\,\operatorname{MAD}_u(D_u),\,10^{-6}\big)},
@@ -224,16 +447,16 @@ Z_v=\frac{D_v-\operatorname{median}_u D_u}{\max\!\big(1.4826\,\operatorname{MAD}
 ```
 
 ```math
-\Delta_v=\sqrt{(\mathbf f_v-\boldsymbol\mu)^{\top}\,(\Sigma+10^{-6}I)^{-1}\,(\mathbf f_v-\boldsymbol\mu)},
+\Delta_v=\sqrt{(\mathbf f_v-\mathbf m_{\mathrm{bg}})^{\top}\,(\Sigma_{\mathrm{bg}}+10^{-6}I)^{-1}\,(\mathbf f_v-\mathbf m_{\mathrm{bg}})},
 \qquad q_v=1-F_{\chi^2_2}\!\big(\Delta_v^2\big)
 ```
 
 where:
 - $\Phi$ is the standard normal CDF;
 - $\mathbf f_v=(D_v,S_v)$;
-- $\boldsymbol\mu$ and $\Sigma$ are the mean and covariance of $\mathbf f$ over the nodes with
-  $D_u$ at or below the median depth (the *background*), and are computed only if at least 3
-  such nodes exist;
+- $\mathbf m_{\mathrm{bg}}$ and $\Sigma_{\mathrm{bg}}$ are the mean and sample covariance of
+  $\mathbf f$ over the nodes with $D_u$ at or below the median depth (the *background*), and are
+  computed only if at least 3 such nodes exist;
 - $F_{\chi^2_2}$ is the $\chi^2$ CDF with 2 degrees of freedom.
 
 $Z_v$ and $p_v$ are `strat1_Z` and `strat1_pval`; $\Delta_v$ and $q_v$ are `strat2_DM` and
@@ -259,27 +482,40 @@ junction reads split by haplotype (`adjacency_allele.tsv`).
 The SNP counts follow the **observed** phasing. Its A/B orientation is arbitrary within each
 phase block and may flip at every block boundary. The simulator puts blocks on a fixed grid of
 `phase_block_length`, 1 Mb (stage 1, step S0 phasing). Junction reads report the **true**
-haplotype. Every span is therefore split at multiples of `--phase-block-size`. Block $j$ of
-chromosome $c$ is `c:j`, covering $[jL,(j+1)L)$ with $L$ = `--phase-block-size`. A span's
+haplotype. Every span is therefore split at multiples of `--phase-block-size`. Block $b$ of
+chromosome $c$ is `c:b`, covering $[bL_{\mathrm{pb}},(b+1)L_{\mathrm{pb}})$ in `POS0` coordinates,
+with $L_{\mathrm{pb}}$ = `--phase-block-size` (`0`: one block per chromosome, named `c`). A span's
 pieces are half-open and tile it exactly (`block_bounds`).
+
+In RCK's terms each phase block is a **fragment** $f\in\mathcal F$: a span whose A/B labels are
+consistent with each other but whose orientation against the other fragments is unknown. Section
+3.4 orients some blocks from junction reads; RCK resolves the rest with its per-fragment flip
+(section 5.6, and RCK-ecDNA `--block-flip unoriented`).
 
 ### 3.2 Segment BAF and haplotype call
 
-For a segment's span, with $A$ and $B$ the summed phased counts after orientation (section 3.4):
+For a segment edge $e$ over $[\mathrm{POS\_1},\mathrm{POS\_2})$, the SNP counts of each block
+piece are summed after swapping A and B in pieces whose block has $o_b=-1$ (section 3.4). With
+$N^A$ and $N^B$ the summed phased counts:
 
 ```math
-\mathrm{BAF}=\frac{B}{A+B},\qquad
-\big[\mathrm{BAF}_{\mathrm{lo}},\mathrm{BAF}_{\mathrm{hi}}\big]=\Big[\,Q_{\mathrm{Beta}(B+\frac12,\,A+\frac12)}(0.025),\;Q_{\mathrm{Beta}(B+\frac12,\,A+\frac12)}(0.975)\Big]
+\mathrm{BAF}=\frac{N^B}{N^A+N^B},\qquad
+\big[\mathrm{BAF}_{\mathrm{lo}},\mathrm{BAF}_{\mathrm{hi}}\big]=\Big[\,Q_{\mathrm{Beta}(N^B+\frac12,\,N^A+\frac12)}(0.025),\;Q_{\mathrm{Beta}(N^B+\frac12,\,N^A+\frac12)}(0.975)\Big]
 ```
 
 ```math
-\mathrm{depth}_A = w\,(1-\mathrm{BAF}),\qquad \mathrm{depth}_B = w\,\mathrm{BAF}
+\mathrm{depth}_A = \bar d_e\,(1-\mathrm{BAF}),\qquad \mathrm{depth}_B = \bar d_e\,\mathrm{BAF}
 ```
 
 where:
-- $Q_{\mathrm{Beta}(\alpha,\beta)}$ is the Beta quantile function, so the interval is the 95%
+- $Q_{\mathrm{Beta}(\cdot,\cdot)}$ is the Beta quantile function, so the interval is the 95%
   Jeffreys interval for a binomial proportion [Brown et al. 2001](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#brown2001);
-- $w$ is the segment's `WEIGHT` (mean depth).
+- $\bar d_e$ is the segment edge's `WEIGHT` (mean depth, section 2.5);
+- all of these are NaN when $N^A+N^B=0$.
+
+The columns are `n_snps`, `A_count` ($N^A$), `B_count` ($N^B$), `BAF`, `BAF_lo`, `BAF_hi`,
+`depth_A`, `depth_B`, `BAF_observed` (the same BAF without orientation) and `n_blocks` (number of
+pieces).
 
 Pooling heterozygous-SNP counts over a segment to estimate its BAF is standard in
 allele-specific copy-number callers [Van Loo et al. 2010](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#vanloo2010) [Zaccaria & Raphael 2020](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#zaccaria2020).
@@ -288,7 +524,7 @@ The haplotype call `seg_hap`, written $h_{\mathrm{seg}}$, is `hap_call(BAF, n_sn
 
 ```math
 h_{\mathrm{seg}}=\begin{cases}
-\mathrm{unknown} & n_{\mathrm{snps}}<m \text{ or no allele reads}\\
+\mathrm{unknown} & n_{\mathrm{snps}}<m_{\mathrm{snp}} \text{ or no allele reads}\\
 \mathrm{A} & \mathrm{BAF}\le \kappa\\
 \mathrm{B} & \mathrm{BAF}\ge 1-\kappa\\
 \mathrm{AB} & \text{otherwise}
@@ -296,12 +532,14 @@ h_{\mathrm{seg}}=\begin{cases}
 ```
 
 where:
-- $m$ is `--min-snps` (3);
+- $m_{\mathrm{snp}}$ is `--min-snps` (3);
 - $\kappa$ is `--hap-baf-cutoff` (0.25).
 
-A zero-length segment between the two sides of one junction is `no_span` (a *phantom* segment).
-A segment that spans more than one block with SNPs, where some block is unoriented, is
-`unknown`, because its pooled BAF mixes two arbitrary frames.
+A segment edge with $|\mathrm{POS\_2}-\mathrm{POS\_1}|\le 1$, i.e. the 0–1 bp edge between the two
+sides of one junction, is `no_span` (a *phantom* segment) and gets no allele columns. A segment
+that spans more than one block piece with SNPs, where some block with SNPs is unoriented
+($o_b=0$), is `unknown`, because its pooled BAF mixes two arbitrary frames. `phase_status` is
+`oriented` when every piece with SNPs lies in an oriented block, else `observed`.
 
 An amplified segment never reaches BAF 0 or 1, because the unamplified chromosome copies still
 contribute both alleles. On demo3, ecDNA segments on one haplotype read about 0.05 or 0.95.
@@ -342,16 +580,20 @@ the counts `NOV_A_obs_end1/2`, `NOV_B_obs_end1/2`.
 Each junction end also gets a **flank**: the segment beside it, up to `--allele-flank` bp, and
 stopping at the nearest other observed breakpoint more than `--bp-pair-gap` bp away. A `+` end is
 a segment's high end, so its flank lies to the left; a `-` end's flank lies to the right. The
-flank's BAF and call give `BAF_end1/2` and `hap_end1/2`. They combine into `expected_hap`:
+flank's oriented BAF and call give `BAF_end1/2`, `n_snps_end1/2` and `hap_end1/2` (`unknown`, as
+for segments, when the flank spans several SNP-bearing pieces and one is unoriented). They combine
+into `expected_hap`:
 
 - `unknown` if either end is `unknown`;
 - else `ambiguous` if either end is `AB`;
 - else the shared haplotype if both ends agree;
 - else `crossing`.
 
-`allele_consistent` is true when the read label equals `expected_hap`. For `crossing` it is true
-when the label is `mixed`, since the simulator draws a crossing read's haplotype from either end
-with equal probability.
+`allele_consistent` is set only when the read label is `A`, `B` or `mixed`:
+- if `expected_hap` is `A` or `B`, it is true when the label equals it (so `mixed` is false);
+- if `expected_hap` is `crossing`, it is true when the label is `mixed`, since the simulator draws
+  a crossing read's haplotype from either end with equal probability;
+- otherwise it is empty.
 
 ### 3.4 Phase-block orientation by junction votes
 
@@ -359,19 +601,20 @@ with equal probability.
 > of the segments they attach to. **Code:** `annotate_alleles` (votes), `::orient_sum`.
 > [citation needed: published method that orients phase blocks with SV-junction reads, if any]
 
-Each junction labelled `A` or `B` votes once in every block piece of its two flanks whose own
-call is clearly one haplotype: "same" if that call equals the junction label, "flip" otherwise.
-Votes come from the **full** graph's junctions.
+Each observed junction labelled $h_{\mathrm{junc}}\in\{A,B\}$ votes once in every block piece of
+its two flanks whose own call, $h_{\mathrm{seg}}$ computed from the piece's **observed**
+(unoriented) counts, is `A` or `B`. The vote is "same" if that call equals the junction label and
+"flip" otherwise. Votes come from the **full** graph's junctions, before trimming.
 
 ```math
-o_j=\operatorname{sign}\big(V^{\mathrm{same}}_j - V^{\mathrm{flip}}_j\big)\in\{1,-1,0\}
+o_b=\operatorname{sign}\big(V^{\mathrm{same}}_b - V^{\mathrm{flip}}_b\big)\in\{1,-1,0\}
 ```
 
 where:
-- $V^{\mathrm{same}}_j$ and $V^{\mathrm{flip}}_j$ are the vote counts of block $j$;
-- $o_j=1$ keeps the observed frame and $o_j=-1$ swaps A and B in every count of the block before
+- $V^{\mathrm{same}}_b$ and $V^{\mathrm{flip}}_b$ are the vote counts of block $b$;
+- $o_b=1$ keeps the observed frame and $o_b=-1$ swaps A and B in every count of the block before
   any BAF or call is made;
-- $o_j=0$ (tied, or no votes) keeps the observed frame, and the affected rows get
+- $o_b=0$ (tied, or no votes) keeps the observed frame, and the affected rows get
   `phase_status = observed`.
 
 `BAF_observed` keeps the unoriented value. `used_for_phase_orient` marks the junctions whose
@@ -423,12 +666,14 @@ objective fell from 39.26 to 9.13, and both nested species were recovered (compo
 
 ### 4.1 Seeds
 
-- **Structural seeds:** both nodes of every adjacency edge with weight $\ge$
-  `--strong-sv-support`. The edge may be observed or imputed. With `--observed-seeds-only`,
+Seeds are chosen on the full graph.
+
+- **Structural seeds:** both nodes of every adjacency edge (`variant` or `imputed_variant`) with
+  weight $\ge$ `--strong-sv-support`. The edge may be observed or imputed. With `--observed-seeds-only`,
   imputed adjacencies are excluded: their weight is a depth (often 30 or more), so without the
   flag every depth-amplified region seeds itself, including ordinary copy-number gains.
 - **Depth seeds:** nodes $v$ with $D_v \ge$ `--seed-cn-mult` $\times \operatorname{median}_u D_u$
-  and $p_v <$ `--seed-pval`.
+  and $p_v <$ `--seed-pval` ($D_v$, $p_v$ of section 2.6).
 
 The median runs over the graph's nodes, which sit at breakpoints and so mostly inside the
 amplicons. It is therefore near the amplified depth, not the background. In bench_nested
@@ -437,32 +682,36 @@ and **no node was a depth seed**.
 
 ### 4.2 Candidate regions
 
-Each seed at position $x$ gets the interval $[x-b,\,x+b]$, where $b$ is `--local-buffer`
-(25 kb). Structural seeds then grow (section 4.3). On each chromosome, intervals closer than
-`--max-merge-gap` (1 Mb) are merged. Only merged regions that contain a structural seed are kept.
+Each seed node at position $x$ gets the interval $[x-\mathrm{buf},\,x+\mathrm{buf}]$, where
+$\mathrm{buf}$ is `--local-buffer` (25 kb). Structural seeds then grow (section 4.3). On each
+chromosome, intervals are sorted by start and an interval is merged into the previous one when it
+starts at most `--max-merge-gap` (1 Mb) after the previous one's end. Only merged regions that
+contain the position of a structural seed are kept: these are the **candidate regions**.
 
 ### 4.3 Region growth along amplified runs (`--max-extend`)
 
 > **Provenance:** (c) new, yubi_dev@27f6232. **Motivating failure:** bench_nested
 > `ctrl_separate_s601` and `s602`.
 
-An **amplified run** on chromosome $c$ is a maximal sequence of consecutive reference edges,
-sorted by start, each with weight $w > T_c$ (section 2.2). Consecutive reference edges are
+An **amplified run** on chromosome $c$ is a maximal sequence of consecutive reference edges of
+the full graph, sorted by start, each with weight $\bar d_e > T_c$ (section 2.2). Consecutive reference edges are
 joined by one extremity edge, so a run is contiguous reference sequence. A structural seed's
-interval $[s,e]$ grows along every run $R=\{[l_k,h_k]\}$ it touches:
+interval $[s,e]$ grows along every run $R=\{[l_r,h_r]\}$ (its edges' spans) that it touches:
 
 ```math
-e' = \max\!\Big(e,\; \max\{h_k : e<h_k\le e+X\} + b\Big),\qquad
-s' = \min\!\Big(s,\; \min\{l_k : s-X\le l_k< s\} - b\Big)
+e' = \max\!\Big(e,\; \max\{h_r : e<h_r\le e+X_{\max}\} + \mathrm{buf}\Big),\qquad
+s' = \min\!\Big(s,\; \min\{l_r : s-X_{\max}\le l_r< s\} - \mathrm{buf}\Big)
 ```
 
 where:
-- $X$ is `--max-extend` (5,000,000) and $b$ is `--local-buffer`;
-- a run touches $[s,e]$ when it starts before $e$ and ends after $s$;
-- a term is skipped when its set is empty.
+- $X_{\max}$ is `--max-extend` (5,000,000) and $\mathrm{buf}$ is `--local-buffer`;
+- a run touches $[s,e]$ when its first edge starts at or before $e$ and its last edge ends at or
+  after $s$;
+- a term is skipped when its set is empty;
+- each touched run is applied to the original $[s,e]$, and $e'$, $s'$ keep the furthest result.
 
-Growth therefore stops at the last whole edge of the run within $X$ of the interval. It does not
-cut an edge at exactly $X$. Depth seeds do not grow. A run that growth added sequence on is
+Growth therefore stops at the last whole edge of the run within $X_{\max}$ of the interval. It does not
+cut an edge at exactly $X_{\max}$. Depth seeds do not grow. A run that growth added sequence on is
 listed under `Extended along amplified runs` in `summary.txt` (and as `[extend]` in the log). It
 is marked `CAP` when no final region covers it whole.
 
@@ -488,12 +737,18 @@ sequence from junction seeds, is this pipeline's own.
 
 ### 4.4 Trimming
 
-1. Keep the edges whose two nodes both lie in a kept candidate region.
+1. A node is a *candidate* when its position lies in a candidate region of its chromosome
+   (inclusive). Keep the edges whose two nodes are both candidates: segment, reference-adjacency
+   and adjacency edges alike.
 2. Also keep adjacency edges with weight $\ge$ `--jump-sv-support` even when they leave the
    regions. Imputed adjacencies count only without `--observed-seeds-only`.
-3. Drop connected pieces with fewer than `--min-island-nodes` nodes.
+3. Drop connected pieces (of the kept edges, as an undirected graph) with fewer than
+   `--min-island-nodes` nodes.
 
-The trimmed nodes and edges are `nodes.tsv` and `edges.tsv`.
+The trimmed nodes are the nodes of the kept edges. The trimmed nodes and edges, with the allele
+columns of section 3, are `nodes.tsv` and `edges.tsv`. A kept segment edge can span a gap between
+two candidate regions when no extremity lies between them, because segment edges join consecutive
+extremities.
 
 ---
 
@@ -529,93 +784,107 @@ folder alone (`--subgraph-dir`, RCK `--inputs subgraph`). Everything here is com
 **Why.** Bulk depth gives copy number only up to a scale. "Mean depth / 2" is wrong as soon as
 the tumor is not diploid: with a whole-genome doubling every copy number comes out about half.
 
-**Step 1: blocks.** The genome is cut into 1 Mb blocks $j$ with mean depth $\bar d_j$. Blocks
-with fewer than half their bins are dropped. Phased SNP counts are summed in 100 kb sub-blocks
-$u$ with $N_u=A_u+B_u\ge 200$. Phase flips are rare at that size. The squared imbalance of a
-sub-block, with the sampling variance removed, is
+This is computed once per run, for **every** sample column, from the raw 1 kb windows of `obs/`
+(not the aggregated or normal-corrected depth of section 2.1).
+
+**Step 1: blocks.** The genome is cut into 1 Mb blocks $g$ (by window `START`) with mean depth
+$\bar d_g$ over the windows with finite depth. Blocks with fewer than half their windows are
+dropped. Phased SNP counts (every SNP of the sample column) are summed in 100 kb sub-blocks $q$,
+and sub-blocks with $N_q=N^A_q+N^B_q\ge 200$ are kept. Phase flips are rare at that size. The
+squared imbalance of a sub-block, with the sampling variance removed, is
 
 ```math
-\delta_u=\Big(x_u-\tfrac12\Big)^2-c_{\mathrm{od}}\,\frac{x_u(1-x_u)}{N_u},\qquad x_u=\frac{B_u}{N_u},
+\delta_q=\Big(x_q-\tfrac12\Big)^2-c_{\mathrm{od}}\,\frac{x_q(1-x_q)}{N_q},\qquad x_q=\frac{N^B_q}{N_q},
 ```
 
-and $D_j$ is the mean of $\delta_u$ over the sub-blocks of block $j$. A block needs at least 5
-such sub-blocks.
+and $D_g$ is the mean of $\delta_q$ over the kept sub-blocks of block $g$. A block needs at least
+5 such sub-blocks. A sample without SNP files, or with no block left, is treated like the normal
+sample in step 5.
 
 - $c_{\mathrm{od}}=1.15$ (`OVERDISPERSION`) inflates the binomial variance for beta-binomial
   allele counts. [citation needed: source of the 1.15 over-dispersion factor]
 
-**Step 2: segments.** With $\tilde d$ the median block depth and $r_j=\bar d_j/\tilde d$, blocks
-with $r_j\ge 2.5$ are dropped, since amplified blocks would only add noise. Each chromosome's
-blocks are segmented with PELT [Killick et al. 2012](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#killick2012) (ruptures, L2 cost, minimum 3 blocks, penalty
-20) on the 2-D signal $\big(r_j/0.05,\ \sqrt{\max(D_j,0)}/0.02\big)$. Segment $k$ has $n_k$ blocks
-and
+**Step 2: segments.** With $\tilde d$ the median depth of the blocks kept in step 1 and
+$r_g=\bar d_g/\tilde d$, blocks with $r_g\ge 2.5$ are dropped, since amplified blocks would only
+add noise. Each chromosome's blocks are segmented with PELT [Killick et al. 2012](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#killick2012) (ruptures, L2
+cost, minimum 3 blocks, penalty 20) on the 2-D signal
+$\big(r_g/0.05,\ \sqrt{\max(D_g,0)}/0.02\big)$. A chromosome with fewer than 6 blocks is one
+segment. These segments $k$ exist only inside this fit. Segment $k$ has $|k|$ blocks and
 
 ```math
-R_k=\operatorname{mean}_{j\in k} r_j,\qquad
-M_k=\tfrac12-\sqrt{\max\big(\operatorname{mean}_{j\in k}D_j,\,0\big)},\qquad
-w_k=\frac{n_k}{\sum_{k'} n_{k'}}
+R_k=\operatorname{mean}_{g\in k} r_g,\qquad
+M_k=\tfrac12-\sqrt{\max\big(\operatorname{mean}_{g\in k}D_g,\,0\big)},\qquad
+w_k=\frac{|k|}{\sum_{k'} |k'|}
 ```
 
 where $M_k$ is the segment's minor-allele BAF (mBAF).
 
 **Step 3: grid score.** For each purity $\rho\in\{0.20,0.21,\dots,1.00\}$ and each cell-averaged
-copy number at median depth $c\in\{1.000,1.005,\dots,8.000\}$ (1401 values):
+copy number at median depth $c_{\mathrm{med}}\in\{1.000,1.005,\dots,8.000\}$ (1401 values):
 
 ```math
-\tau_k=R_k\,c,\qquad
+\tau_k=R_k\,c_{\mathrm{med}},\qquad
 n^{\mathrm{maj}}_k=\frac{\tau_k(1-M_k)-(1-\rho)}{\rho},\qquad
 n^{\mathrm{min}}_k=\frac{\tau_k M_k-(1-\rho)}{\rho}
 ```
 
 ```math
-a_k=\max\!\big(0,\operatorname{round}(n^{\mathrm{maj}}_k)\big),\qquad
-b_k=\max\!\big(0,\operatorname{round}(n^{\mathrm{min}}_k)\big)
+\hat n^{\mathrm{maj}}_k=\max\!\big(0,\operatorname{round}(n^{\mathrm{maj}}_k)\big),\qquad
+\hat n^{\mathrm{min}}_k=\max\!\big(0,\operatorname{round}(n^{\mathrm{min}}_k)\big)
 ```
 
 ```math
-e_k=\min\!\Big(|n^{\mathrm{maj}}_k-a_k|+|n^{\mathrm{min}}_k-b_k|,\ \tfrac12\Big)+\tfrac12\,\mathbf 1\big[n^{\mathrm{min}}_k<-0.3\big]
+e_k=\min\!\Big(|n^{\mathrm{maj}}_k-\hat n^{\mathrm{maj}}_k|+|n^{\mathrm{min}}_k-\hat n^{\mathrm{min}}_k|,\ \tfrac12\Big)+\tfrac12\,\mathbf 1\big[n^{\mathrm{min}}_k<-0.3\big]
 ```
 
 ```math
-\hat m_k=\frac{\rho\,\min(a_k,b_k)+(1-\rho)}{\rho\,(a_k+b_k)+2(1-\rho)},\qquad
-\beta_k=\min\!\Big(\frac{|M_k-\hat m_k|}{0.01},\ 6\Big)
+\hat m_k=\frac{\rho\,\min(\hat n^{\mathrm{maj}}_k,\hat n^{\mathrm{min}}_k)+(1-\rho)}{\rho\,(\hat n^{\mathrm{maj}}_k+\hat n^{\mathrm{min}}_k)+2(1-\rho)},\qquad
+e^{\mathrm{BAF}}_k=\min\!\Big(\frac{|M_k-\hat m_k|}{0.01},\ 6\Big)
 ```
 
 ```math
-S(\rho,c)=\sum_k w_k\,e_k\;+\;\kappa\sum_k w_k\,\beta_k,\qquad \kappa=0.03
+\mathcal S(\rho,c_{\mathrm{med}})=\sum_k w_k\,e_k\;+\;\kappa_{\mathrm{BAF}}\sum_k w_k\,e^{\mathrm{BAF}}_k,\qquad \kappa_{\mathrm{BAF}}=0.03
 ```
 
 where:
 - $\tau_k$ is the segment's cell-averaged total copy number;
 - $n^{\mathrm{maj}}_k$ and $n^{\mathrm{min}}_k$ are the tumor's major and minor allele copy
-  numbers, after removing the normal cells' one copy of each allele;
+  numbers, after removing the normal cells' one copy of each allele, and
+  $\hat n^{\mathrm{maj}}_k$, $\hat n^{\mathrm{min}}_k$ the nearest non-negative integers;
 - $e_k$ is the distance to the nearest integer state (the ASCAT idea), capped at ½, plus a
   penalty for clearly negative minor copy numbers;
 - $\hat m_k$ is the mBAF that the integer state predicts;
-- $\beta_k$ is the BAF consistency term. It separates, for example, a pure diploid tumor from an
+- $e^{\mathrm{BAF}}_k$ is the BAF consistency term. It separates, for example, a pure diploid tumor from an
   impure tetraploid one: copy-neutral LOH reads BAF 0 in the first and $(1-\rho)/2$ in the second.
 
-**Step 4: ploidy classes.** Each grid point has a tumor ploidy $\psi=\sum_k w_k(a_k+b_k)$ and a
-cell ploidy $\sum_k w_k\tau_k$. Points with $\psi\in[1.5,6.5]$ fall into class
-$C=2\operatorname{round}(\psi/2)\in\{2,4,6\}$. The best point of each class is kept, and it
-gives
+**Step 4: ploidy classes.** Each grid point has a tumor ploidy
+$\Pi_T=\sum_k w_k(\hat n^{\mathrm{maj}}_k+\hat n^{\mathrm{min}}_k)$ and a cell ploidy
+$\Pi_C=\sum_k w_k\tau_k$. Points with $\Pi_T\in[1.5,6.5]$ fall into class
+$K=2\operatorname{round}(\Pi_T/2)\in\{2,4,6\}$. The point of lowest $\mathcal S$ in each class is
+kept, with its $c^{*}_{\mathrm{med},K}$ and $\rho^{*}_K$, and it gives
 
 ```math
-\gamma_C=\tilde d / c^{*}_C .
+\gamma_K=\tilde d / c^{*}_{\mathrm{med},K} .
 ```
 
 **Step 5: joint class.** A whole-genome doubling is truncal, so the class is chosen once for all
 tumor samples:
 
 ```math
-C^{*}=\arg\min_{C}\ \sum_{s\in\text{tumors}} S_s(C),
+K^{*}=\arg\min_{K}\ \sum_{s\in\text{tumors}} \mathcal S_s(K),
 ```
 
-over the classes every tumor sample has. Each sample then takes its own $\gamma$ and purity
-within $C^{*}$. `--rck-ploidy {2,4,6}` sets $C^{*}$ directly. A sample that lacks that class uses
-its own best class. The normal sample gets $\gamma=\tilde d/2$. With several tumor columns
-(`--sample mean-tumor`), $\gamma$ is the mean of their $\gamma$s, since mean depth scales
-linearly. `--rck-depth-per-copy` overrides $\gamma$.
+over the classes every tumor sample has, where $\mathcal S_s(K)$ is sample $s$'s best score in
+class $K$.
+- Each sample then takes its own $\gamma$ and purity within $K^{*}$.
+- `--rck-ploidy {2,4,6}` sets $K^{*}$ directly. A sample that lacks that class uses its own best
+  class.
+- The normal sample, and any sample without usable SNP blocks (step 1), gets
+  $\gamma=\tilde d/2$ (class 2, purity 1).
+- With several tumor columns (`--sample mean-tumor`), $\gamma$ is the mean of their $\gamma$s,
+  since mean depth scales linearly. `scale.json` then reports the first column's purity and
+  ploidy.
+- `--rck-depth-per-copy` overrides $\gamma$.
 
 `scale.json` keeps every class's solution (`alternatives`), so a wrong call is easy to spot.
 
@@ -642,18 +911,21 @@ the scale. See amplicon-allele-analysis `CHANGELOG.md` and RCK `results/bench_ne
 > **Provenance:** (c) new. **Code:** `rck_inputs.py::junction_scale`.
 
 ```math
-\theta=\frac{\sum_{j\in\mathcal B}\ \rho^{\mathrm{ref}}_j}{\sum_{j\in\mathcal B}\ \bar d_j(\pm 25\,\mathrm{kb})/\gamma_1}
+\theta=\frac{\sum_{x\in\mathcal X_{\mathrm{bg}}}\ \mathrm{REF}(x)}{\sum_{x\in\mathcal X_{\mathrm{bg}}}\ \bar d_x/\gamma_1}
 ```
 
 where:
-- $\rho^{\mathrm{ref}}_j$ is extremity $j$'s reference read count `#REF`;
-- $\mathcal B$ is the set of **background extremities**: rows of `extremity.tsv` more than 1 Mb
-  from every discovered amplicon's breakpoint span, with local copy number
-  $\bar d_j/\gamma_1\in[0.5,8]$;
-- $\bar d_j(\pm 25\,\mathrm{kb})$ is the mean depth within 25 kb of extremity $j$;
-- $\gamma_1$ is the depth per copy of the **first tumor sample**. The simulator writes SV tables
-  for that sample only, so $\theta$ and every junction copy number refer to it (`junction_sample`
-  in `scale.json`).
+- $\mathrm{REF}(x)$ is extremity $x$'s reference read count `#REF`;
+- $\mathcal X_{\mathrm{bg}}$ is the set of **background extremities**: rows of `extremity.tsv`
+  (the whole genome, not only the subgraph) whose position (`POS0`, else `START`) is more than
+  1 Mb outside every discovered amplicon's breakpoint span on its chromosome, with local copy
+  number $\bar d_x/\gamma_1\in[0.5,8]$;
+- $\bar d_x$ is the mean raw window depth of the first tumor column over
+  $[x-25\,\mathrm{kb},\,x+25\,\mathrm{kb})$;
+- $\gamma_1$ is the depth per copy of the **first tumor sample**: the γ in use when `--sample`
+  selects that sample alone (so `--rck-depth-per-copy` applies), else that sample's own fitted γ.
+  The simulator writes SV tables for that sample only, so $\theta$ and every junction copy number
+  refer to it (`junction_sample` in `scale.json`).
 
 $\theta$ is not estimated with fewer than 5 background extremities, and must then be given with
 `--rck-junction-reads-per-copy`. With `--chroms`, no amplicon is excluded.
@@ -683,29 +955,36 @@ For a segment edge over $[l,h]$ (inclusive end) with oriented BAF and $n_{\mathr
 
 where:
 - $\mathrm{CN}^{\mathrm{tot}}$, $\mathrm{CN}^{A}$ and $\mathrm{CN}^{B}$ are the columns `CN_TOTAL`, `CN_A` and `CN_B`;
-- $\bar d$ is the mean bin depth of the `--sample` column(s) over the span, falling back to the
-  edge's `WEIGHT` when no bin has depth;
+- $\bar d$ is the mean depth of the `--sample` column(s) over the raw 1 kb windows overlapping
+  $[l,h+1)$, falling back to the edge's `WEIGHT` when no window has depth. It is **not** the
+  aggregated or normal-corrected depth of section 2.1, so with `--depth-mode normal-corrected`,
+  `CN_TOTAL` and `WEIGHT` come from different depth signals;
 - `CN_A` and `CN_B` are left empty below 5 SNPs (`MIN_SNPS_ALLELE`).
 
-These are **observed** cell-averaged segment copy numbers. For an `extremity` or `variant` edge
-with weight $n$ (`#REF` or `#NOV`):
+These are **observed** cell-averaged segment copy numbers of the bulk sample, normal cells
+included. They are not RCK's input: RCK's input is per-clone, integer and allele-specific
+($\tilde C$, section 5.6). RCK-ecDNA's bulk route uses them as its segment observations. For an
+`extremity` or `variant` edge with weight $\mathrm{REF}(x)$ or $\mathrm{NOV}(a)$:
 
 ```math
-\mathrm{CN}=n/\theta .
+\mathrm{CN}=\mathrm{REF}(x)/\theta \quad\text{or}\quad \mathrm{NOV}(a)/\theta .
 ```
 
 This is the **observed adjacency copy number**: reference adjacency for `extremity` edges, novel
-adjacency for `variant` edges. RCK's flow assigns the integer **inferred** adjacency copy number.
-Imputed adjacencies get no `CN`.
+adjacency for `variant` edges. RCK assigns the integer **inferred** adjacency copy number
+($\mu_i$ of the adjacency edge). Imputed adjacencies get no `CN`, nor does any edge when θ is
+unknown.
 
 ### 5.4 `cn_profile.tsv` and region flank copy numbers
 
-`cn_profile.tsv` holds the cell-averaged copy number $\bar d/\gamma$ in 100 kb bins along every
-chromosome of the subgraph (`rck_inputs.py::cn_profile`). In `scale.json`, `region_flank_cn` is,
+`cn_profile.tsv` holds the cell-averaged copy number $\bar d/\gamma$ in 100 kb bins (raw windows
+grouped by `START`, finite depths only) along every chromosome of the subgraph
+(`rck_inputs.py::cn_profile`). In `scale.json`, `region_flank_cn` is,
 for each run of segments (merged across gaps of at most 1 Mb, `::regions_of`), the mean of
 $\bar d/\gamma$ over $[s-1\,\mathrm{Mb}, s-10\,\mathrm{kb})$ and
-$[e+10\,\mathrm{kb}, e+1\,\mathrm{Mb})$. RCK uses it as the background copy number beside each
-amplified region.
+$[e+10\,\mathrm{kb}, e+1\,\mathrm{Mb})$ (a side that ends at or before position 0 is skipped). RCK-ecDNA's
+bulk route uses it as the background copy number beside each amplified region. The multi-clone
+DIAG replaces it with flank segments (section 5.6).
 
 ### 5.5 Long-read paths (`paths.tsv`, `clip_path`)
 
@@ -714,7 +993,8 @@ amplified region.
 > `::_reference_join`.
 
 A path from `obs/path.tsv` is a list of extremity tokens in (entry, exit) pairs, one per segment
-traversal. Each inner (exit, entry) pair is a join. `clip_path` merges into one traversal any join
+traversal (`chr:pos±@±`; the part before `@` is the EID). Each inner (exit, entry) pair is a join.
+A path with an odd number of tokens, or fewer than 2, is dropped. `clip_path` merges into one traversal any join
 that is a plain reference continuation ($\mathrm{chr}{:}p{+}$ next to $\mathrm{chr}{:}(p{+}1){-}$)
 whose extremities are not subgraph nodes. Every remaining join must be between subgraph nodes,
 and at least one join must remain. The read's outer tokens are kept as they are, since RCK
@@ -738,58 +1018,122 @@ paths are already explained by the wrong rank-1 answers.
 *Category (c) new; added on `yubi_CNP_ionic` (2026-11-13) for RCK's multi-clone model
 (RCK `docs/multiclone_plan.md`).*
 
-The original RCK (`OptModelMultiClone`) never sees bulk depth. Its only data term is per-clone
-allele-specific segment copy numbers from an upstream caller such as HATCHet, and it infers
-per-clone integer karyotypes that explain them. `--clone-profiles {truth,hatchet}` supplies that
-input and writes the subgraph once more, as `<subgraph>/rck_input/`, in RCK's native formats.
+The original RCK (`OptModelMultiClone`) never sees bulk depth. Its only data term is the
+distance between its inferred clone- and haplotype-specific segment copy numbers $(a_{i,j},b_{i,j})$
+and per-clone **allele-specific** input copy numbers $\{\hat c_{i,j},\check c_{i,j}\}$ from an
+upstream caller such as HATCHet. The distance is $\lVert C-\tilde C\rVert_{\mathcal F}$, weighted by
+$L(j)$, with one A/B flip per fragment $f\in\mathcal F$ (Aganezov & Raphael 2020, Methods,
+"Uncertainty in copy number measurements"). From it RCK infers per-clone integer karyotypes.
+`--clone-profiles {truth,hatchet}` supplies $\tilde C$ and writes the subgraph once more, as the
+labelled DIAG `<subgraph>/rck_input/`, in RCK's native formats.
 
-**The source (`clone_profiles.py`).**
-- `truth`: `truth/rck/rck.scnt.tsv` (every clone's copy numbers with its ecDNA copies folded
-  in, `src/writers.py::_clone_cn_with_ecdna`) and `U` (cell fraction, not `V`) of
-  `truth/proportions.tsv` for `--clone-sample` (default: the first tumor sample). `clones.tsv` is
-  not used: it holds chromosomal copies only. This is the deliberate truth exception above. It is
-  optimistic: the copy numbers are exact integers, while HATCHet's are rounded, capped (`cnmax`)
-  and averaged over clones in high-copy amplicons.
-- `hatchet`: `--hatchet-seg best.seg.ucn` (`cn_<clone>` = `A|B`, `u_<clone>`), for real data.
-- The normal clone is dropped; RCK models tumor clones only.
+**Inputs:** the trimmed subgraph (`edges.tsv` with allele columns), `phase_blocks.tsv`,
+`paths.tsv`, the SNP index of section 3, the clone profiles below and, with
+`--diag-labeling-groups block`, the per-end read labels of section 3.3. **Output:** the files in
+the table at the end of this section. The steps run in this order (`rck_diag.py::build`, `::write`).
 
-**The observed phase frame.** `rck.scnt.tsv` is in the true haplotype frame; HATCHet's allele
-copy numbers are in the frame of the phased SNP counts it reads, here the observed frame of
-`obs/`, which flips independently in every phase block (section 3.1). Handing RCK the true frame
-would leak the phase it has to infer. So for every phase block the frame is chosen from the
-observed SNP counts: the expected bulk BAF of the block's segments in the true frame,
-p = Σ_k u_k B_k / Σ_k u_k (A_k + B_k) over the normal and tumor clones, is compared with its
-mirror 1 − p by the binomial log-likelihood ratio Σ (b − a) logit p of the observed counts (a, b).
-A negative ratio swaps A and B in that block. Balanced copy numbers or a block without SNPs give
-0, and the frame is kept (status `undetermined`; it does not matter for balanced segments). The
-junction-vote orientation (section 3.4) and `truth/phasing.tsv` are not used. RCK's own fragment
-flip then has to recover the phase, as in the paper. `--clone-profiles` needs the SNP counts and
-refuses `--no-alleles`.
+**Step 1: clone profiles (`clone_profiles.py`).** One long table
+`chrom start end clone u cn_A cn_B` (1-based inclusive) for clones $i=1..n$ with cell fractions
+$u_i$:
+- `truth`: `truth/rck/rck.scnt.tsv` and `U` (cell fraction, not `V`) of `truth/proportions.tsv`
+  for `--clone-sample` (default: the first tumor sample).
+  - `rck.scnt.tsv` holds every clone's copy numbers $(a_{i,j},b_{i,j})$ with its ecDNA copies
+    folded in (`src/writers.py::_clone_cn_with_ecdna`), in the **true** haplotype frame.
+  - `clones.tsv` is not used: it holds chromosomal copies only.
+  - This is the deliberate truth exception above. It is optimistic: the copy numbers are exact
+    integers, while HATCHet's are rounded, capped (`cnmax`) and averaged over clones in high-copy
+    amplicons.
+- `hatchet`: `--hatchet-seg best.seg.ucn` (`cn_<clone>` = `A|B`, `u_<clone>`; 0-based half-open,
+  converted to 1-based inclusive), for real data.
+- Every clone must have the same segments on a chromosome. The normal clone is dropped from the
+  table RCK gets (RCK models tumor clones only), but kept for the expected BAF in step 5.
 
-**Segments (`rck_diag.py`).**
-1. The trimmed subgraph's segment (`reference`) edges, 1-based inclusive.
-2. A novel-adjacency end that is on no segment (a jump to an isolated node) gets a zero-length
-   anchor, so it is flanked like a region end.
-3. **Flanks.** Every run of contiguous segments gets one flank segment of `--flank-bp` (1 Mb)
-   on each side, with its clones' copy numbers. A gap of at most 2 × `--flank-bp` between two
-   runs is filled instead, split at its midpoint. Flanks stop at position 1 and at the end of the
-   profile on that chromosome. A chromosomal copy enters and leaves the subgraph through a flank,
-   which replaces `region_flank_cn` (section 5.4) in a form RCK handles natively.
-4. **Refinement.** RCK assumes copy numbers are constant within a segment. Every segment is cut
-   at novel-adjacency ends inside it and at phase-block boundaries (each block is one RCK
-   fragment, and fragments must align with segments), and at every change of any clone's copy
-   number when both parts keep at least `--refine-min-bp` (500 bp). Shorter slivers come from
-   the 1 bp offsets between the simulator's bins and its breakpoints; they take the copy number of
-   the larger part. Each cut adds an extremity pair joined only by a reference adjacency.
+**Step 2: novel adjacencies** (`novel_adjacencies`). The `variant` and `imputed_variant` edges of
+the trimmed subgraph, observed ones first. Each is dropped if:
+- an end has no orientation;
+- it is the reference join itself (`+` at $p$, `-` at $p+1$; section 2.4);
+- its two positions repeat an earlier kept edge.
 
-**Adjacencies.** Observed novel adjacencies go to `rck.adj.tsv`; imputed ones (section 2.4) to
-`rck.adj.imputed.tsv`. An imputed edge that is the reference join itself (`+` at p, `−` at
-p + 1) is dropped, as is any edge repeating the positions of an earlier one (observed edges are
-kept first). Reference adjacencies are not listed: RCK derives them from consecutive segments.
+Every adjacency end defines a **cut point**: a `+` end at $p$ forces a segment to end at $p$, a
+`-` end at $p$ forces one to end at $p-1$ (`cut_points`).
 
-**Labelling groups from junction reads (`--diag-labeling-groups block`, off by default).** *Added
-2026-11-13.* This passes the junction read labels (`junction_hap`, section 3.3) to RCK as its own
-labelling groups (`agt=L`).
+**Step 3: segments and flanks** (`subgraph_segments`, `with_flanks`).
+1. The trimmed subgraph's segment (`reference`) edges $(\mathrm{chr},\mathrm{POS\_1},\mathrm{POS\_2})$,
+   as RCK's 1-based inclusive segments (section 0.4). Overlapping edges are an error.
+2. A cut point outside every run of contiguous segments (an end on an isolated node) gets a
+   zero-length anchor, so it is flanked like a region end.
+3. **Flanks.** Runs of contiguous segments, and anchors, are merged when they touch.
+   - The first run on a chromosome gets a flank segment of `--flank-bp` (1 Mb) on its left; the
+     last run gets one on its right.
+   - Between two runs, a gap of at most 2 × `--flank-bp` is filled by two flank segments split at
+     its midpoint. A longer gap gets a `--flank-bp` flank on each side.
+   - Flanks stop at position 1 and at the last profile position of that chromosome.
+   - A chromosomal copy enters and leaves the subgraph through a flank. This replaces
+     `region_flank_cn` (section 5.4) in a form RCK handles natively.
+
+**Step 4: refinement** (`refine`). RCK assumes copy numbers are constant within a segment. Every
+segment and flank is cut:
+- always, at the cut points inside it and at phase-block boundaries (positions $kL_{\mathrm{pb}}$),
+  because each block is one RCK fragment and fragments must be unions of segments;
+- at every change point of any tumor clone's copy number (or profile gap), only when both parts
+  keep at least `--refine-min-bp` (500 bp).
+
+Shorter slivers come from the 1 bp offsets between the simulator's bins and its breakpoints and
+are not cut. Each final piece takes the copy numbers of the profile row that overlaps it most (the
+nearest row when none overlaps, logged when under half is covered). Each cut adds an extremity
+pair joined only by a reference adjacency.
+
+**Step 5: the observed phase frame** (`observed_frame_blocks`, `to_observed_frame`).
+- *Why.* `rck.scnt.tsv` is in the true haplotype frame. HATCHet's allele-specific copy numbers are
+  in the frame of the phased SNP counts it reads, here the observed frame of `obs/`, which flips
+  independently in every phase block (section 3.1). Handing RCK the true frame would leak the
+  phase it has to infer.
+- *Decision.* For every final piece $j$ in block $b$, the expected bulk BAF in the true frame, over
+  the normal and tumor clones, is
+
+  ```math
+  \bar p_j=\operatorname{clip}\Big(\frac{\sum_i u_i\,b_{i,j}}{\sum_i u_i\,(a_{i,j}+b_{i,j})},\ 10^{-3},\ 1-10^{-3}\Big),
+  \qquad
+  \mathrm{LLR}_b=\sum_{j\in b}\big(N^B_j-N^A_j\big)\,\ln\frac{\bar p_j}{1-\bar p_j}
+  ```
+
+  where $N^A_j$, $N^B_j$ are the observed (unoriented) SNP counts over the piece. This is the
+  binomial log-likelihood ratio of the counts under $\bar p_j$ against its mirror $1-\bar p_j$.
+- $\mathrm{LLR}_b<0$ swaps A and B of every piece in block $b$ (flip −1). Otherwise the frame is
+  kept.
+- $\mathrm{LLR}_b=0$ (balanced copy numbers, or no SNPs) is status `undetermined`; it does not
+  matter for balanced segments. A piece with zero total copy number adds nothing.
+- The junction-vote orientation (section 3.4) and `truth/phasing.tsv` are not used.
+- The result is RCK's allele-specific input: per clone, $\{\hat c_{i,j},\check c_{i,j}\}$ is the
+  pair $(a_{i,j},b_{i,j})$ in the observed frame. RCK's own fragment flip then has to recover the
+  phase, as in the paper. `--clone-profiles` needs the SNP counts and refuses `--no-alleles`.
+
+**Step 6: telomere positions** (`telomeres_of`). Every segment start with no segment ending just
+before it (`-`), and every segment end with none starting just after it (`+`). These are the outer
+ends of the flanks, also around long gaps. They are passed as `--telomere-positions`, adding to
+RCK's $T(R)$ the extremities where an inferred karyotype may have copy-number excess.
+
+**Step 7: adjacency files.** The adjacencies kept in step 2 are written as follows:
+- Observed novel adjacencies, RCK's $\tilde A_N$, go to `rck.adj.tsv`.
+- Imputed ones (section 2.4) go to `rck.adj.imputed.tsv`. This is not an RCK input: plain RCK would
+  treat them as observed calls, and its utilisation constraint (at least a fraction $P=1-$`fp`
+  present) would force most of them in. Only RCK-ecDNA reads them, with `--imputed-penalty`.
+- Reference adjacencies are not listed: RCK derives them from consecutive segments
+  (`get_ref_adjacencies_from_segments`).
+
+**Step 8: molecule groups** (`molecule_groups`).
+- Every path of `paths.tsv` (section 5.5) whose joins include at least two distinct observed novel
+  adjacencies becomes one molecule group $u\in\mathcal U$ (`agt=M`, `gid` = the path ID,
+  `support` = its `#NOV`).
+- Joins that are reference continuations are skipped. A path that uses an imputed or dropped
+  adjacency gives no group.
+- The paper requires all of a group's adjacencies to be present in one clone. RCK's code relaxes
+  this to a fraction $1-$`fp`; `fp` is left to RCK's default.
+
+**Step 9 (optional): labelling groups from junction reads** (`--diag-labeling-groups block`, off by
+default). *Added 2026-11-13.* This passes the per-end junction read labels
+(`junction_hap_obs_end1/2`, section 3.3) to RCK as its own labelling groups (`agt=L`). Labelling
+groups are a feature of RCK's code; they are not in the paper.
 
 *Why RCK needs them.*
 - RCK infers each novel adjacency's haplotype labelling (AA/AB/BA/BB) from the allele-specific
@@ -821,8 +1165,10 @@ labelling groups (`agt=L`).
      block with another grouped end. On the current simulator such junctions get `junction_hap`
      `mixed` and were simply left out. Per-end labels put their ends in the right groups.
 2. Each end is placed in the phase block of the segment it lies on.
-3. The ends of one block with one label form one group (`gid` `lab_<block>_<label>`, `aids`, and
-   `agl` = which end of each adjacency, 0 or 1), if there are at least two.
+3. The ends of one block with one label form one group if there are at least two:
+   - `gid` is `lab_<block>_<label>`;
+   - `aids` lists the adjacencies;
+   - `extra` is `agt=L;agl=<which end of each adjacency, 0 or 1>;phase_block=<block>;read_hap_obs=<label>`.
 
 *No group spans two blocks.*
 - Read haplotags are comparable only within a phase block: a real long-read phaser labels reads
@@ -864,12 +1210,12 @@ if their ends sit on the two sides of one reference adjacency.
 | file | RCK flag | contents |
 |---|---|---|
 | `rck.scnt.tsv` | `--scnt` | segments; `extra` = `cn={'clone1': {'A': .., 'B': ..}, ...}` (observed frame, tumor clones), `cnb=` the bounds, `kind=subgraph\|flank` |
-| `rck.adj.tsv` | `--adjacencies` | observed novel adjacencies; `extra` = `at=N`, `#NOV`, `#REF` (both ends' extremities), `junction_hap`, `imputed=0`, `edge_type` |
+| `rck.adj.tsv` | `--adjacencies` | observed novel adjacencies; `extra` = `at=N`, `#NOV`, `#REF` (both ends' extremities), `junction_hap`, `imputed=0`, `edge_type`; with `--diag-labeling-groups block` also `hap_obs_end1`, `hap_obs_end2` |
 | `rck.adj.imputed.tsv` | (none) | imputed candidates, same format, `imputed=1`; read only by `rck-ecdna --imputed-penalty` |
-| `rck.fragments.tsv` | `--fragments` | one fragment per phase block; `extra` keeps the junction-vote orientation for diagnostics |
-| `rck.telomeres.tsv` | `--telomere-positions` | segment ends with no segment next to them: the outer ends of the flanks |
-| `rck.adjgroups.tsv` | `--adjacency-groups` | molecule groups (`agt=M`), one per `paths.tsv` path with ≥ 2 observed novel adjacencies; `fp` left to RCK's default. With `--diag-labeling-groups block` also labelling groups (`agt=L;agl=…;phase_block=…;junction_hap=…`), one per phase block and junction read label (above) |
-| `rck.scnb.tsv` | `--scnb` | the bounds: RCK's `uniform-min-max` with min 0 and max = `--scnb-max` (default max(10, 2 × the largest input copy number); RCK's default 10 would cap a 20-copy ecDNA) |
+| `rck.fragments.tsv` | `--fragments` | one fragment $f$ per (chromosome, phase block), from its first to its last segment; `extra` = `phase_block`, and the junction-vote `vote_orientation`, `votes_same`, `votes_flip` for diagnostics |
+| `rck.telomeres.tsv` | `--telomere-positions` | `chr coord strand`: segment ends with no segment next to them (step 6) |
+| `rck.adjgroups.tsv` | `--adjacency-groups` | molecule groups (`agt=M;support=…`), one per `paths.tsv` path with ≥ 2 observed novel adjacencies; `fp` left to RCK's default. With `--diag-labeling-groups block` also labelling groups (`agt=L;agl=…;phase_block=…;read_hap_obs=…`), one per phase block and per-end read label (step 9) |
+| `rck.scnb.tsv` | `--scnb` | the bounds: RCK's `uniform-min-max` with min 0 and max = `--scnb-max` (default max(10, 2 × the largest per-haplotype input copy number); RCK's default 10 would cap a 20-copy ecDNA) |
 | `clone_proportions.tsv` | (none) | `clone, u`, tumor clones; only for bulk ecDNA proportions |
 | `diag_segments.tsv`, `diag.log` | (none) | every segment with origin, block and copy numbers; counts and what was dropped |
 
@@ -941,13 +1287,13 @@ and `obs/adjacency.tsv`. For every output folder:
 
      ```math
      \sigma=\frac{\sum_t \ell_t\,\mathrm{cn}^B_t}{\sum_t \ell_t\,(\mathrm{cn}^A_t+\mathrm{cn}^B_t)},
-     \qquad \mathrm{cn}^h_t=\sum_{k} u_k\,\mathrm{cn}^h_{t,k}
+     \qquad \mathrm{cn}^h_t=\sum_{i} u_i\,\mathrm{cn}^h_{t,i}
      ```
 
      where:
      - $t$ runs over the `rck.scnt.tsv` segments overlapping the edge, with overlap length
        $\ell_t$;
-     - $u_k$ is clone $k$'s share of the first tumor sample (normal cells included), so every
+     - $u_i$ is clone $i$'s share of the first tumor sample (normal cells included), so every
        species and chromosome covering the segment counts, as the SNP reads do
        (`::truth_segment_haplotypes`, `::truth_seg_hap`).
 
@@ -965,7 +1311,7 @@ and `obs/adjacency.tsv`. For every output folder:
      where:
      - $\sigma_B$ is the column `B_SHARE`;
      - $\phi\in\lbrace AA,AB,BA,BB\rbrace$ is a haplotype labelling;
-     - $c_\phi=\sum_k u_k\,\mathrm{cn}_{\phi,k}$ is its bulk copy number;
+     - $c_\phi=\sum_i u_i\,\mathrm{cn}_{\phi,i}$ is its bulk copy number;
      - $\#_B(\phi)$ counts the B's in $\phi$. A crossing copy reports either end's haplotype
        with equal probability, as the simulator draws it (`::b_share`).
 
@@ -1036,6 +1382,15 @@ It exits 1 on any failure.
   (`MIN_SNPS_ALLELE`). A segment with 3–4 SNPs has a haplotype call but no allele-specific copy
   numbers.
 - `strat2_*` (the Mahalanobis statistic) is computed but unused.
+- **Two depth signals.** Graph weights and amplification use the aggregated (and optionally
+  normal-corrected) depth of section 2.1. `CN_*`, `cn_profile.tsv`, the γ fit and θ use the raw
+  1 kb windows (section 5). With the default `--depth-mode tumor` the two differ only by
+  aggregation.
+- **One-base SNP window offset** between the subgraph's segment lookup and the DIAG's
+  observed-frame check (section 0.4). It changes at most one SNP per segment.
+- **The bulk-route DIAG is not written here.** RCK-ecDNA builds it from the subgraph folder (RCK
+  `docs/ecDNA.md` §2), so its normalisation (phantom contraction, parallel-edge merging, terminals)
+  is documented there.
 - **`--clone-profiles truth` is optimistic** (exact integer copy numbers) and is the one place
   this stage reads `truth/` (section 5.6). The observed frame is decided per phase block from SNP
   counts; a block with imbalanced copy numbers but no SNPs keeps the true frame.
@@ -1088,6 +1443,7 @@ Point `--sim-dir` at the simulation output folder or its `obs/` subfolder. The s
 ├── extremity.tsv              required: breakpoint ends (extremities)
 ├── path.tsv                   optional: long-read walks (discovery, paths.tsv)
 ├── adjacency_allele.tsv       optional: junction reads split by haplotype
+├── adjacency_allele_ends.tsv  optional: phased junction reads per end (needed by --diag-labeling-groups block)
 └── windows/
     ├── window.tsv.gz          required: 1 kb bin coordinates
     ├── window.depth.npz       required: depth matrix, key "mat", bins x samples
@@ -1108,6 +1464,12 @@ Point `--sim-dir` at the simulation output folder or its `obs/` subfolder. The s
 | `snp.tsv.gz` | `#CHR POS0` | SNP positions |
 | `snp.Aallele.npz`, `snp.Ballele.npz` | `mat` | Phased allele counts; the tumor column(s) chosen by `--sample` are used for annotation, every column for the γ fit |
 | `adjacency_allele.tsv` | `AID #NOV_A #NOV_B #NOV_U` | Junction allele labels, joined to `adjacency.tsv` by `AID` |
+| `adjacency_allele_ends.tsv` | `AID EID-1 #NOV_A-1 #NOV_B-1 EID-2 #NOV_A-2 #NOV_B-2` | Per-end read labels (section 3.3), matched by `AID` and extremity; only with `--diag-labeling-groups block` |
+
+With `--clone-profiles truth`, `truth/rck/rck.scnt.tsv` (`chr start end extra` with `cn=`) and
+`truth/proportions.tsv` (`KIND SAMPLE ID U`) are also read, from `--truth-dir` (default: the run
+folder). With `--clone-profiles hatchet`, `--hatchet-seg` (`#CHR START END [SAMPLE] cn_<clone>
+u_<clone>`) is read instead (section 5.6).
 
 If the allele files are missing, the script still runs and leaves the allele columns empty.
 `window.rdr.npz`, `window.rdcount.npz` and `snp.Tallele.npz` are not used (A + B already equals
@@ -1221,7 +1583,7 @@ because COLO320 used larger HATCHet bins.
 | `--flank-bp` | 1000000 | Flank segment on each side of every region |
 | `--refine-min-bp` | 500 | Minimum part length for a split at a clone copy-number change |
 | `--scnb-max` | max(10, 2 × max copy number) | Upper copy-number bound in `cnb` / `rck.scnb.tsv` |
-| `--diag-labeling-groups` | `none` | `block`: RCK labelling groups from `junction_hap`, one per phase block and label (section 5.6) |
+| `--diag-labeling-groups` | `none` | `block`: RCK labelling groups from the per-end read labels `junction_hap_obs_end1/2`, one per phase block and label; needs `obs/adjacency_allele_ends.tsv` (section 5.6) |
 
 `rck_inputs.py <SIM_DIR>` on its own prints the γ fit of every sample.
 
@@ -1267,7 +1629,8 @@ python simulations/check_segment_blocks.py <subgraph folder> [<subgraph folder> 
     ├── paths.tsv          clipped long-read paths             (rck_inputs.py)
     ├── nodes_full.tsv     with --write-full
     ├── edges_full.tsv     with --write-full
-    └── truth_coverage.tsv with --truth-segments
+    ├── truth_coverage.tsv with --truth-segments
+    └── rck_input/         with --clone-profiles: the labelled DIAG in RCK's formats (section 5.6)
 ```
 
 **`discovered_amplicons.json`**: one entry per amplicon, in rank order.

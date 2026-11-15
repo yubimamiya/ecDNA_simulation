@@ -184,6 +184,10 @@ l3_mixture:
   num_cells: 1000              # N; used only when per_cell_sampling is true
   per_cell_sampling: false     # false uses psi directly; true averages per-cell draws
   per_cell_dispersion: 2.0     # NegBinomial dispersion for per-cell ecDNA counts when sampling
+  integer_psi: false           # true rounds each clone's psi to a whole number (>= 1 for a carrier)
+                               # before phi and the reads are formed, so the reads, the clone
+                               # karyotypes in truth/rck/ (which always fold in round(psi)) and
+                               # the truth tables agree; false keeps psi real-valued
   length_correction: true      # convert clone proportions u to read proportions v by genome length
 
 # ---- L4: counts ---- #

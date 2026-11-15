@@ -24,6 +24,13 @@ bulk route (subgraphs/bench_IW/) and, with
     python bench_IW.py --cnp rebuild [RUN ...]   # multi-clone subgraphs of the accepted seeds
     python bench_IW.py check-shared              # clones identical across accepted runs
 
+Variant: `--set iw_intpsi` (first argument) works on bench_IW_intpsi instead: make_scenarios.py's
+`--set iw_intpsi`, bench_IW with l3_mixture.integer_psi true (whole-number psi per clone), in
+configs/bench_IW_intpsi/, runs/bench_IW_intpsi/ (a link to /n/fs/yubi-iw/runs/bench_IW_intpsi/runs),
+subgraphs/bench_IW_intpsi/ and subgraphs/bench_IW_intpsi_cnp/. Same seeds, draws and checks.
+
+    python bench_IW.py --set iw_intpsi scenario hard_S4 --accept 4 --candidates 20
+
 Layout (relative to simulations/; BENCH_IW_ROOT=<dir> puts all four under <dir> instead):
     configs/bench_IW/<scenario>_s<seed>.yaml   configs of every seed tried (tracked)
     configs/bench_IW/seeds.tsv                 accepted and rejected seeds (tracked)
@@ -44,11 +51,21 @@ sys.path.insert(0, HERE)
 
 import bench_nested as bn  # noqa: E402
 
+# --set (only as the first argument, before bn.main parses the rest): which make_scenarios set
+SETS = {"iw": "bench_IW", "iw_intpsi": "bench_IW_intpsi"}
+SET = "iw"
+if len(sys.argv) > 2 and sys.argv[1] == "--set":
+    SET = sys.argv[2]
+    if SET not in SETS:
+        sys.exit("bench_IW.py: --set must be one of {s}".format(s=", ".join(SETS)))
+    del sys.argv[1:3]
+NAME = SETS[SET]
+
 ROOT = os.environ.get("BENCH_IW_ROOT")
-CONFIGS = os.path.join(ROOT, "configs") if ROOT else os.path.join(HERE, "configs", "bench_IW")
-RUNS = os.path.join(ROOT, "runs") if ROOT else os.path.join(HERE, "runs", "bench_IW")
-SUBGRAPHS = os.path.join(ROOT, "subgraphs") if ROOT else os.path.join(HERE, "subgraphs", "bench_IW")
-SUBGRAPHS_CNP = os.path.join(ROOT, "subgraphs_cnp") if ROOT else os.path.join(HERE, "subgraphs", "bench_IW_cnp")
+CONFIGS = os.path.join(ROOT, "configs") if ROOT else os.path.join(HERE, "configs", NAME)
+RUNS = os.path.join(ROOT, "runs") if ROOT else os.path.join(HERE, "runs", NAME)
+SUBGRAPHS = os.path.join(ROOT, "subgraphs") if ROOT else os.path.join(HERE, "subgraphs", NAME)
+SUBGRAPHS_CNP = os.path.join(ROOT, "subgraphs_cnp") if ROOT else os.path.join(HERE, "subgraphs", NAME + "_cnp")
 CNP_FLAGS = ["--clone-profiles", "truth", "--diag-labeling-groups", "block"]
 # Discovery: an amplicon is any component of >= 2 breakpoint clusters joined by junctions with >= 20
 # reads (bench_nested: >= 5 clusters, >= 5 reads). A one-interval species with two breakpoints has 4
@@ -114,5 +131,5 @@ def extra_commands(sub):
 
 
 if __name__ == "__main__":
-    bn.configure("iw", "bench_IW", CONFIGS, RUNS, SUBGRAPHS, SUBGRAPHS_CNP, CNP_FLAGS, EXTRA_SUBGRAPH_FLAGS)
+    bn.configure(SET, NAME, CONFIGS, RUNS, SUBGRAPHS, SUBGRAPHS_CNP, CNP_FLAGS, EXTRA_SUBGRAPH_FLAGS)
     bn.main(doc=__doc__, extra=extra_commands)

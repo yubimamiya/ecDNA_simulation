@@ -229,7 +229,29 @@ def _abundance(block, sids, shares, positive, carrier_u, rng) -> dict:
                 psi[sid][cid] = float(
                     rng.negative_binomial(dispersion, prob, size=cells).mean()
                 )
+
+    if _integer_psi(block):
+        # NB: RCK models a clone as one integer karyotype, and writers._clone_cn_with_ecdna
+        # folds round(psi) into it (truth/rck/). Rounding here, before the burden is formed,
+        # makes the reads (phi = sum_k u_k psi_k), the clone karyotypes and the truth tables
+        # carry the same psi. A carrier keeps at least one copy, so rounding never removes a
+        # species from a clone. Draws nothing, so every other stream is unchanged.
+        psi = {
+            sid: {
+                cid: float(max(1, int(np.rint(value)))) if value > 0 else 0.0
+                for cid, value in per_clone.items()
+            }
+            for sid, per_clone in psi.items()
+        }
     return psi
+
+
+def _integer_psi(block) -> bool:
+    """l3_mixture.integer_psi: absent or false keeps psi real-valued (the default)."""
+    value = block.get("integer_psi", False)
+    if not isinstance(value, bool):
+        raise ValueError(f"l3_mixture.integer_psi must be true or false, got {value!r}")
+    return value
 
 
 def build_mixture(cfg: dict, grid, clone_set, species, rng=None) -> Mixture:

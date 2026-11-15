@@ -30,6 +30,13 @@ from AmpliconRepository statistics) and written into the config, so each config 
 
     python make_scenarios.py --set iw                   # first two seeds of each scenario's block
     python make_scenarios.py --set iw --only hard_S4 --seeds 16001
+
+`--set iw_intpsi` writes bench_IW_intpsi (configs/bench_IW_intpsi/): bench_IW with one change,
+l3_mixture.integer_psi true, so each clone's ecDNA copies (psi) are whole numbers before the reads
+are simulated. Scenarios, seed blocks, draws and checks are bench_IW's, so a seed gives the same
+structures in both sets. Why: bench_IW's psi is real-valued, the reads carry it, but the clone
+karyotypes in truth/rck/ (the multi-clone route's --clone-profiles truth input) fold in round(psi);
+with integer psi the reads, that input and the scoring truth agree (CHANGELOG, 2026-11-14).
 """
 
 import argparse
@@ -239,6 +246,7 @@ def iw_draw(name, seed):
                          "copies": copies}}
 
 
+
 SETS = {
     "bench": {"base": "simulation.yaml", "out": "configs/bench", "common": BASE, "scenarios": SCENARIOS,
               "seeds": [1, 2, 3]},
@@ -248,6 +256,11 @@ SETS = {
     "iw": {"base": NESTED_BASE_CONFIG, "out": os.path.join(HERE, "configs", "bench_IW"), "common": IW_BASE,
            "scenarios": IW_SCENARIOS, "seeds": {name: seeds[:2] for name, seeds in IW_SEEDS.items()},
            "intent": IW_INTENT, "seed_blocks": IW_SEEDS, "draw": iw_draw},
+    # bench_IW with whole-number psi (module docstring); everything else shared with "iw"
+    "iw_intpsi": {"base": NESTED_BASE_CONFIG, "out": os.path.join(HERE, "configs", "bench_IW_intpsi"),
+                  "common": dict(IW_BASE, l3_mixture=dict(IW_BASE["l3_mixture"], integer_psi=True)),
+                  "scenarios": IW_SCENARIOS, "seeds": {name: seeds[:2] for name, seeds in IW_SEEDS.items()},
+                  "intent": IW_INTENT, "seed_blocks": IW_SEEDS, "draw": iw_draw},
 }
 
 
@@ -292,8 +305,8 @@ def write_config(cfg, out, name, seed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--set", choices=sorted(SETS), default="bench",
-                        help="scenario set: bench (default), nested (bench_nested) or iw (bench_IW), "
-                             "the last two from the demo7 config")
+                        help="scenario set: bench (default), nested (bench_nested), iw (bench_IW) or iw_intpsi "
+                             "(bench_IW_intpsi: bench_IW with integer psi), the last three from the demo7 config")
     parser.add_argument("--base", default=None, help="default config to start from (default: the set's base config)")
     parser.add_argument("--out", default=None, help="directory for the generated configs (default: configs/bench, "
                                                    "configs/bench_nested or configs/bench_IW next to this script)")

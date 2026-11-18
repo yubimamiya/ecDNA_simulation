@@ -181,7 +181,7 @@ which adds telomeres to $T(R)$.
 |---|---|---|
 | $\mathrm{NOV}(a)$, $\mathrm{REF}(x)$ | read support of novel adjacency $a$ (`#NOV`), reads continuing along the reference at extremity $x$ (`#REF`) | 1, 2.5, 5.2 |
 | $d_i$, $d^T_i$, $d^N_i$ | depth of bin $i$; tumor and normal depth | 2.1 |
-| $T_c$, $\tilde d_c$, $\operatorname{MAD}_c$, $k_{\mathrm{mad}}$, $k_{\mathrm{cn}}$ | amplification threshold of chromosome $c$ and its parts | 2.2 |
+| $T_c$, $\tilde d_c$, $\mathrm{MAD}_c$, $k_{\mathrm{mad}}$, $k_{\mathrm{cn}}$ | amplification threshold of chromosome $c$ and its parts | 2.2 |
 | $x_1..x_{N_c}$, $s$, $\bar x_s$, $\mathcal S_c$, $\Lambda_c$, $\lambda_{\mathrm{pen}}$ | bin depths of chromosome $c$, a depth segment, its mean, the set of depth segments, the segmentation penalty and its scale | 2.3 |
 | $D_v$, $S_v$, $Z_v$, $p_v$, $\Delta_v$, $q_v$, $\mathbf m_{\mathrm{bg}}$, $\Sigma_{\mathrm{bg}}$ | node depth, novel-adjacency support, robust z-score and p-value, Mahalanobis distance and p-value, background mean and covariance | 2.6 |
 | $L_{\mathrm{pb}}$, $b$ | phase-block length, phase-block index | 3.1 |
@@ -312,7 +312,7 @@ With `--depth-mode normal-corrected`, depth is replaced by a library-normalised 
 ratio, expressed in tumor-depth units:
 
 ```math
-d_i \;\leftarrow\; \frac{d^{T}_i / \sum_j d^{T}_j}{d^{N}_i / \sum_j d^{N}_j}\;\cdot\;\operatorname{median}_j\, d^{T}_j
+d_i \;\leftarrow\; \frac{d^{T}_i / \sum_j d^{T}_j}{d^{N}_i / \sum_j d^{N}_j}\;\cdot\;\mathrm{median}_j\, d^{T}_j
 ```
 
 where:
@@ -327,12 +327,12 @@ Computed by `subgraph_construct.py::load_windows`, after aggregation. Then, per 
 For each chromosome $c$:
 
 ```math
-T_c \;=\; \min\!\Big(\tilde d_c + k_{\mathrm{mad}}\cdot 1.4826\,\operatorname{MAD}_c,\;\; k_{\mathrm{cn}}\,\tilde d_c\Big)
+T_c \;=\; \min\!\Big(\tilde d_c + k_{\mathrm{mad}}\cdot 1.4826\,\mathrm{MAD}_c,\;\; k_{\mathrm{cn}}\,\tilde d_c\Big)
 ```
 
 where:
 - $\tilde d_c$ is the median of the chromosome's aggregated bin depths (missing values ignored);
-- $\operatorname{MAD}_c$ is their median absolute deviation (after the replacement above), which scipy's
+- $\mathrm{MAD}_c$ is their median absolute deviation (after the replacement above), which scipy's
   `median_abs_deviation(..., scale='normal')` multiplies by $1.4826$, so the term is a robust
   estimate of the standard deviation [Rousseeuw & Croux 1993](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#rousseeuw1993);
 - $k_{\mathrm{mad}}$ is `--mad-mult` (1.5) and $k_{\mathrm{cn}}$ is `--cn-mult` (1.5).
@@ -358,12 +358,12 @@ below $\Lambda_c$. This approximately minimises
 ```math
 \sum_{s\in\mathcal S_c}\sum_{i\in s}\big(x_i-\bar x_s\big)^2 \;+\; \Lambda_c\,\big(|\mathcal S_c|-1\big),
 \qquad
-\Lambda_c \;=\; \widehat{\operatorname{Var}}(x)\,\ln N_c\,\cdot\,\lambda_{\mathrm{pen}}
+\Lambda_c \;=\; \widehat{\mathrm{Var}}(x)\,\ln N_c\,\cdot\,\lambda_{\mathrm{pen}}
 ```
 
 where:
 - $\mathcal S_c$ is the set of depth segments $s$ and $\bar x_s$ is the mean of segment $s$;
-- $\widehat{\operatorname{Var}}(x)$ is the population variance (`np.var`) of the chromosome's
+- $\widehat{\mathrm{Var}}(x)$ is the population variance (`np.var`) of the chromosome's
   bins, including any amplified bins;
 - $\lambda_{\mathrm{pen}}$ is `--penalty-scale` (1.0).
 
@@ -442,7 +442,7 @@ its variant and imputed-variant edge weights (0 when it has none). The medians a
 nodes of the full graph.
 
 ```math
-Z_v=\frac{D_v-\operatorname{median}_u D_u}{\max\!\big(1.4826\,\operatorname{MAD}_u(D_u),\,10^{-6}\big)},
+Z_v=\frac{D_v-\mathrm{median}_u D_u}{\max\!\big(1.4826\,\mathrm{MAD}_u(D_u),\,10^{-6}\big)},
 \qquad p_v = 1-\Phi(Z_v)
 ```
 
@@ -524,7 +524,7 @@ The haplotype call `seg_hap`, written $h_{\mathrm{seg}}$, is `hap_call(BAF, n_sn
 
 ```math
 h_{\mathrm{seg}}=\begin{cases}
-\mathrm{unknown} & n_{\mathrm{snps}}<m_{\mathrm{snp}} \text{ or no allele reads}\\
+\mathrm{unknown} & n_{\mathrm{snps}} \lt m_{\mathrm{snp}} \text{ or no allele reads}\\
 \mathrm{A} & \mathrm{BAF}\le \kappa\\
 \mathrm{B} & \mathrm{BAF}\ge 1-\kappa\\
 \mathrm{AB} & \text{otherwise}
@@ -551,7 +551,7 @@ For an observed junction with phased reads $r_A$ and $r_B$ and unphased reads $r
 ```math
 f_B=\frac{r_B}{r_A+r_B},\qquad
 h_{\mathrm{junc}}=\begin{cases}
-\mathrm{unphased} & r_A+r_B<m_{\mathrm{ph}}\\
+\mathrm{unphased} & r_A+r_B \lt m_{\mathrm{ph}}\\
 \mathrm{B} & f_B\ge \pi\\
 \mathrm{A} & f_B\le 1-\pi\\
 \mathrm{mixed} & \text{otherwise}
@@ -607,7 +607,7 @@ its two flanks whose own call, $h_{\mathrm{seg}}$ computed from the piece's **ob
 "flip" otherwise. Votes come from the **full** graph's junctions, before trimming.
 
 ```math
-o_b=\operatorname{sign}\big(V^{\mathrm{same}}_b - V^{\mathrm{flip}}_b\big)\in\{1,-1,0\}
+o_b=\mathrm{sign}\big(V^{\mathrm{same}}_b - V^{\mathrm{flip}}_b\big)\in\{1,-1,0\}
 ```
 
 where:
@@ -672,7 +672,7 @@ Seeds are chosen on the full graph.
   weight $\ge$ `--strong-sv-support`. The edge may be observed or imputed. With `--observed-seeds-only`,
   imputed adjacencies are excluded: their weight is a depth (often 30 or more), so without the
   flag every depth-amplified region seeds itself, including ordinary copy-number gains.
-- **Depth seeds:** nodes $v$ with $D_v \ge$ `--seed-cn-mult` $\times \operatorname{median}_u D_u$
+- **Depth seeds:** nodes $v$ with $D_v \ge$ `--seed-cn-mult` $\times \mathrm{median}_u D_u$
   and $p_v <$ `--seed-pval` ($D_v$, $p_v$ of section 2.6).
 
 The median runs over the graph's nodes, which sit at breakpoints and so mostly inside the
@@ -812,8 +812,8 @@ $\big(r_g/0.05,\ \sqrt{\max(D_g,0)}/0.02\big)$. A chromosome with fewer than 6 b
 segment. These segments $k$ exist only inside this fit. Segment $k$ has $|k|$ blocks and
 
 ```math
-R_k=\operatorname{mean}_{g\in k} r_g,\qquad
-M_k=\tfrac12-\sqrt{\max\big(\operatorname{mean}_{g\in k}D_g,\,0\big)},\qquad
+R_k=\mathrm{mean}_{g\in k} r_g,\qquad
+M_k=\tfrac12-\sqrt{\max\big(\mathrm{mean}_{g\in k}D_g,\,0\big)},\qquad
 w_k=\frac{|k|}{\sum_{k'} |k'|}
 ```
 
@@ -829,8 +829,8 @@ n^{\mathrm{min}}_k=\frac{\tau_k M_k-(1-\rho)}{\rho}
 ```
 
 ```math
-\hat n^{\mathrm{maj}}_k=\max\!\big(0,\operatorname{round}(n^{\mathrm{maj}}_k)\big),\qquad
-\hat n^{\mathrm{min}}_k=\max\!\big(0,\operatorname{round}(n^{\mathrm{min}}_k)\big)
+\hat n^{\mathrm{maj}}_k=\max\!\big(0,\mathrm{round}(n^{\mathrm{maj}}_k)\big),\qquad
+\hat n^{\mathrm{min}}_k=\max\!\big(0,\mathrm{round}(n^{\mathrm{min}}_k)\big)
 ```
 
 ```math
@@ -860,7 +860,7 @@ where:
 **Step 4: ploidy classes.** Each grid point has a tumor ploidy
 $\Pi_T=\sum_k w_k(\hat n^{\mathrm{maj}}_k+\hat n^{\mathrm{min}}_k)$ and a cell ploidy
 $\Pi_C=\sum_k w_k\tau_k$. Points with $\Pi_T\in[1.5,6.5]$ fall into class
-$K=2\operatorname{round}(\Pi_T/2)\in\{2,4,6\}$. The point of lowest $\mathcal S$ in each class is
+$K=2\mathrm{round}(\Pi_T/2)\in\{2,4,6\}$. The point of lowest $\mathcal S$ in each class is
 kept, with its $c^{*}_{\mathrm{med},K}$ and $\rho^{*}_K$, and it gives
 
 ```math
@@ -1092,7 +1092,7 @@ pair joined only by a reference adjacency.
   the normal and tumor clones, is
 
   ```math
-  \bar p_j=\operatorname{clip}\Big(\frac{\sum_i u_i\,b_{i,j}}{\sum_i u_i\,(a_{i,j}+b_{i,j})},\ 10^{-3},\ 1-10^{-3}\Big),
+  \bar p_j=\mathrm{clip}\Big(\frac{\sum_i u_i\,b_{i,j}}{\sum_i u_i\,(a_{i,j}+b_{i,j})},\ 10^{-3},\ 1-10^{-3}\Big),
   \qquad
   \mathrm{LLR}_b=\sum_{j\in b}\big(N^B_j-N^A_j\big)\,\ln\frac{\bar p_j}{1-\bar p_j}
   ```

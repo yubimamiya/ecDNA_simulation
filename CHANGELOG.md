@@ -51,6 +51,12 @@ on 2026-11-20). Every option is off by default; existing configs and runs are un
 - **`bench_nested.py dryrun`** (any set, so also `bench_IW.py --set ... dryrun`): simulate and check
   candidate seeds in parallel, no subgraphs, no `seeds.tsv`; rows in `configs/<set>/dryrun.tsv`.
   Dry run of iw_allelic (8 candidates per scenario, 2026-11-20): `configs/bench_IW_allelic/`.
+- **Revised checks after the dry run** (Yubi, 2026-11-20): `is_clean` counts cross-species violations only
+  (breakpoints within one bin; `is_hom_same`, `is_hom`, `is_recip`; an extremity shared by adjacencies of
+  different species); reuse inside one species is allowed and sets the stratum: per scenario 2 `clean`
+  (no reuse) + 2 `reuse` cases (`cmd_scenario_strata`). `mixed` needs each relation on ≥ 20% of the shared
+  bases. `check-shared --reference RUN_DIR`. `bench_IW_allelic.sbatch` builds the set (no Gurobi).
+  On the 24 dry-run seeds: 11 pass (4 / 4 / 3); both strata already full for the two `opp` scenarios.
 - Docs: `simulations/README.md` §2 S3 (allelic siblings), S5 (per-species weights), §5.6
   (bench_IW_allelic); commented keys in `simulation.yaml`.
 

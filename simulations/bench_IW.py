@@ -114,16 +114,18 @@ def shared_state(run_dir):
 
 
 def cmd_check_shared(args):
-    """Compare every accepted run with the first: CONFIGS/shared_clones.tsv; exit 1 on a difference."""
+    """Compare every accepted run with the first (or with --reference, a run of another set):
+    CONFIGS/shared_clones.tsv; exit 1 on a difference."""
     runs = bn.accepted_runs()
     if not runs:
         bn.log("no accepted runs")
         return 1
-    first = shared_state(os.path.join(RUNS, runs[0][1]))
+    reference = args.reference or os.path.join(RUNS, runs[0][1])
+    first = shared_state(reference)
     rows = []
     for scenario, run in runs:
         state = shared_state(os.path.join(RUNS, run))
-        row = {"scenario": scenario, "run": run, "reference": runs[0][1]}
+        row = {"scenario": scenario, "run": run, "reference": os.path.basename(reference.rstrip("/"))}
         row.update({key: state[key] == first[key] for key in first})
         rows.append(row)
     frame = pd.DataFrame(rows)
@@ -137,6 +139,8 @@ def cmd_check_shared(args):
 
 def extra_commands(sub):
     p = sub.add_parser("check-shared", help="check that every accepted run shares the clones (shared_clones.tsv)")
+    p.add_argument("--reference", default=None, metavar="RUN_DIR",
+                   help="compare with this run (e.g. a bench_IW_intpsi run) instead of the first accepted one")
     p.set_defaults(func=cmd_check_shared)
 
 

@@ -271,7 +271,8 @@ IW_ALLELIC_SCENARIOS = {
                          "l3_mixture": {"ecdna_clone_weights_per_species": IW_MIRROR_WEIGHTS}},
 }
 # bench_nested.check_seed flags (module docstring there): sibling (inside the outer), opp / mixed (relative
-# haplotype), is_clean (no breakpoint within a bin of the other species'; Part A's is_* 0 on the truth),
+# haplotype; mixed: each relation on >= 20% of shared bases), is_clean (cross-species: no breakpoint within a
+# bin of the other species', no homologous / reciprocal IS violation, no extremity shared across species),
 # minor (every species >= IW_MIN_BULK bulk copies), mirror (each species' larger psi in its intended clone)
 IW_ALLELIC_BASE_INTENT = {"sibling", "is_clean", "minor", "cap3", "footprint", "placed"}
 IW_ALLELIC_INTENT = {
@@ -283,6 +284,7 @@ IW_ALLELIC_INTENT = {
 IW_ALLELIC_SEEDS = {name: list(range(10000 + 1000 * i + 1, 10000 + 1000 * i + 100))
                     for i, name in enumerate(IW_ALLELIC_SCENARIOS, start=len(IW_SCENARIOS) + 1)}
 IW_MIN_BULK = 4.0
+IW_ALLELIC_STRATA = {"clean": 2, "reuse": 2}
 
 
 def iw_allelic_draw(name, seed):
@@ -316,7 +318,11 @@ SETS = {
                    "seeds": {name: seeds[:2] for name, seeds in IW_ALLELIC_SEEDS.items()},
                    "intent": IW_ALLELIC_INTENT, "seed_blocks": IW_ALLELIC_SEEDS, "draw": iw_allelic_draw,
                    "seed_columns": ["sibling_inside", "sibling_opp_frac", "sibling_opp_bp", "sibling_same_bp",
-                                    "breakpoint_gap_min", "is_truth", "bulk_min", "psi"]},
+                                    "breakpoint_gap_min", "is_truth", "is_ext_within", "is_ext_cross", "ext_stratum",
+                                    "bulk_min", "psi"],
+                   # per scenario: 2 cases whose truth is fully IS-clean and 2 with extremity reuse inside one
+                   # species (harder outer walks); bench_nested.cmd_scenario_strata (Yubi, 2026-11-20)
+                   "strata": {"column": "ext_stratum", "quota": IW_ALLELIC_STRATA}},
 }
 
 

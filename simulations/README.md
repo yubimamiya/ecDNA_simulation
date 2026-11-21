@@ -1018,13 +1018,21 @@ scoring does, from the RCK-cnp checkout beside this repository (`$RCK_ROOT` over
 |---|---|---|
 | sibling | all | ≥ 80% of the sibling's bases on the outer species' walk |
 | opp | `sib_opp_*` | the sibling on the other haplotype on ≥ 90% of the shared bases |
-| mixed | `sib_mixed_mirror` | shared bases on the other haplotype and on the same one |
-| is_clean | all | no sibling segment boundary within 1 bin (≤ 1 kb) of an outer one, and `rck_eval.score_truth` gives `is_ext` = `is_hom_same` = `is_hom` = `is_recip` = 0 |
+| mixed | `sib_mixed_mirror` | each relation (other haplotype, same haplotype) on ≥ 20% of the shared bases |
+| is_clean | all | cross-species only: no sibling segment boundary within 1 bin (≤ 1 kb) of an outer one; `is_hom_same` = `is_hom` = `is_recip` = 0 over the whole truth (`rck_eval`); no extremity whose distinct novel adjacencies come from different species. Reuse inside one species is allowed |
 | minor | all | every species ≥ 4 bulk copies ($\varphi$ of tumor1, after rounding) |
 | mirror | `*_mirror` | each species' largest $\psi_{s,k}$ is in the clone of its largest weight, and only there |
 
+**Strata** (Yubi, 2026-11-20: some hard cases pretty hard, the simple ones simple): per scenario `scenario`
+accepts 2 `clean` cases (no extremity reused at all: the truth is fully IS-clean) and 2 `reuse` cases (an
+extremity reused inside one species by ecSimulator's duplication / translocation loop, the harder outer
+walks), taking candidates in order and rejecting a passing seed whose stratum is full
+(`bench_nested.py::cmd_scenario_strata`).
+
 `seeds.tsv` gains `sibling_inside`, `sibling_opp_frac`, `sibling_opp_bp`, `sibling_same_bp`,
-`breakpoint_gap_min`, `is_truth`, `bulk_min` and `psi` for this set.
+`breakpoint_gap_min`, `is_truth`, `is_ext_within`, `is_ext_cross`, `ext_stratum`, `bulk_min` and `psi` for
+this set. `check-shared --reference RUN_DIR` compares the clones with a run of another set (here
+bench_IW_intpsi `hard_S2_s15003`). The whole set is built by one CPU job, `bench_IW_allelic.sbatch`.
 
 `bench_nested.py dryrun` (any set) simulates and checks the first `--candidates` seeds of each scenario in
 parallel (`--jobs`), with no subgraphs and no `seeds.tsv`, into `configs/<set>/dryrun.tsv`; a later

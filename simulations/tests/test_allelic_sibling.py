@@ -329,5 +329,79 @@ class SeedCheckHelpers(unittest.TestCase):
         self.assertEqual(self.bn.min_gap({'chr1': [5000]}, {'chr2': [5000]}), float('inf'))
 
 
+RCK_ROOT = Path(os.environ.get('RCK_ROOT', HERE.parent.parent / 'RCK-cnp'))
+
+
+@unittest.skipUnless((RCK_ROOT / 'rck' / 'ecdna' / 'rck_eval.py').exists(), 'RCK-cnp checkout not found (RCK_ROOT)')
+class ExtremityReuse(unittest.TestCase):
+    """bench_nested.extremity_reuse: within-species vs cross-species extremity reuse (is_clean, strata)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import bench_nested
+        if str(RCK_ROOT) not in sys.path:
+            sys.path.append(str(RCK_ROOT))
+        from rck.ecdna import rck_eval
+        from rck.ecdna.evaluate import CStep, Cycle
+        cls.bn, cls.re, cls.CStep, cls.Cycle = bench_nested, rck_eval, CStep, Cycle
+
+    def cycle(self, name, spans):
+        return self.Cycle(name=name, weight=1.0, orderings=[[self.CStep('chr1', a, b, 'A', '+') for a, b in spans]])
+
+    def test_within_species_reuse(self):
+        # 100-199 then 400-499 then 100-199 again then 700-799: the end of 100-199 joins both 400 and 700
+        one = self.cycle('ecdna1', [(100, 199), (400, 499), (100, 199), (700, 799)])
+        other = self.cycle('ecdna2', [(1000, 1099), (1300, 1399)])
+        within, cross = self.bn.extremity_reuse([one, other], self.re)
+        self.assertGreaterEqual(within, 1)
+        self.assertEqual(cross, 0)
+
+    def test_cross_species_reuse(self):
+        # both species leave the end of 100-199 (position 199, +) for different partners
+        one = self.cycle('ecdna1', [(100, 199), (400, 499)])
+        other = self.cycle('ecdna2', [(100, 199), (700, 799)])
+        within, cross = self.bn.extremity_reuse([one, other], self.re)
+        self.assertEqual(within, 0)
+        self.assertGreaterEqual(cross, 1)
+
+    def test_disjoint_species_are_clean(self):
+        one = self.cycle('ecdna1', [(100, 199), (400, 499)])
+        other = self.cycle('ecdna2', [(1000, 1099), (1300, 1399)])
+        self.assertEqual(self.bn.extremity_reuse([one, other], self.re), (0, 0))
+
+
+class Strata(unittest.TestCase):
+    """bench_nested.cmd_scenario_strata: quotas per stratum, candidates in order, full strata rejected."""
+
+    def test_quota_filling(self):
+        import bench_nested as bn
+        from unittest import mock
+        outcomes = {1: (True, 'reuse'), 2: (True, 'reuse'), 3: (False, 'clean'), 4: (True, 'reuse'),
+                    5: (True, 'clean'), 6: (True, 'clean'), 7: (True, 'clean')}
+
+        def check(run_dir, scenario):
+            seed = int(run_dir.rsplit('_s', 1)[1])
+            ok, stratum = outcomes[seed]
+            return {'scenario': scenario, 'seed': seed, 'run': 'x_s%d' % seed, 'accepted': ok,
+                    'reasons': '' if ok else 'failed', 'ext_stratum': stratum}
+
+        fake = {'scenarios': {'x': {}}, 'seed_blocks': {'x': list(range(1, 100))},
+                'strata': {'column': 'ext_stratum', 'quota': {'clean': 2, 'reuse': 2}}}
+        built = []
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(bn, 'spec', return_value=fake), mock.patch.object(bn, 'RUNS', tmp), \
+                mock.patch.object(bn, 'CONFIGS', tmp), mock.patch.object(bn, 'SUBGRAPHS', tmp), \
+                mock.patch.object(bn, 'simulate', side_effect=lambda sc, seed: os.path.join(tmp, 'x_s%d' % seed)), \
+                mock.patch.object(bn, 'check_seed', side_effect=check), \
+                mock.patch.object(bn, 'build_subgraph', side_effect=lambda r, o: built.append(os.path.basename(r))), \
+                mock.patch.object(bn, 'cmd_report', return_value=0), mock.patch.object(bn, 'cmd_seeds', return_value=0):
+            code = bn.cmd_scenario_strata(type('A', (), {'name': 'x', 'candidates': 20})())
+            rows = pd.read_csv(os.path.join(tmp, 'x.seeds.tsv'), sep='\t')
+        self.assertEqual(code, 0)
+        self.assertEqual(built, ['x_s1', 'x_s2', 'x_s5', 'x_s6'])
+        self.assertEqual(list(rows['seed']), [1, 2, 3, 4, 5, 6])  # stops once both quotas are met
+        self.assertIn('stratum reuse full', rows.loc[rows['seed'] == 4, 'reasons'].iloc[0])
+
+
 if __name__ == '__main__':
     unittest.main()

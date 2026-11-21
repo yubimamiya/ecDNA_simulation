@@ -53,12 +53,22 @@ RCK-cnp checkout beside this repository or $RCK_ROOT):
 
   sibling   >= 80% of the sibling's bases on the source's walk (as `nested`)
   opp       the sibling on the other haplotype on >= 90% of the shared bases
-  mixed     shared bases on the other haplotype and on the same one (>= 1 interval of each)
-  is_clean  no sibling breakpoint within one bin of a source breakpoint, and RCK's generalized-IS
-            counts (rck.ecdna.rck_eval.score_truth: is_ext, is_hom_same, is_hom, is_recip) 0
+  mixed     each relation (other haplotype, same haplotype) on >= MIXED_SHARE_MIN (20%) of the shared
+            bases, so >= 1 shared interval of each
+  is_clean  the two alleles' rearrangements independent: no sibling breakpoint within one bin of a
+            source breakpoint; RCK's generalized-IS counts over the whole truth (rck.ecdna.rck_eval,
+            novel adjacencies with their haplotype labels) is_hom_same = is_hom = is_recip = 0; and no
+            extremity whose distinct novel adjacencies come from different species (cross-species
+            is_ext). Extremity reuse inside one species (ecSimulator's duplication / translocation
+            loop, within-species is_ext) is allowed and recorded: it sets the case's stratum
   minor     every species >= make_scenarios.IW_MIN_BULK bulk copies (tumor1 phi)
   mirror    each species' larger psi in its intended tumour clone (the larger entry of its
             l3_mixture.ecdna_clone_weights_per_species row)
+
+Strata (make_scenarios.SETS[...]["strata"], iw_allelic): `scenario` fills a quota per stratum instead of
+--accept slots, e.g. 2 `clean` (no within-species is_ext: the truth is fully IS-clean) and 2 `reuse` (>= 1):
+candidates are taken in order, a passing seed whose stratum is full is recorded as rejected ("stratum
+... full"), and it stops when every quota is met.
 """
 
 import argparse
@@ -107,6 +117,7 @@ SEED_COLUMNS = ["scenario", "slot", "try", "seed", "run", "accepted", "reasons",
 
 
 OPP_MIN = 0.90  # opp: share of the shared bases on the other haplotype
+MIXED_SHARE_MIN = 0.20  # mixed: least share of the shared bases on each relation (other, same)
 # RCK-cnp checkout (yubi_CNP_ionic) for the allelic-sibling checks' truth reader and IS counts; RCK_ROOT
 # overrides the default, the checkout beside this repository
 RCK_ROOT = os.path.abspath(os.environ.get("RCK_ROOT", os.path.join(HERE, "..", "..", "RCK-cnp")))
@@ -346,6 +357,32 @@ def min_gap(a, b):
     return best
 
 
+def extremity_reuse(truth, rck_eval):
+    """(within, cross): extremities (rck_eval's definition) in two or more distinct novel adjacencies of one
+    species, and extremities whose distinct adjacencies no single species holds all of (they come from
+    different species). An extremity can count in both."""
+    from collections import defaultdict
+
+    by_species = defaultdict(list)
+    for cyc in truth:
+        by_species[cyc.name.split(".")[0]].append(cyc)
+    adjs = {sp: rck_eval.novel_adjacencies(cs, phased=True) for sp, cs in by_species.items()}
+    ids = rck_eval._extremities([j for js in adjs.values() for j in js], rck_eval.EXT_TOL)
+    of = defaultdict(lambda: defaultdict(set))  # extremity -> species -> unlabelled adjacencies
+    for sp, js in adjs.items():
+        for a, b, _, _ in js:
+            key = frozenset((ids[a], ids[b]))
+            of[ids[a]][sp].add(key)
+            of[ids[b]][sp].add(key)
+    within = sum(1 for per in of.values() if any(len(v) > 1 for v in per.values()))
+    cross = 0
+    for per in of.values():
+        union = set().union(*per.values())
+        if len(union) > 1 and not any(v == union for v in per.values()):
+            cross += 1
+    return within, cross
+
+
 def clone_psi(run_dir):
     """{species: {clone: psi}} from the ecdna_psi rows of truth/proportions.tsv."""
     p = pd.read_csv(os.path.join(run_dir, "truth", "proportions.tsv"), sep="\t")
@@ -389,13 +426,18 @@ def sibling_checks(run_dir, intent, species):
             reasons.append("sibling {s} {f:.2f} inside {o} (< {m:.0%})".format(s=sib, f=inside, o=src, m=MIN_INSIDE))
         if "opp" in intent and frac < OPP_MIN:
             reasons.append("sibling {s} opposite on {f:.0%} of shared bases (< {m:.0%})".format(s=sib, f=frac, m=OPP_MIN))
-        if "mixed" in intent and (opp <= 0 or same <= 0):
-            reasons.append("sibling {s} not mixed ({o} bp opposite, {a} bp same)".format(s=sib, o=opp, a=same))
+        if "mixed" in intent and not (MIXED_SHARE_MIN <= frac <= 1 - MIXED_SHARE_MIN and same > 0 and opp > 0):
+            reasons.append("sibling {s} not mixed: {f:.0%} of shared bases opposite (each relation needs >= {m:.0%})".format(
+                s=sib, f=frac, m=MIXED_SHARE_MIN))
         if "is_clean" in intent and gap <= bin_size:
             reasons.append("sibling {s} breakpoint {g:.0f} bp from a {o} breakpoint (<= 1 bin)".format(s=sib, g=gap, o=src))
     is_counts = {k: v for k, v in rck_eval.score_truth(truth)["is"].items() if k.startswith("is_")}
-    if "is_clean" in intent and any(is_counts.values()):
-        reasons.append("truth IS violations " + ",".join("{k}={v}".format(k=k, v=v) for k, v in is_counts.items() if v))
+    within, cross = extremity_reuse(truth, rck_eval)
+    cross_counts = {k: is_counts[k] for k in ("is_hom_same", "is_hom", "is_recip")}
+    cross_counts["is_ext_cross"] = cross
+    if "is_clean" in intent and any(cross_counts.values()):
+        reasons.append("truth cross-species IS violations " + ",".join(
+            "{k}={v}".format(k=k, v=v) for k, v in cross_counts.items() if v))
     bulk = bulk_copies(run_dir)
     bulk_min = min(bulk.get(sp, 0.0) for sp in species)
     if "minor" in intent and bulk_min < make_scenarios.IW_MIN_BULK:
@@ -421,6 +463,8 @@ def sibling_checks(run_dir, intent, species):
                      "sibling_same_bp": ",".join(str(x) for x in same_all),
                      "breakpoint_gap_min": ",".join("%g" % x for x in gaps),
                      "is_truth": ",".join("{k}={v}".format(k=k, v=v) for k, v in is_counts.items()),
+                     "is_ext_within": within, "is_ext_cross": cross,
+                     "ext_stratum": "clean" if is_counts["is_ext"] == 0 else "reuse",
                      "bulk_min": round(bulk_min, 3),
                      "psi": ";".join("{s}:{p}".format(s=sp, p=",".join("%g" % psi.get(sp, {})[c] for c in sorted(psi.get(sp, {}))))
                                      for sp in species)}
@@ -555,7 +599,9 @@ def write_atomic(frame, path):
 
 
 def cmd_scenario(args):
-    """Simulate seeds until --accept pass, then build and check their subgraphs."""
+    """Simulate seeds until --accept pass (or every stratum's quota is met), then build and check their subgraphs."""
+    if spec().get("strata"):
+        return cmd_scenario_strata(args)
     scenario = args.name
     # --candidates N: the first N seeds of the scenario's block of 100 (default 10, NESTED_SEEDS / IW_SEEDS)
     first = spec()["seed_blocks"][scenario][0]
@@ -619,6 +665,42 @@ def cmd_dryrun(args):
         sub = frame[frame["scenario"] == name]
         log("{s}: {a} of {n} accepted".format(s=name, a=int(sub["accepted"].astype(str).str.lower().eq("true").sum()), n=len(sub)))
     return 0
+
+
+def cmd_scenario_strata(args):
+    """cmd_scenario for a set with strata (module docstring): candidates in order until every quota is met."""
+    scenario = args.name
+    strata = spec()["strata"]
+    column, quota = strata["column"], dict(strata["quota"])
+    first = spec()["seed_blocks"][scenario][0]
+    candidates = list(range(first, first + args.candidates))
+    os.makedirs(RUNS, exist_ok=True)
+    rows, accepted, filled = [], [], {k: 0 for k in quota}
+    for attempt, seed in enumerate(candidates, start=1):
+        if all(filled[k] >= quota[k] for k in quota):
+            break
+        run_dir = simulate(scenario, seed)
+        row = check_seed(run_dir, scenario)
+        stratum = row.get(column)
+        if row["accepted"] and filled.get(stratum, 0) >= quota.get(stratum, 0):
+            row["accepted"] = False
+            row["reasons"] = "stratum {s} full ({n} of {q})".format(s=stratum, n=filled.get(stratum, 0), q=quota.get(stratum, 0))
+        if row["accepted"]:
+            filled[stratum] += 1
+            accepted.append(run_dir)
+        row.update({"slot": len(accepted) if row["accepted"] else None, "try": attempt})
+        rows.append(row)
+        log("{r}: {v}{why}".format(r=row["run"], v="accepted ({s})".format(s=stratum) if row["accepted"] else "REJECTED",
+                                   why="" if row["accepted"] else " (" + row["reasons"] + ")"))
+        write_atomic(pd.DataFrame(rows, columns=seed_columns()), seed_record_path(scenario))
+    missing = {k: quota[k] - filled[k] for k in quota if filled[k] < quota[k]}
+    if missing:
+        log("{s}: quotas not met after {n} candidates: {m}".format(s=scenario, n=len(rows), m=missing))
+    cmd_seeds(args)
+    for run_dir in accepted:
+        build_subgraph(run_dir, os.path.join(SUBGRAPHS, os.path.basename(run_dir)))
+    cmd_report(args)
+    return 1 if missing else 0
 
 
 def cmd_rebuild(args):

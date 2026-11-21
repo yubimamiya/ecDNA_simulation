@@ -1,0 +1,28 @@
+segments_subgraph	26
+segments_after_flanks	28
+flank_segments_added	2
+segments	38
+flank_segments	4
+cn_splits	0
+phase_blocks	11
+phase_blocks_decided	4
+novel_observed	7
+novel_imputed	23
+clones	['clone1', 'clone2']
+molecule_groups	1
+telomeres	2
+scnb_upper	94
+labeling_groups	3
+# dropped imputed_adj_inter_chr1_2: same positions as the reference adjacency chr1:235937000|235937001
+# dropped imputed_adj_inter_chr1_5: same positions as the reference adjacency chr1:235947000|235947001
+# dropped imputed_adj_inter_chr1_8: same positions as the reference adjacency chr1:236117000|236117001
+# dropped imputed_adj_inter_chr1_11: same positions as the reference adjacency chr1:236127000|236127001
+# dropped imputed_adj_inter_chr1_17: same positions as the reference adjacency chr1:242337000|242337001
+# dropped imputed_adj_inter_chr1_20: same positions as the reference adjacency chr1:242547000|242547001
+# dropped imputed_adj_inter_chr1_23: same positions as the reference adjacency chr1:242567000|242567001
+# dropped imputed_adj_inter_chr1_26: same positions as the reference adjacency chr1:242807000|242807001
+# dropped imputed_adj_inter_chr1_29: same positions as the reference adjacency chr1:243457000|243457001
+# labelling: chr1:235/A has one end only, no group
+# labelling: chr1:235/B has one end only, no group
+# labelling: chr1:236/B has one end only, no group
+# labelling: chr1:236/A has one end only, no group

@@ -1,0 +1,21 @@
+segments_subgraph	29
+segments_after_flanks	31
+flank_segments_added	2
+segments	66
+flank_segments	4
+cn_splits	0
+phase_blocks	36
+phase_blocks_decided	3
+novel_observed	10
+novel_imputed	17
+clones	['clone1', 'clone2']
+molecule_groups	9
+telomeres	2
+scnb_upper	136
+labeling_groups	4
+# dropped imputed_adj_inter_chr14_2: same positions as the reference adjacency chr14:81204000|81204001
+# dropped imputed_adj_inter_chr14_5: same positions as the reference adjacency chr14:81224000|81224001
+# dropped imputed_adj_inter_chr14_8: same positions as the reference adjacency chr14:81284000|81284001
+# dropped imputed_adj_inter_chr14_14: same positions as the reference adjacency chr14:82334000|82334001
+# dropped imputed_adj_inter_chr14_17: same positions as the reference adjacency chr14:82584000|82584001
+# dropped imputed_adj_inter_chr14_20: same positions as the reference adjacency chr14:82734000|82734001

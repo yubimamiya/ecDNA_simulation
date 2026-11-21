@@ -1,0 +1,31 @@
+segments_subgraph	30
+segments_after_flanks	33
+flank_segments_added	3
+segments	51
+flank_segments	5
+cn_splits	0
+phase_blocks	17
+phase_blocks_decided	5
+novel_observed	10
+novel_imputed	26
+clones	['clone1', 'clone2']
+molecule_groups	5
+telomeres	2
+scnb_upper	38
+labeling_groups	4
+# dropped imputed_adj_inter_chr10_2: same positions as the reference adjacency chr10:49098000|49098001
+# dropped imputed_adj_inter_chr10_5: same positions as the reference adjacency chr10:49138000|49138001
+# dropped imputed_adj_inter_chr10_8: same positions as the reference adjacency chr10:49198000|49198001
+# dropped imputed_adj_inter_chr10_11: same positions as the reference adjacency chr10:49288000|49288001
+# dropped imputed_adj_inter_chr10_14: same positions as the reference adjacency chr10:49418000|49418001
+# dropped imputed_adj_inter_chr10_17: same positions as the reference adjacency chr10:49648000|49648001
+# dropped imputed_adj_inter_chr10_20: same positions as the reference adjacency chr10:50038000|50038001
+# dropped imputed_adj_inter_chr10_25: same positions as the reference adjacency chr10:62828000|62828001
+# dropped imputed_adj_inter_chr10_28: same positions as the reference adjacency chr10:62918000|62918001
+# dropped imputed_adj_inter_chr10_31: same positions as the reference adjacency chr10:63218000|63218001
+# dropped imputed_adj_inter_chr10_34: same positions as the reference adjacency chr10:63418000|63418001
+# chr10:63000001-63192999 (subgraph): only 49% covered by the clone profiles
+# labelling: chr10:49/A has one end only, no group
+# labelling: chr10:62/B has one end only, no group
+# labelling: chr10:62/A has one end only, no group
+# labelling: chr10:63/A has one end only, no group

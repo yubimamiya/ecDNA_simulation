@@ -1,0 +1,8 @@
+gid	aids	extra
+path00036	sim00010,sim00012	agt=M;support=1
+path00043	sim00005,sim00004	agt=M;support=4
+path00044	sim00003,sim00006	agt=M;support=3
+lab_chr2_169_A	sim00008,sim00011,sim00014,sim00014	agt=L;agl=1,1,0,1;phase_block=chr2:169;read_hap_obs=A
+lab_chr2_169_B	sim00003,sim00004,sim00005,sim00006,sim00007,sim00009,sim00012,sim00013	agt=L;agl=1,1,1,1,1,1,1,1;phase_block=chr2:169;read_hap_obs=B
+lab_chr2_40_A	sim00003,sim00004,sim00005,sim00006,sim00007	agt=L;agl=0,0,0,0,0;phase_block=chr2:40;read_hap_obs=A
+lab_chr2_41_A	sim00009,sim00010,sim00010,sim00012,sim00013	agt=L;agl=0,0,1,0,0;phase_block=chr2:41;read_hap_obs=A

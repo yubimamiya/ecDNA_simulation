@@ -1,0 +1,44 @@
+[
+  {
+    "amplicon_id": 1,
+    "node_count": 10,
+    "max_support": 247.0,
+    "target_chromosomes": [
+      "chr6"
+    ],
+    "breakpoint_spans": {
+      "chr6": [
+        16369000,
+        38451999
+      ]
+    }
+  },
+  {
+    "amplicon_id": 0,
+    "node_count": 7,
+    "max_support": 176.0,
+    "target_chromosomes": [
+      "chr6"
+    ],
+    "breakpoint_spans": {
+      "chr6": [
+        16357000,
+        49349999
+      ]
+    }
+  },
+  {
+    "amplicon_id": 2,
+    "node_count": 7,
+    "max_support": 87.0,
+    "target_chromosomes": [
+      "chr6"
+    ],
+    "breakpoint_spans": {
+      "chr6": [
+        16788000,
+        38122999
+      ]
+    }
+  }
+]

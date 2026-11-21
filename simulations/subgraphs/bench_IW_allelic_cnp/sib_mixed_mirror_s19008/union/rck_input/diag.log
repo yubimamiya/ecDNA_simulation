@@ -1,0 +1,30 @@
+segments_subgraph	22
+segments_after_flanks	24
+flank_segments_added	2
+segments	39
+flank_segments	4
+cn_splits	0
+phase_blocks	14
+phase_blocks_decided	5
+novel_observed	9
+novel_imputed	19
+clones	['clone1', 'clone2']
+molecule_groups	0
+telomeres	2
+scnb_upper	118
+labeling_groups	2
+# dropped imputed_adj_inter_chr18_2: same positions as the reference adjacency chr18:1150000|1150001
+# dropped imputed_adj_anchor_chr18_3: same positions as the reference adjacency chr18:1120000|1120001
+# dropped imputed_adj_inter_chr18_5: same positions as the reference adjacency chr18:1480000|1480001
+# dropped imputed_adj_inter_chr18_8: same positions as the reference adjacency chr18:1540000|1540001
+# dropped imputed_adj_inter_chr18_11: same positions as the reference adjacency chr18:1560000|1560001
+# dropped imputed_adj_inter_chr18_14: same positions as the reference adjacency chr18:1570000|1570001
+# dropped imputed_adj_inter_chr18_20: same positions as the reference adjacency chr18:11730000|11730001
+# dropped imputed_adj_inter_chr18_23: same positions as the reference adjacency chr18:11740000|11740001
+# dropped imputed_adj_inter_chr18_26: same positions as the reference adjacency chr18:12060000|12060001
+# dropped imputed_adj_anchor_chr18_27: same positions as the reference adjacency chr18:11740000|11740001
+# labelling: chr18:11/B has one end only, no group
+# labelling: chr18:12/A has one end only, no group
+# labelling: chr18:12/B has one end only, no group
+# labelling: chr18:2/A has one end only, no group
+# labelling: chr18:3/B has one end only, no group

@@ -1,0 +1,60 @@
+[windows] 274375 bins after aggregation x10; depth sample = sim_tumor1; mode = tumor
+[alleles] 1734824 het SNPs indexed on 22 chromosomes
+[phase1] 10 adjacencies with #NOV >= 20.0, 30 path links; 18 breakpoint clusters (snap 1000 bp); 2 components with >= 2 nodes
+  rank 0 | nodes 10 | max #NOV 251 | chr14:76365000-94956999
+  rank 1 | nodes 8 | max #NOV 54 | chr14:76382000-94926999
+
+[rck-inputs] fitting depth per copy (purity / ploidy) from genome-wide depth and SNPs
+[rck-inputs] sim_tumor1: 32 segments; ploidy~2: score 0.111 gamma 14.843 purity 0.80; ploidy~4: score 0.117 gamma 8.864 purity 0.67; ploidy~6: score 0.119 gamma 6.925 purity 0.57
+[rck-inputs] sim_tumor1: depth per copy 14.843, junction reads per copy 6.500
+
+##### union: ['chr14']
+  chr14: 12 segments, 8 amplified (threshold 40.01, median 30.00)
+Final Trimmed Nodes: 50 / 52
+Final Trimmed Edges: 82 / 84
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 50
+Chromosomes Present (1): chr14
+
+Nodes per Chromosome:
+#CHR
+chr14    50
+
+Total Edges: 82
+
+Edge Types:
+EDGE_TYPE
+extremity          25
+reference          24
+imputed_variant    23
+variant            10
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 18.59 Megabases
+
+Candidate regions:
+  chr14:76340001-77618999
+  chr14:94599001-94981999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr14:76: 1/4 -> FLIPPED
+    chr14:77: 6/0 -> as observed
+    chr14:94: 1/4 -> FLIPPED
+  segment haplotype calls (reference edges): B=15, unknown=4, AB=2
+  junction read labels: B=7, mixed=2, A=1
+  expected from flanking BAF: B=10
+  consistent: 7 (0 not used to orient blocks), inconsistent: 3
+    ! sim00008: reads A/B=50/0 but ends look B/B (BAF 0.82/0.82)
+    ! sim00009: reads A/B=18/27 but ends look B/B (BAF 0.80/0.96)
+    ! sim00015: reads A/B=23/29 but ends look B/B (BAF 0.98/0.82)
+=== Truth Coverage ===
+segments: 12
+>= 80.0% covered: 12 (100.0%)
+partial: 0
+missing: 0
+  RCK inputs: depth per copy 14.843, junction reads per copy 6.5, purity 0.80, tumor ploidy 1.74, 15 paths
+  -> wrote /n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis-cnp/simulations/subgraphs/bench_IW_allelic/sib_mixed_mirror_s19002/union

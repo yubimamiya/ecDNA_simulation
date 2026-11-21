@@ -1,0 +1,15 @@
+aid	chr1	coord1	strand1	chr2	coord2	strand2	extra
+sim00003	chr3	88271001	-	chr3	191388999	+	at=N;#NOV=246;#REF=7,6;junction_hap=mixed;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00004	chr3	88351001	-	chr3	191250999	+	at=N;#NOV=96;#REF=260,235;junction_hap=mixed;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00005	chr3	88500999	+	chr3	190740999	+	at=N;#NOV=87;#REF=254,467;junction_hap=mixed;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=A
+sim00006	chr3	88517999	+	chr3	153858999	+	at=N;#NOV=262;#REF=7,247;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=B
+sim00007	chr3	88518001	-	chr3	190922999	+	at=N;#NOV=233;#REF=9,49;junction_hap=mixed;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=B
+sim00008	chr3	88625999	+	chr3	153801001	-	at=N;#NOV=201;#REF=5,6;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=B
+sim00009	chr3	153801001	-	chr3	190840001	-	at=N;#NOV=250;#REF=6,92;junction_hap=mixed;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00010	chr3	153859001	-	chr3	190923001	-	at=N;#NOV=216;#REF=224,63;junction_hap=mixed;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00011	chr3	153986999	+	chr3	190682001	-	at=N;#NOV=471;#REF=7,10;junction_hap=mixed;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00012	chr3	190694001	-	chr3	190741001	-	at=N;#NOV=75;#REF=497,462;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00013	chr3	190839999	+	chr3	190839999	+	at=N;#NOV=236;#REF=97,97;junction_hap=A;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B
+sim00014	chr3	190866999	+	chr3	190866999	+	at=N;#NOV=46;#REF=267,267;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=A
+sim00015	chr3	190867001	-	chr3	191205001	-	at=N;#NOV=44;#REF=246,239;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=A;hap_obs_end2=B
+sim00016	chr3	191192999	+	chr3	191205001	-	at=N;#NOV=39;#REF=215,239;junction_hap=B;imputed=0;edge_type=variant;hap_obs_end1=B;hap_obs_end2=B

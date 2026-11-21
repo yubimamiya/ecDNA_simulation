@@ -1,0 +1,32 @@
+segments_subgraph	16
+segments_after_flanks	18
+flank_segments_added	2
+segments	81
+flank_segments	4
+cn_splits	2
+phase_blocks	60
+phase_blocks_decided	3
+novel_observed	7
+novel_imputed	16
+clones	['clone1', 'clone2']
+molecule_groups	3
+telomeres	2
+scnb_upper	54
+labeling_groups	4
+# dropped imputed_adj_inter_chr9_2: same positions as the reference adjacency chr9:32160000|32160001
+# dropped imputed_adj_anchor_chr9_3: same positions as the reference adjacency chr9:32100000|32100001
+# dropped imputed_adj_inter_chr9_5: same positions as the reference adjacency chr9:32340000|32340001
+# dropped imputed_adj_anchor_chr9_6: same positions as the reference adjacency chr9:32160000|32160001
+# dropped imputed_adj_inter_chr9_8: same positions as the reference adjacency chr9:32390000|32390001
+# dropped imputed_adj_inter_chr9_11: same positions as the reference adjacency chr9:32410000|32410001
+# dropped imputed_adj_anchor_chr9_12: same positions as the reference adjacency chr9:32390000|32390001
+# dropped imputed_adj_inter_chr9_14: same positions as the reference adjacency chr9:32740000|32740001
+# dropped imputed_adj_inter_chr9_17: same positions as the reference adjacency chr9:32890000|32890001
+# dropped imputed_adj_inter_chr9_20: same positions as the reference adjacency chr9:33150000|33150001
+# dropped imputed_adj_anchor_chr9_21: same positions as the reference adjacency chr9:32890000|32890001
+# dropped imputed_adj_inter_chr9_23: same positions as the reference adjacency chr9:33350000|33350001
+# dropped imputed_adj_inter_chr9_26: same positions as the reference adjacency chr9:33560000|33560001
+# chr9:43389001-44000000 (subgraph): only 0% covered by the clone profiles
+# chr9:44000001-45000000 (subgraph): only 0% covered by the clone profiles
+# chr9:45000001-45519000 (subgraph): only 0% covered by the clone profiles
+# labelling: chr9:33/B has one end only, no group

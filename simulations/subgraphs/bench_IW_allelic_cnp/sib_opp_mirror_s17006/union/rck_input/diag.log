@@ -1,0 +1,31 @@
+segments_subgraph	36
+segments_after_flanks	40
+flank_segments_added	4
+segments	149
+flank_segments	6
+cn_splits	2
+phase_blocks	106
+phase_blocks_decided	104
+novel_observed	14
+novel_imputed	28
+clones	['clone1', 'clone2']
+molecule_groups	8
+telomeres	2
+scnb_upper	254
+labeling_groups	6
+# dropped imputed_adj_inter_chr3_2: same positions as the reference adjacency chr3:88350000|88350001
+# dropped imputed_adj_inter_chr3_5: same positions as the reference adjacency chr3:88500000|88500001
+# dropped imputed_adj_inter_chr3_8: same positions as the reference adjacency chr3:88620000|88620001
+# dropped imputed_adj_inter_chr3_14: same positions as the reference adjacency chr3:153804000|153804001
+# dropped imputed_adj_inter_chr3_17: same positions as the reference adjacency chr3:153984000|153984001
+# dropped imputed_adj_inter_chr3_23: same positions as the reference adjacency chr3:190684000|190684001
+# dropped imputed_adj_inter_chr3_26: same positions as the reference adjacency chr3:190824000|190824001
+# dropped imputed_adj_inter_chr3_29: same positions as the reference adjacency chr3:190844000|190844001
+# dropped imputed_adj_inter_chr3_32: same positions as the reference adjacency chr3:190874000|190874001
+# dropped imputed_adj_inter_chr3_35: same positions as the reference adjacency chr3:191384000|191384001
+# chr3:90772001-91000000 (subgraph): only 0% covered by the clone profiles
+# chr3:91000001-92000000 (subgraph): only 0% covered by the clone profiles
+# chr3:92000001-93000000 (subgraph): only 0% covered by the clone profiles
+# chr3:93000001-93656000 (subgraph): only 0% covered by the clone profiles
+# chr3:191000001-191192999 (subgraph): only 32% covered by the clone profiles
+# labelling: chr3:191/A has one end only, no group

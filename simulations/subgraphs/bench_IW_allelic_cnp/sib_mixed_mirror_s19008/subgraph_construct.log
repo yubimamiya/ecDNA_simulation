@@ -1,0 +1,62 @@
+[windows] 274375 bins after aggregation x10; depth sample = sim_tumor1; mode = tumor
+[alleles] 1734824 het SNPs indexed on 22 chromosomes
+[clone-profiles] truth: /n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis-cnp/simulations/runs/bench_IW_allelic/sib_mixed_mirror_s19008/truth/rck/rck.scnt.tsv; sample tumor1, tumor clones clone1 (u 0.499814), clone2 (u 0.300186)
+[phase1] 9 adjacencies with #NOV >= 20.0, 26 path links; 17 breakpoint clusters (snap 1000 bp); 2 components with >= 2 nodes
+  rank 0 | nodes 9 | max #NOV 41 | chr18:1120000-12213999
+  rank 1 | nodes 8 | max #NOV 153 | chr18:1153000-12067999
+
+[rck-inputs] fitting depth per copy (purity / ploidy) from genome-wide depth and SNPs
+[rck-inputs] sim_tumor1: 36 segments; ploidy~2: score 0.118 gamma 14.851 purity 0.80; ploidy~4: score 0.126 gamma 8.883 purity 0.67; ploidy~6: score 0.134 gamma 6.929 purity 0.57
+[rck-inputs] sim_tumor1: depth per copy 14.851, junction reads per copy 6.500
+
+##### union: ['chr18']
+  chr18: 13 segments, 10 amplified (threshold 43.34, median 30.00)
+Final Trimmed Nodes: 46 / 48
+Final Trimmed Edges: 83 / 85
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 46
+Chromosomes Present (1): chr18
+
+Nodes per Chromosome:
+#CHR
+chr18    46
+
+Total Edges: 83
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    29
+extremity          23
+reference          22
+variant             9
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 11.10 Megabases
+
+Candidate regions:
+  chr18:1095001-1887999
+  chr18:2888001-3147999
+  chr18:11481001-12245000
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr18:1: 0/8 -> FLIPPED
+    chr18:11: 3/0 -> as observed
+    chr18:12: 0/1 -> FLIPPED
+    chr18:2: 1/0 -> as observed
+    chr18:3: 0/1 -> FLIPPED
+  segment haplotype calls (reference edges): A=14, AB=4, unknown=3
+  junction read labels: A=7, mixed=2
+  expected from flanking BAF: A=7, ambiguous=2
+  consistent: 7 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 11
+>= 80.0% covered: 11 (100.0%)
+partial: 0
+missing: 0
+  RCK inputs: depth per copy 14.851, junction reads per copy 6.5, purity 0.80, tumor ploidy 1.74, 13 paths
+  DIAG (rck_input/): 39 segments (4 flank, 0 copy-number splits), 9 novel + 19 imputed adjacencies, 0 molecule groups, 2 labelling groups, 2 telomeres, 14 fragments, clones clone1, clone2
+  -> wrote /n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis-cnp/simulations/subgraphs/bench_IW_allelic_cnp/sib_mixed_mirror_s19008/union

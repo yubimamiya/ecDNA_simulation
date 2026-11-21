@@ -1,0 +1,51 @@
+target_chromosomes: chr3
+Final Trimmed Nodes: 74 / 76
+Final Trimmed Edges: 125 / 127
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 74
+Chromosomes Present (1): chr3
+
+Nodes per Chromosome:
+#CHR
+chr3    74
+
+Total Edges: 125
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    38
+extremity          37
+reference          36
+variant            14
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 103.12 Megabases
+
+Candidate regions:
+  chr3:88246001-88655000
+  chr3:153769001-154019000
+  chr3:190649001-191419000
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr3:153: 2/0 -> as observed
+    chr3:190: 3/2 -> as observed
+    chr3:191: 0/1 -> FLIPPED
+    chr3:88: 0/2 -> FLIPPED
+  segment haplotype calls (reference edges): B=19, unknown=6, AB=3, A=2
+  junction read labels: mixed=7, B=6, A=1
+  expected from flanking BAF: B=8, ambiguous=6
+  consistent: 3 (0 not used to orient blocks), inconsistent: 5
+    ! sim00003: reads A/B=122/124 but ends look B/B (BAF 0.98/1.00)
+    ! sim00007: reads A/B=120/113 but ends look B/B (BAF 0.97/0.85)
+    ! sim00010: reads A/B=102/114 but ends look B/B (BAF 0.98/0.84)
+    ! sim00011: reads A/B=232/239 but ends look B/B (BAF 0.99/1.00)
+    ! sim00013: reads A/B=236/0 but ends look B/B (BAF 0.86/0.86)
+=== Truth Coverage ===
+segments: 16
+>= 80.0% covered: 16 (100.0%)
+partial: 0
+missing: 0

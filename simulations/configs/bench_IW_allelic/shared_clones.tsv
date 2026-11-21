@@ -1,0 +1,13 @@
+scenario	run	reference	clone_cnp_bp	clone_proportions	clone_tree	phasing	grid_clone_seeds
+sib_opp_mirror	sib_opp_mirror_s17003	hard_S2_s15003	True	True	True	True	True
+sib_opp_mirror	sib_opp_mirror_s17004	hard_S2_s15003	True	True	True	True	True
+sib_opp_mirror	sib_opp_mirror_s17006	hard_S2_s15003	True	True	True	True	True
+sib_opp_mirror	sib_opp_mirror_s17008	hard_S2_s15003	True	True	True	True	True
+sib_opp_shared	sib_opp_shared_s18002	hard_S2_s15003	True	True	True	True	True
+sib_opp_shared	sib_opp_shared_s18004	hard_S2_s15003	True	True	True	True	True
+sib_opp_shared	sib_opp_shared_s18006	hard_S2_s15003	True	True	True	True	True
+sib_opp_shared	sib_opp_shared_s18007	hard_S2_s15003	True	True	True	True	True
+sib_mixed_mirror	sib_mixed_mirror_s19002	hard_S2_s15003	True	True	True	True	True
+sib_mixed_mirror	sib_mixed_mirror_s19006	hard_S2_s15003	True	True	True	True	True
+sib_mixed_mirror	sib_mixed_mirror_s19008	hard_S2_s15003	True	True	True	True	True
+sib_mixed_mirror	sib_mixed_mirror_s19012	hard_S2_s15003	True	True	True	True	True

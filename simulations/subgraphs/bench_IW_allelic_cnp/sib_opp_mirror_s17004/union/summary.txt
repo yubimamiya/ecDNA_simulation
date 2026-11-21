@@ -1,0 +1,47 @@
+target_chromosomes: chr10
+Final Trimmed Nodes: 62 / 68
+Final Trimmed Edges: 108 / 115
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 62
+Chromosomes Present (1): chr10
+
+Nodes per Chromosome:
+#CHR
+chr10    62
+
+Total Edges: 108
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    37
+extremity          31
+reference          30
+variant            10
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 14.67 Megabases
+
+Candidate regions:
+  chr10:49049001-50242999
+  chr10:61709001-61779999
+  chr10:62784001-63762999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr10:49: 0/1 -> FLIPPED
+    chr10:50: 0/3 -> FLIPPED
+    chr10:61: 0/2 -> FLIPPED
+    chr10:62: 1/0 -> as observed
+    chr10:63: 0/1 -> FLIPPED
+  segment haplotype calls (reference edges): B=13, AB=11, unknown=3
+  junction read labels: A=6, B=4
+  expected from flanking BAF: ambiguous=6, B=4
+  consistent: 4 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 16
+>= 80.0% covered: 16 (100.0%)
+partial: 0
+missing: 0

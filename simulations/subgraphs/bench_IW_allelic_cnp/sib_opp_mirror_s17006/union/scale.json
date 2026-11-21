@@ -1,0 +1,62 @@
+{
+  "format": "rck-ecdna-subgraph-scale/1",
+  "created_by": "amplicon-allele-analysis simulations/subgraph_construct.py (rck_inputs.py); no truth used",
+  "sample": "sim_tumor1",
+  "depth_per_copy": 14.811609900991122,
+  "junction_reads_per_copy": 6.5,
+  "junction_reads_method": "set with --rck-junction-reads-per-copy",
+  "junction_sample": "sim_tumor1",
+  "purity": 0.8000000000000005,
+  "tumor_ploidy": 1.7477148080438758,
+  "cell_ploidy": 1.8260603956269161,
+  "background_cn": 1.8260603956269161,
+  "ploidy_class": 2,
+  "method": "segment lattice fit, ploidy class chosen jointly over 1 tumor sample(s)",
+  "alternatives": {
+    "2": {
+      "score": 0.1141017999732711,
+      "depth_per_copy": 14.811609900991122,
+      "purity": 0.8000000000000005,
+      "tumor_ploidy": 1.7477148080438758
+    },
+    "4": {
+      "score": 0.12308002056930417,
+      "depth_per_copy": 8.873101719158488,
+      "purity": 0.6700000000000004,
+      "tumor_ploidy": 3.6084095063985377
+    },
+    "6": {
+      "score": 0.12742907236880635,
+      "depth_per_copy": 6.927720099854556,
+      "purity": 0.5700000000000003,
+      "tumor_ploidy": 5.357952468007312
+    }
+  },
+  "all_samples": {
+    "sim_normal": {
+      "depth_per_copy": 13.641680205821991,
+      "purity": 1.0,
+      "tumor_ploidy": 2.0,
+      "ploidy_class": 2,
+      "score": 0.0
+    },
+    "sim_tumor1": {
+      "depth_per_copy": 14.811609900991122,
+      "purity": 0.8000000000000005,
+      "tumor_ploidy": 1.7477148080438758,
+      "ploidy_class": 2,
+      "score": 0.1141017999732711
+    }
+  },
+  "region_flank_cn": [
+    {
+      "region": "chr3:88271001-191394000",
+      "flank_cn": 1.2243
+    }
+  ],
+  "files": {
+    "cn_profile": "cn_profile.tsv",
+    "paths": "paths.tsv"
+  },
+  "n_paths": 23
+}

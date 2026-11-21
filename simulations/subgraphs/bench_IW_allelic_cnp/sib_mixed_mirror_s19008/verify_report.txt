@@ -1,0 +1,20 @@
+========================================================================
+TRUTH
+  ecdna1: 6 segments, 1.66 Mb on chr18; 5 junctions (#NOV 31-41); haplotype A
+  ecdna2: 5 segments, 0.97 Mb on chr18; 4 junctions (#NOV 68-153); haplotype mixed
+  background junctions: 7 (#NOV max 4)
+========================================================================
+union: main species = ecdna1
+  subgraph span 11.10 Mb: ecdna1 1.66 Mb, ecdna2 0.97 Mb, not in any ecDNA 9.44 Mb
+  ecdna1: segments >= 80% covered 6/6, junctions 5/5
+  ecdna2: segments >= 80% covered 5/5, junctions 4/4
+  NOTE: also contains parts of ecdna2 (shared chromosomes)
+  allele: segment calls correct 16, wrong 0, unknown 2, borderline 0; junction labels correct 9, wrong 0, unphased 0
+  phase blocks: 5/5 oriented correctly, 7 undetermined
+  DIAG rck_input/: 39 segments (4 flank), 0 copy-number splits, 9 novel + 19 imputed adjacencies, 0 molecule groups, clones clone1, clone2
+  DIAG copy numbers vs truth/rck/rck.scnt.tsv (frame undone): 39/39 segments match; 9 overlap more than one truth row (slivers below --refine-min-bp, or truth gaps)
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder union: segments 6/6, junctions 5/5
+  ecdna2: OK   best folder union: segments 5/5, junctions 4/4
+  overall: PASS

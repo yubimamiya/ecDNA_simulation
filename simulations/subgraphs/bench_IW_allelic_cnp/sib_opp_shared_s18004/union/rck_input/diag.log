@@ -1,0 +1,28 @@
+segments_subgraph	38
+segments_after_flanks	40
+flank_segments_added	2
+segments	76
+flank_segments	4
+cn_splits	0
+phase_blocks	36
+phase_blocks_decided	36
+novel_observed	12
+novel_imputed	30
+clones	['clone1', 'clone2']
+molecule_groups	10
+telomeres	2
+scnb_upper	106
+labeling_groups	6
+# dropped imputed_adj_inter_chr6_2: same positions as the reference adjacency chr6:16370000|16370001
+# dropped imputed_adj_inter_chr6_5: same positions as the reference adjacency chr6:16570000|16570001
+# dropped imputed_adj_inter_chr6_8: same positions as the reference adjacency chr6:16650000|16650001
+# dropped imputed_adj_inter_chr6_14: same positions as the reference adjacency chr6:16710000|16710001
+# dropped imputed_adj_inter_chr6_17: same positions as the reference adjacency chr6:16780000|16780001
+# dropped imputed_adj_inter_chr6_20: same positions as the reference adjacency chr6:16790000|16790001
+# dropped imputed_adj_inter_chr6_26: same positions as the reference adjacency chr6:38070000|38070001
+# dropped imputed_adj_inter_chr6_29: same positions as the reference adjacency chr6:38240000|38240001
+# dropped imputed_adj_inter_chr6_32: same positions as the reference adjacency chr6:38250000|38250001
+# dropped imputed_adj_inter_chr6_35: same positions as the reference adjacency chr6:38450000|38450001
+# dropped imputed_adj_inter_chr6_38: same positions as the reference adjacency chr6:38470000|38470001
+# chr6:38073001-38240000 (subgraph): only 43% covered by the clone profiles
+# labelling: chr6:17/B has one end only, no group

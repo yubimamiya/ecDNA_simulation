@@ -1,0 +1,47 @@
+target_chromosomes: chr9
+Final Trimmed Nodes: 34 / 36
+Final Trimmed Edges: 69 / 71
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 34
+Chromosomes Present (1): chr9
+
+Nodes per Chromosome:
+#CHR
+chr9    34
+
+Total Edges: 69
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    29
+extremity          17
+reference          16
+variant             7
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 57.08 Megabases
+
+Candidate regions:
+  chr9:32075001-33615000
+  chr9:89104001-89204999
+
+Extended along amplified runs:
+  chr9:32100001-33590000 (depth > 38.51)
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr9:32: 1/0 -> as observed
+    chr9:33: 3/0 -> as observed
+    chr9:89: 2/0 -> as observed
+  segment haplotype calls (reference edges): AB=9, A=5, unknown=1
+  junction read labels: A=5, B=2
+  expected from flanking BAF: ambiguous=5, A=2
+  consistent: 2 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 11
+>= 80.0% covered: 11 (100.0%)
+partial: 0
+missing: 0

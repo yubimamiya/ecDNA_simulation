@@ -1,0 +1,3 @@
+/n/fs/ugrad/ug28/ym3292/amplicon-allele-analysis-cnp/simulations/subgraphs/bench_IW_allelic/sib_opp_mirror_s17008/union: 19 edges, 42 pieces, 18 edges entirely in oriented blocks, 24 phase blocks (20 unoriented)
+OK
+exit code 0

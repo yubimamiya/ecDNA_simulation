@@ -1,0 +1,17 @@
+aid	chr1	coord1	strand1	chr2	coord2	strand2	extra
+imputed_adj_intra_chr9_1	chr9	32160000	+	chr9	32100001	-	at=N;#NOV=158.74;#REF=65,17;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr9_4	chr9	32340000	+	chr9	32160001	-	at=N;#NOV=313.898;#REF=0,65;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr9_7	chr9	32390000	+	chr9	32340001	-	at=N;#NOV=442.773;#REF=82,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr9_9	chr9	32340001	-	chr9	32336000	+	at=N;#NOV=221.387;#REF=0,114;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr9_10	chr9	32410000	+	chr9	32390001	-	at=N;#NOV=326.98;#REF=0,82;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr9_13	chr9	32740000	+	chr9	32410001	-	at=N;#NOV=285.892;#REF=0,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr9_15	chr9	32410001	-	chr9	32390000	+	at=N;#NOV=142.946;#REF=0,82;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr9_16	chr9	32890000	+	chr9	32740001	-	at=N;#NOV=163.59;#REF=70,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr9_18	chr9	32740001	-	chr9	32744999	+	at=N;#NOV=81.7951;#REF=0,79;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr9_19	chr9	33150000	+	chr9	32890001	-	at=N;#NOV=295.655;#REF=0,70;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr9_22	chr9	33350000	+	chr9	33150001	-	at=N;#NOV=153.291;#REF=52,0;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr9_24	chr9	33150001	-	chr9	33152999	+	at=N;#NOV=76.6454;#REF=0,73;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr9_25	chr9	33560000	+	chr9	33350001	-	at=N;#NOV=278.126;#REF=18,52;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr9_27	chr9	33350001	-	chr9	33349000	+	at=N;#NOV=139.063;#REF=52,52;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_intra_chr9_28	chr9	33590000	+	chr9	33560001	-	at=N;#NOV=43.9974;#REF=0,18;junction_hap=imputed;imputed=1;edge_type=imputed_variant
+imputed_adj_anchor_chr9_29	chr9	33560001	-	chr9	33560999	+	at=N;#NOV=21.9987;#REF=18,18;junction_hap=imputed;imputed=1;edge_type=imputed_variant

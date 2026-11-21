@@ -1,0 +1,47 @@
+target_chromosomes: chr14
+Final Trimmed Nodes: 50 / 52
+Final Trimmed Edges: 82 / 84
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 50
+Chromosomes Present (1): chr14
+
+Nodes per Chromosome:
+#CHR
+chr14    50
+
+Total Edges: 82
+
+Edge Types:
+EDGE_TYPE
+extremity          25
+reference          24
+imputed_variant    23
+variant            10
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 18.59 Megabases
+
+Candidate regions:
+  chr14:76340001-77618999
+  chr14:94599001-94981999
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr14:76: 1/4 -> FLIPPED
+    chr14:77: 6/0 -> as observed
+    chr14:94: 1/4 -> FLIPPED
+  segment haplotype calls (reference edges): B=15, unknown=4, AB=2
+  junction read labels: B=7, mixed=2, A=1
+  expected from flanking BAF: B=10
+  consistent: 7 (0 not used to orient blocks), inconsistent: 3
+    ! sim00008: reads A/B=50/0 but ends look B/B (BAF 0.82/0.82)
+    ! sim00009: reads A/B=18/27 but ends look B/B (BAF 0.80/0.96)
+    ! sim00015: reads A/B=23/29 but ends look B/B (BAF 0.98/0.82)
+=== Truth Coverage ===
+segments: 12
+>= 80.0% covered: 12 (100.0%)
+partial: 0
+missing: 0

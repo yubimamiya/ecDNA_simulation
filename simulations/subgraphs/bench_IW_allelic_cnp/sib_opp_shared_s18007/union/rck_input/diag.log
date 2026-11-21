@@ -1,0 +1,28 @@
+segments_subgraph	28
+segments_after_flanks	32
+flank_segments_added	4
+segments	167
+flank_segments	6
+cn_splits	2
+phase_blocks	132
+phase_blocks_decided	3
+novel_observed	12
+novel_imputed	20
+clones	['clone1', 'clone2']
+molecule_groups	3
+telomeres	2
+scnb_upper	162
+labeling_groups	4
+# dropped imputed_adj_inter_chr2_2: same positions as the reference adjacency chr2:40500000|40500001
+# dropped imputed_adj_inter_chr2_5: same positions as the reference adjacency chr2:40550000|40550001
+# dropped imputed_adj_inter_chr2_8: same positions as the reference adjacency chr2:40690000|40690001
+# dropped imputed_adj_inter_chr2_11: same positions as the reference adjacency chr2:40700000|40700001
+# dropped imputed_adj_inter_chr2_14: same positions as the reference adjacency chr2:40930000|40930001
+# dropped imputed_adj_inter_chr2_17: same positions as the reference adjacency chr2:41150000|41150001
+# dropped imputed_adj_inter_chr2_22: same positions as the reference adjacency chr2:169423000|169423001
+# dropped imputed_adj_inter_chr2_25: same positions as the reference adjacency chr2:169613000|169613001
+# chr2:92188001-93000000 (subgraph): only 0% covered by the clone profiles
+# chr2:93000001-94000000 (subgraph): only 0% covered by the clone profiles
+# chr2:94000001-94091000 (subgraph): only 0% covered by the clone profiles
+# labelling: chr2:40/B has one end only, no group
+# labelling: chr2:41/B has one end only, no group

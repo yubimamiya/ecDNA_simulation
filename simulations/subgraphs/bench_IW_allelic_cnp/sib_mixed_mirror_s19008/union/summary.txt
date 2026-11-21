@@ -1,0 +1,47 @@
+target_chromosomes: chr18
+Final Trimmed Nodes: 46 / 48
+Final Trimmed Edges: 83 / 85
+==================================================
+FINAL MULTI-CHROMOSOMAL SUBGRAPH SUMMARY
+==================================================
+Total Nodes: 46
+Chromosomes Present (1): chr18
+
+Nodes per Chromosome:
+#CHR
+chr18    46
+
+Total Edges: 83
+
+Edge Types:
+EDGE_TYPE
+imputed_variant    29
+extremity          23
+reference          22
+variant             9
+
+Inter-chromosomal SVs: 0
+
+Total Genomic Length (Reference Edges): 11.10 Megabases
+
+Candidate regions:
+  chr18:1095001-1887999
+  chr18:2888001-3147999
+  chr18:11481001-12245000
+==================================================
+Allele annotation:
+  phase blocks (votes same/flip -> orientation):
+    chr18:1: 0/8 -> FLIPPED
+    chr18:11: 3/0 -> as observed
+    chr18:12: 0/1 -> FLIPPED
+    chr18:2: 1/0 -> as observed
+    chr18:3: 0/1 -> FLIPPED
+  segment haplotype calls (reference edges): A=14, AB=4, unknown=3
+  junction read labels: A=7, mixed=2
+  expected from flanking BAF: A=7, ambiguous=2
+  consistent: 7 (0 not used to orient blocks), inconsistent: 0
+=== Truth Coverage ===
+segments: 11
+>= 80.0% covered: 11 (100.0%)
+partial: 0
+missing: 0

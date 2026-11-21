@@ -1,0 +1,30 @@
+========================================================================
+TRUTH
+  ecdna1: 9 segments, 1.25 Mb on chr3; 8 junctions (#NOV 201-471); haplotype mixed
+  ecdna2: 7 segments, 0.69 Mb on chr3; 6 junctions (#NOV 39-96); haplotype mixed
+  background junctions: 7 (#NOV max 6)
+========================================================================
+union: main species = ecdna1
+  subgraph span 103.12 Mb: ecdna1 1.25 Mb, ecdna2 0.69 Mb, not in any ecDNA 101.88 Mb
+  ecdna1: segments >= 80% covered 9/9, junctions 8/8
+  ecdna2: segments >= 80% covered 7/7, junctions 6/6
+  NOTE: also contains parts of ecdna2 (shared chromosomes)
+  allele: segment calls correct 6, wrong 10, unknown 3, borderline 4; junction labels correct 14, wrong 0, unphased 0
+    ! chr3:190684001-190694000 (ecdna1) called B, truth A, BAF 1.00, n_snps 5
+    ! chr3:190694001-190740999 (ecdna1+ecdna2) called B, truth A, BAF 0.84, n_snps 32
+    ! chr3:190741001-190824000 (ecdna1+ecdna2) called B, truth A, BAF 0.84, n_snps 50
+    ! chr3:190824001-190839999 (ecdna1+ecdna2) called B, truth A, BAF 0.88, n_snps 8
+    ! chr3:190867001-190874000 (ecdna1+ecdna2) called B, truth A, BAF 0.86, n_snps 3
+    ! chr3:190874001-190922999 (ecdna1+ecdna2) called B, truth A, BAF 0.85, n_snps 33
+    ! chr3:190923001-191192999 (ecdna1+ecdna2) called B, truth A, BAF 0.84, n_snps 180
+    ! chr3:191193000-191205000 (ecdna1) called B, truth A, BAF 1.00, n_snps 8
+    ! chr3:191251000-191384000 (ecdna1) called B, truth A, BAF 0.99, n_snps 86
+    ! chr3:191384001-191388999 (ecdna1) called B, truth A, BAF 1.00, n_snps 3
+  phase blocks: 2/4 oriented correctly, 100 undetermined
+    ! block chr3:190: called +1, truth -1 (truth purity 1.00)
+    ! block chr3:191: called -1, truth +1 (truth purity 1.00)
+========================================================================
+VERDICT (best folder per species)
+  ecdna1: OK   best folder union: segments 9/9, junctions 8/8
+  ecdna2: OK   best folder union: segments 7/7, junctions 6/6
+  overall: CHECK ABOVE

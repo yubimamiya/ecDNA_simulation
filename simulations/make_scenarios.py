@@ -37,6 +37,17 @@ are simulated. Scenarios, seed blocks, draws and checks are bench_IW's, so a see
 structures in both sets. Why: bench_IW's psi is real-valued, the reads carry it, but the clone
 karyotypes in truth/rck/ (the multi-clone route's --clone-profiles truth input) fold in round(psi);
 with integer psi the reads, that input and the scoring truth agree (CHANGELOG, 2026-11-14).
+
+`--set iw_allelic` writes bench_IW_allelic (configs/bench_IW_allelic/): the allelic-sibling cases
+(RCK results/bench_IW_allele/PLAN.md, item 1). Each case is bench_IW_intpsi's hard_S2 (same clones,
+draws, bounds and checks) with the nested species made an allelic sibling of the outer one
+(l2_structures.allelic_sibling, own breakpoints, footprint = iw_draw's nested fraction) and its
+haplotype set relative to the outer's: opposite on every shared interval (sib_opp_*) or on a proper
+subset (sib_mixed_*). Mirror scenarios give the outer species clone weights [1, 0.25] and the
+sibling [0.25, 1] (l3_mixture.ecdna_clone_weights_per_species); the control keeps [1, 0.5] for both.
+Seed blocks 17001-19099, after bench_IW's.
+
+    python make_scenarios.py --set iw_allelic --only sib_opp_mirror --seeds 17001
 """
 
 import argparse
@@ -246,6 +257,43 @@ def iw_draw(name, seed):
                          "copies": copies}}
 
 
+# bench_IW_allelic (module docstring): hard_S2 with the nested species an allelic sibling of the outer one
+IW_ALLELIC_HARD = IW_SCENARIOS["hard_S2"]["l2_structures"]
+IW_MIRROR_WEIGHTS = [[1.0, 0.25], [0.25, 1.0]]  # outer, sibling; (tumour clone 1, tumour clone 2)
+IW_ALLELIC_SCENARIOS = {
+    # sibling opposite to the outer on every shared interval, the two in mirrored clones
+    "sib_opp_mirror": {"l2_structures": dict(IW_ALLELIC_HARD, allelic_sibling=[None, 0], sibling_haplotype="opposite"),
+                       "l3_mixture": {"ecdna_clone_weights_per_species": IW_MIRROR_WEIGHTS}},
+    # control: the same haplotypes, both species at bench_IW's shared weights [1, 0.5]
+    "sib_opp_shared": {"l2_structures": dict(IW_ALLELIC_HARD, allelic_sibling=[None, 0], sibling_haplotype="opposite")},
+    # sibling opposite on some shared intervals and the same on others, mirrored clones
+    "sib_mixed_mirror": {"l2_structures": dict(IW_ALLELIC_HARD, allelic_sibling=[None, 0], sibling_haplotype="mixed"),
+                         "l3_mixture": {"ecdna_clone_weights_per_species": IW_MIRROR_WEIGHTS}},
+}
+# bench_nested.check_seed flags (module docstring there): sibling (inside the outer), opp / mixed (relative
+# haplotype), is_clean (no breakpoint within a bin of the other species'; Part A's is_* 0 on the truth),
+# minor (every species >= IW_MIN_BULK bulk copies), mirror (each species' larger psi in its intended clone)
+IW_ALLELIC_BASE_INTENT = {"sibling", "is_clean", "minor", "cap3", "footprint", "placed"}
+IW_ALLELIC_INTENT = {
+    "sib_opp_mirror": IW_ALLELIC_BASE_INTENT | {"opp", "mirror"},
+    "sib_opp_shared": IW_ALLELIC_BASE_INTENT | {"opp"},
+    "sib_mixed_mirror": IW_ALLELIC_BASE_INTENT | {"mixed", "mirror"},
+}
+# blocks after bench_IW's six (11001-16099)
+IW_ALLELIC_SEEDS = {name: list(range(10000 + 1000 * i + 1, 10000 + 1000 * i + 100))
+                    for i, name in enumerate(IW_ALLELIC_SCENARIOS, start=len(IW_SCENARIOS) + 1)}
+IW_MIN_BULK = 4.0
+
+
+def iw_allelic_draw(name, seed):
+    """bench_IW's hard_S2 draw for this seed (iw_draw), the nested fraction also as sibling_footprint (an
+    allelic sibling reads sibling_footprint; nest_size_fraction stays, unused, so the config is hard_S2's
+    plus the sibling keys)."""
+    out = iw_draw("hard_S2", seed)
+    out["l2_structures"]["sibling_footprint"] = list(out["l2_structures"]["nest_size_fraction"])
+    out["bench_iw"]["scenario"] = name
+    return out
+
 
 SETS = {
     "bench": {"base": "simulation.yaml", "out": "configs/bench", "common": BASE, "scenarios": SCENARIOS,
@@ -261,6 +309,14 @@ SETS = {
                   "common": dict(IW_BASE, l3_mixture=dict(IW_BASE["l3_mixture"], integer_psi=True)),
                   "scenarios": IW_SCENARIOS, "seeds": {name: seeds[:2] for name, seeds in IW_SEEDS.items()},
                   "intent": IW_INTENT, "seed_blocks": IW_SEEDS, "draw": iw_draw},
+    # allelic siblings (module docstring); bench_IW_intpsi's base with hard_S2's draws
+    "iw_allelic": {"base": NESTED_BASE_CONFIG, "out": os.path.join(HERE, "configs", "bench_IW_allelic"),
+                   "common": dict(IW_BASE, l3_mixture=dict(IW_BASE["l3_mixture"], integer_psi=True)),
+                   "scenarios": IW_ALLELIC_SCENARIOS,
+                   "seeds": {name: seeds[:2] for name, seeds in IW_ALLELIC_SEEDS.items()},
+                   "intent": IW_ALLELIC_INTENT, "seed_blocks": IW_ALLELIC_SEEDS, "draw": iw_allelic_draw,
+                   "seed_columns": ["sibling_inside", "sibling_opp_frac", "sibling_opp_bp", "sibling_same_bp",
+                                    "breakpoint_gap_min", "is_truth", "bulk_min", "psi"]},
 }
 
 
@@ -305,8 +361,9 @@ def write_config(cfg, out, name, seed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--set", choices=sorted(SETS), default="bench",
-                        help="scenario set: bench (default), nested (bench_nested), iw (bench_IW) or iw_intpsi "
-                             "(bench_IW_intpsi: bench_IW with integer psi), the last three from the demo7 config")
+                        help="scenario set: bench (default), nested (bench_nested), iw (bench_IW), iw_intpsi "
+                             "(bench_IW_intpsi: bench_IW with integer psi) or iw_allelic (allelic siblings), "
+                             "the last four from the demo7 config")
     parser.add_argument("--base", default=None, help="default config to start from (default: the set's base config)")
     parser.add_argument("--out", default=None, help="directory for the generated configs (default: configs/bench, "
                                                    "configs/bench_nested or configs/bench_IW next to this script)")

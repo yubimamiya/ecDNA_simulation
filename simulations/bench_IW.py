@@ -31,6 +31,16 @@ subgraphs/bench_IW_intpsi/ and subgraphs/bench_IW_intpsi_cnp/. Same seeds, draws
 
     python bench_IW.py --set iw_intpsi scenario hard_S4 --accept 4 --candidates 20
 
+Variant: `--set iw_allelic` works on bench_IW_allelic, the allelic-sibling cases (make_scenarios.py's
+`--set iw_allelic`: sib_opp_mirror, sib_opp_shared, sib_mixed_mirror; bench_IW_intpsi's hard_S2 with
+the nested species an allelic sibling of the outer one), in configs/bench_IW_allelic/,
+runs/bench_IW_allelic/ (a link to /n/fs/yubi-iw/runs/bench_IW_allelic/runs), subgraphs/bench_IW_allelic/
+and subgraphs/bench_IW_allelic_cnp/. Clones, draws, bounds and subgraph flags are bench_IW_intpsi's; the
+seed checks add sibling, opp / mixed, is_clean, minor and mirror (bench_nested.py's docstring). The
+is_clean check imports RCK's rck.ecdna (the gurobi-env python has it).
+
+    python bench_IW.py --set iw_allelic scenario sib_opp_mirror --accept 4 --candidates 20
+
 Layout (relative to simulations/; BENCH_IW_ROOT=<dir> puts all four under <dir> instead):
     configs/bench_IW/<scenario>_s<seed>.yaml   configs of every seed tried (tracked)
     configs/bench_IW/seeds.tsv                 accepted and rejected seeds (tracked)
@@ -52,7 +62,7 @@ sys.path.insert(0, HERE)
 import bench_nested as bn  # noqa: E402
 
 # --set (only as the first argument, before bn.main parses the rest): which make_scenarios set
-SETS = {"iw": "bench_IW", "iw_intpsi": "bench_IW_intpsi"}
+SETS = {"iw": "bench_IW", "iw_intpsi": "bench_IW_intpsi", "iw_allelic": "bench_IW_allelic"}
 SET = "iw"
 if len(sys.argv) > 2 and sys.argv[1] == "--set":
     SET = sys.argv[2]

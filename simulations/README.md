@@ -82,6 +82,7 @@ Categories:
 | S3 haplotype labels, `per_step` | (c) new, main@2da6045 | — | `src/structures.py::label_haplotypes` |
 | S3 haplotype labels, `inherit` | (c) new, yubi_dev@618697f | — | `src/structures.py::inherit_haplotypes` |
 | S3 `nest_same_haplotype` | (c) new, yubi_dev@b566528 | — | `src/structures.py::build_structures` |
+| S3 allelic siblings | (c) new, `yubi_CNP_ionic` 2026-11-20 | motivated by mirrored-subclonal allelic imbalance (CHISEL, Alleloscope); no ecDNA report | `src/structures.py::sibling_haplotypes`, `::build_structures` |
 | S4 common refinement | (c) new, main@2da6045 | RCK's segments versus fragments (`docs/Segments.md`) [RCK code](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#rck_upstream) | `src/segments.py::build_segments` |
 | S5 clone proportions | (a) HATCHet / MASCoTE | clone proportion vector `u` [Zaccaria & Raphael 2020](https://github.com/RunpengLuo/RCK/blob/yubi_dev/docs/pipeline/references.md#zaccaria2020) | `src/mixture.py::_draw_proportions` |
 | S5 ecDNA abundance $\psi$, $\varphi$ | (c) new, main@2da6045 | — | `src/mixture.py::_abundance`, `::build_mixture` |
@@ -285,6 +286,8 @@ After the events, each clone's allele-specific copy numbers $a_{ik}, b_{ik}$ are
 >   the vendored copy).
 > - Nesting: (c) new, yubi_dev@df53d6b.
 > - `nest_same_haplotype`: (c) new, yubi_dev@b566528.
+> - Allelic siblings (`allelic_sibling`, `sibling_footprint`, `sibling_haplotype`): (c) new,
+>   `yubi_CNP_ionic`, 2026-11-20.
 > - Haplotype labels: (c) new: `per_step` main@2da6045, `inherit` yubi_dev@618697f.
 >
 > **Code:** `src/structures.py::build_structures` and the functions named below.
@@ -364,6 +367,22 @@ For each of `num_species` species:
      same walks under either mode, and only the haplotypes differ (`tests/test_hap_labels.py`).
    - `nest_same_haplotype: true` sets a nested species' first haplotype to the first species' first
      step's haplotype. The draw still happens, so later draws are unchanged.
+   - **Allelic siblings** (`yubi_CNP_ionic`, 2026-11-20; `hap_labels: inherit` only).
+     `allelic_sibling` is a per-species list of `null` or the 0-based index $j$ of an earlier
+     **source** species. A sibling of $j$:
+     - is cut from the same locus. With `sibling_footprint` $\ge 1$ (default) it takes $j$'s intervals
+       (no draws). With `sibling_footprint` $= f < 1$ its target is $T f$ and its intervals are drawn
+       inside $j$'s by `select_nested_intervals`, with the same draws a nested species makes. Nesting
+       (`nest_species`) does not apply to a sibling.
+     - draws its own breakpoints and rearrangement, as every species does.
+     - gets haplotypes relative to $j$ (`sibling_haplotypes`). Each sibling segment lies in one source
+       interval $J$, where $j$ carries $h_j(J)$ (`Species.interval_haps`). With `sibling_haplotype:
+       opposite` (default) the segment takes $ar h_j(J)$. With `mixed`, a uniform draw per shared
+       source interval (redrawn until both outcomes occur) picks the intervals that take
+       $ar h_j(J)$; the rest take $h_j(J)$. `mixed` needs two shared intervals; with one, every
+       segment is opposite and a warning is logged.
+     Every copy of a segment keeps its label, as under `inherit`. Absent or all-`null`
+     `allelic_sibling` draws nothing new (`tests/test_allelic_sibling.py`).
 
 **Why `inherit` (c):**
 - *Cause.* `per_step` labels a duplicated or folded copy independently of its source. One novel
@@ -442,6 +461,14 @@ With `per_cell_sampling`, each $\psi_{s,k}$ is replaced by the mean of `num_cell
 negative binomial with that mean and size $r$ = `per_cell_dispersion`. Under `per_positive_cell`
 without per-cell sampling, $\varphi_s/\varphi_{s'} = \pi_s/\pi_{s'}$ whatever the $w_k$ and
 $u_k$. The bench scenarios rely on this (§5).
+
+**Per-species clone weights** (`ecdna_clone_weights_per_species`, `yubi_CNP_ionic`, 2026-11-20). An
+optional list with one entry per species: `null` keeps the shared $w_k$, a list gives that species its
+own $w_{s,k}$ (in clone order, as `ecdna_clone_weights`). Then $\psi_{s,k} = c_s\,\pi_s\,w_{s,k}$, with
+$c_s$ computed as $c$ above from the species' own weights. Under `per_sample` each species therefore
+keeps $\varphi^{(1)}_s = \Phi\,\pi_s$, the drawn bulk copies, whatever its weights. bench_IW_allelic
+(§5.6) uses it to put an outer species mostly in tumour clone 1 and its allelic sibling mostly in
+clone 2. Absent, or every entry `null`, gives the same $\psi$ bit for bit.
 
 With `integer_psi: true` (default false; `yubi_CNP_ionic`, 2026-11-14), each $\psi_{s,k}$ is then
 replaced by $\max(1, \mathrm{round}(\psi_{s,k}))$ for a carrier ($\psi_{s,k} > 0$), before
@@ -956,6 +983,59 @@ python bench_IW.py --set iw_intpsi --cnp rebuild; python bench_IW.py --set iw_in
 `configs/bench_IW_intpsi/`, `runs/bench_IW_intpsi` (a link to
 `/n/fs/yubi-iw/runs/bench_IW_intpsi/runs`), `subgraphs/bench_IW_intpsi/` and
 `subgraphs/bench_IW_intpsi_cnp/`.
+
+### 5.6 `make_scenarios.py --set iw_allelic` (bench_IW_allelic; `yubi_CNP_ionic`, 2026-11-20)
+
+The allelic-sibling cases of RCK `results/bench_IW_allele/PLAN.md` (item 1). Each case has two
+species: an outer species and a nested **allelic sibling** (§2 S3) built from the same locus with its
+own breakpoints, its haplotype set relative to the outer species'. It is a modelled case motivated by
+mirrored-subclonal allelic imbalance (different subclones amplifying opposite alleles of one region;
+CHISEL, Alleloscope). No report of ecDNA built from both alleles of one locus is known.
+
+| scenario | sibling vs outer haplotype, per shared interval | $w_{s,k}$ (tumour clone 1, clone 2) | seeds |
+|---|---|---|---|
+| `sib_opp_mirror` | opposite on every one | outer [1, 0.25], sibling [0.25, 1] | 17001–17099 |
+| `sib_opp_shared` (control) | opposite on every one | both [1, 0.5] (the shared weights) | 18001–18099 |
+| `sib_mixed_mirror` | opposite on some, the same on others (≥ 1 each) | outer [1, 0.25], sibling [0.25, 1] | 19001–19099 |
+
+- **Everything else is bench_IW_intpsi's `hard_S2`:** the clones (`clone_seed` 7, the same
+  proportions), `integer_psi`, `iw_draw` for seed $n$ (sizes, copies, intervals, breakpoints), the
+  checks below, the read model and the subgraph flags. `sibling_footprint` is the drawn nested
+  fraction (0.3–0.7). A config is the hard_S2 config of the same seed plus `allelic_sibling
+  [null, 0]`, `sibling_haplotype`, `sibling_footprint` and, for the mirror scenarios,
+  `ecdna_clone_weights_per_species` (`tests/test_allelic_sibling.py`).
+- **Why relative haplotypes:** scoring is within phase blocks (one unknown A/B swap per block), so
+  only the relative haplotype of species sharing a block can be scored.
+- **Why the control:** with mirrored weights the clone karyotypes in `truth/rck/` (the multi-clone
+  route's input) already show allele A amplified in one clone and B in the other; the control has
+  no such signal.
+
+**Seed checks** (`bench_nested.py::sibling_checks`, on top of `cap3`, `footprint`, `placed`, ratio and
+reads of §5.3–5.4). They read the truth cycles with RCK's `rck.ecdna.evaluate.load_truth`, as the
+scoring does, so they need RCK-cnp importable (the gurobi-env python):
+
+| Check | Scenarios | Accept when |
+|---|---|---|
+| sibling | all | ≥ 80% of the sibling's bases on the outer species' walk |
+| opp | `sib_opp_*` | the sibling on the other haplotype on ≥ 90% of the shared bases |
+| mixed | `sib_mixed_mirror` | shared bases on the other haplotype and on the same one |
+| is_clean | all | no sibling segment boundary within 1 bin (≤ 1 kb) of an outer one, and `rck_eval.score_truth` gives `is_ext` = `is_hom_same` = `is_hom` = `is_recip` = 0 |
+| minor | all | every species ≥ 4 bulk copies ($\varphi$ of tumor1, after rounding) |
+| mirror | `*_mirror` | each species' largest $\psi_{s,k}$ is in the clone of its largest weight, and only there |
+
+`seeds.tsv` gains `sibling_inside`, `sibling_opp_frac`, `sibling_opp_bp`, `sibling_same_bp`,
+`breakpoint_gap_min`, `is_truth`, `bulk_min` and `psi` for this set.
+
+```bash
+cd simulations   # /n/fs/yubi-iw/conda/envs/gurobi-env/bin/python
+python bench_IW.py --set iw_allelic scenario sib_opp_mirror --accept 4 --candidates 20
+python bench_IW.py --set iw_allelic seeds; python bench_IW.py --set iw_allelic report
+python bench_IW.py --set iw_allelic --cnp rebuild; python bench_IW.py --set iw_allelic check-shared
+```
+
+Layout as 5.4 with `bench_IW_allelic`: `configs/bench_IW_allelic/`, `runs/bench_IW_allelic` (a link to
+`/n/fs/yubi-iw/runs/bench_IW_allelic/runs`), `subgraphs/bench_IW_allelic/` and
+`subgraphs/bench_IW_allelic_cnp/`.
 
 ---
 

@@ -46,6 +46,17 @@ With BENCH_NESTED_ROOT set, these are $BENCH_NESTED_ROOT/configs, runs, subgraph
 bench_IW.py reuses this module for make_scenarios.py's `--set iw` (configure()), with the extra
 checks capN (no segment traversed more than N times), footprint (union of the species' bases at
 most make_scenarios.IW_MAX_FOOTPRINT) and placed (every species present, with every interval it drew).
+For `--set iw_allelic` (allelic siblings, l2_structures.allelic_sibling) also, per sibling and its
+source species (truth cycles read with RCK's rck.ecdna.evaluate, as the scoring reads them):
+
+  sibling   >= 80% of the sibling's bases on the source's walk (as `nested`)
+  opp       the sibling on the other haplotype on >= 90% of the shared bases
+  mixed     shared bases on the other haplotype and on the same one (>= 1 interval of each)
+  is_clean  no sibling breakpoint within one bin of a source breakpoint, and RCK's generalized-IS
+            counts (rck.ecdna.rck_eval.score_truth: is_ext, is_hom_same, is_hom, is_recip) 0
+  minor     every species >= make_scenarios.IW_MIN_BULK bulk copies (tumor1 phi)
+  mirror    each species' larger psi in its intended tumour clone (the larger entry of its
+            l3_mixture.ecdna_clone_weights_per_species row)
 """
 
 import argparse
@@ -91,6 +102,14 @@ MIN_INSIDE, MIN_READS, MAX_RATIO_ERR, COVERAGE = 0.80, 20, 0.10, 80.0
 SEED_COLUMNS = ["scenario", "slot", "try", "seed", "run", "accepted", "reasons", "n_species", "nested_inside_min",
                 "n_crossing", "haplotypes", "bulk", "bulk_target", "bulk_ratio_err_max", "junction_reads_min",
                 "n_junctions", "segment_max_traversals", "shared_bp", "footprint_bp", "intervals_placed"]
+
+
+OPP_MIN = 0.90  # opp: share of the shared bases on the other haplotype
+
+
+def seed_columns():
+    """SEED_COLUMNS plus the configured set's own (make_scenarios.SETS[...]["seed_columns"])."""
+    return SEED_COLUMNS + list(spec().get("seed_columns", ()))
 
 
 def configure(set_name, name, configs, runs, subgraphs, subgraphs_cnp, cnp_flags=None, extra_subgraph_flags=()):
@@ -238,6 +257,11 @@ def check_seed(run_dir, scenario):
         reasons.append("{n} of {s} species, intervals placed {p} of {i}".format(
             n=len(ecdna), s=l2["num_species"], p=placed, i=l2["num_intervals"]))
 
+    sib_row = {}
+    if intent & SIBLING_FLAGS:
+        sib_reasons, sib_row = sibling_checks(run_dir, intent, species)
+        reasons += sib_reasons
+
     bulk = bulk_copies(run_dir)
     target = target_shares(run_dir, species)
     total = sum(bulk.get(sp, 0.0) for sp in species)
@@ -250,7 +274,7 @@ def check_seed(run_dir, scenario):
     elif reads.isna().any() or reads.min() < MIN_READS:
         reasons.append("junction with {r:.0f} reads (< {m})".format(r=reads.min(), m=MIN_READS))
     seed = re.search(r"_s(\d+)$", run_dir.rstrip("/"))
-    return {"scenario": scenario, "seed": int(seed.group(1)) if seed else None,
+    row = {"scenario": scenario, "seed": int(seed.group(1)) if seed else None,
             "run": os.path.basename(run_dir.rstrip("/")), "accepted": not reasons, "reasons": "; ".join(reasons),
             "n_species": len(species), "nested_inside_min": round(min(inside), 4) if inside else None,
             "n_crossing": crossing, "haplotypes": hap_text,
@@ -259,6 +283,140 @@ def check_seed(run_dir, scenario):
             "bulk_ratio_err_max": round(max(errors), 4), "junction_reads_min": float(reads.min()) if len(reads) else None,
             "n_junctions": len(ec), "segment_max_traversals": traversals, "shared_bp": shared,
             "footprint_bp": footprint, "intervals_placed": placed}
+    if sib_row:
+        row.update(sib_row)
+        row["accepted"] = not reasons
+        row["reasons"] = "; ".join(reasons)
+    return row
+
+
+SIBLING_FLAGS = {"sibling", "opp", "mixed", "is_clean", "minor", "mirror"}
+
+
+def species_hap_intervals(cycles):
+    """{species: {chrom: [(start, end_exclusive, hap)]}} from RCK truth cycles (CStep ends inclusive);
+    a cycle named <species>.<k> counts for <species>."""
+    out = {}
+    for cyc in cycles:
+        name = cyc.name.split(".")[0]
+        for st in cyc.steps:
+            out.setdefault(name, {}).setdefault(st.chrom, set()).add((int(st.start), int(st.end) + 1, st.hap))
+    return {sp: {c: sorted(v) for c, v in by.items()} for sp, by in out.items()}
+
+
+def hap_overlap(sibling, source):
+    """(opposite bp, same bp) where the sibling's labelled bases meet the source's."""
+    opposite = same = 0
+    for chrom, items in sibling.items():
+        for s0, e0, h0 in items:
+            for s1, e1, h1 in source.get(chrom, ()):
+                bp = min(e0, e1) - max(s0, s1)
+                if bp <= 0 or h0 not in ("A", "B") or h1 not in ("A", "B"):
+                    continue
+                if h0 == h1:
+                    same += bp
+                else:
+                    opposite += bp
+    return opposite, same
+
+
+def breakpoints(cycles, species):
+    """{chrom: sorted positions} of the segment boundaries of one species' truth cycles."""
+    out = {}
+    for cyc in cycles:
+        if cyc.name.split(".")[0] != species:
+            continue
+        for st in cyc.steps:
+            out.setdefault(st.chrom, set()).update((int(st.start), int(st.end) + 1))
+    return {c: sorted(v) for c, v in out.items()}
+
+
+def min_gap(a, b):
+    """Smallest distance between a position of `a` and one of `b` on one chromosome (inf if none)."""
+    best = float("inf")
+    for chrom, xs in a.items():
+        ys = np.asarray(b.get(chrom, ()), dtype=float)
+        if ys.size:
+            best = min(best, float(np.min(np.abs(np.asarray(xs, dtype=float)[:, None] - ys[None, :]))))
+    return best
+
+
+def clone_psi(run_dir):
+    """{species: {clone: psi}} from the ecdna_psi rows of truth/proportions.tsv."""
+    p = pd.read_csv(os.path.join(run_dir, "truth", "proportions.tsv"), sep="\t")
+    p = p[p["KIND"] == "ecdna_psi"]
+    out = {}
+    for r in p.itertuples():
+        out.setdefault(str(r.ID), {})[str(r.CLONE)] = float(r.PSI)
+    return out
+
+
+def sibling_checks(run_dir, intent, species):
+    """The allelic-sibling flags of the module docstring. Returns (reasons, extra seeds.tsv fields)."""
+    from rck.ecdna import evaluate as rev  # RCK-cnp, installed in the gurobi-env python
+    from rck.ecdna import rck_eval
+
+    cfg = run_config(run_dir)
+    l2, l3 = cfg["l2_structures"], cfg["l3_mixture"]
+    bin_size = int(cfg["bin_size"])
+    sources = l2.get("allelic_sibling") or []
+    pairs = [("ecdna{i}".format(i=i + 1), "ecdna{j}".format(j=int(j) + 1)) for i, j in enumerate(sources) if j is not None]
+    reasons = []
+    if not pairs:
+        return ["no allelic sibling in the config"], {}
+    truth = rev.load_truth(run_dir)
+    haps = species_hap_intervals(truth)
+    segs = verify_subgraph.load_truth_segments(run_dir, 0.0)
+    iv = {sp: merged_intervals(segs[segs["species"] == sp]) for sp in species}
+    inside_all, opp_frac_all, opp_all, same_all, gaps = [], [], [], [], []
+    for sib, src in pairs:
+        if sib not in iv or src not in iv:
+            reasons.append("sibling {s} or source {o} missing".format(s=sib, o=src))
+            continue
+        inside = overlap_bp(iv[sib], iv[src]) / max(1, bases(iv[sib]))
+        opp, same = hap_overlap(haps.get(sib, {}), haps.get(src, {}))
+        frac = opp / (opp + same) if opp + same else 0.0
+        gap = min_gap(breakpoints(truth, sib), breakpoints(truth, src))
+        inside_all.append(inside), opp_frac_all.append(frac), opp_all.append(opp), same_all.append(same), gaps.append(gap)
+        if "sibling" in intent and inside < MIN_INSIDE:
+            reasons.append("sibling {s} {f:.2f} inside {o} (< {m:.0%})".format(s=sib, f=inside, o=src, m=MIN_INSIDE))
+        if "opp" in intent and frac < OPP_MIN:
+            reasons.append("sibling {s} opposite on {f:.0%} of shared bases (< {m:.0%})".format(s=sib, f=frac, m=OPP_MIN))
+        if "mixed" in intent and (opp <= 0 or same <= 0):
+            reasons.append("sibling {s} not mixed ({o} bp opposite, {a} bp same)".format(s=sib, o=opp, a=same))
+        if "is_clean" in intent and gap <= bin_size:
+            reasons.append("sibling {s} breakpoint {g:.0f} bp from a {o} breakpoint (<= 1 bin)".format(s=sib, g=gap, o=src))
+    is_counts = rck_eval.score_truth(truth)["is"]
+    if "is_clean" in intent and any(is_counts.values()):
+        reasons.append("truth IS violations " + ",".join("{k}={v}".format(k=k, v=v) for k, v in is_counts.items() if v))
+    bulk = bulk_copies(run_dir)
+    bulk_min = min(bulk.get(sp, 0.0) for sp in species)
+    if "minor" in intent and bulk_min < make_scenarios.IW_MIN_BULK:
+        reasons.append("a species with {b:.2f} bulk copies (< {m:g})".format(b=bulk_min, m=make_scenarios.IW_MIN_BULK))
+    psi = clone_psi(run_dir)
+    if "mirror" in intent:
+        rows = l3.get("ecdna_clone_weights_per_species") or []
+        for k, sp in enumerate(species):
+            weights = rows[k] if k < len(rows) and rows[k] is not None else l3.get("ecdna_clone_weights")
+            got = psi.get(sp, {})
+            clones = sorted(got, key=lambda c: int(re.sub(r"\D", "", c) or 0))
+            if not weights or len(clones) < 2:
+                reasons.append("mirror: no clone weights or psi for {s}".format(s=sp))
+                continue
+            want = clones[int(np.argmax(weights[:len(clones)]))]
+            top = max(got.values())
+            if [c for c in clones if got[c] == top] != [want]:
+                reasons.append("mirror: {s} psi {p} not largest in {w}".format(
+                    s=sp, p=",".join("%g" % got[c] for c in clones), w=want))
+    return reasons, {"sibling_inside": ",".join("%.3f" % x for x in inside_all),
+                     "sibling_opp_frac": ",".join("%.3f" % x for x in opp_frac_all),
+                     "sibling_opp_bp": ",".join(str(x) for x in opp_all),
+                     "sibling_same_bp": ",".join(str(x) for x in same_all),
+                     "breakpoint_gap_min": ",".join("%g" % x for x in gaps),
+                     "is_truth": ",".join("{k}={v}".format(k=k, v=v) for k, v in is_counts.items()),
+                     "bulk_min": round(bulk_min, 3),
+                     "psi": ";".join("{s}:{p}".format(s=sp, p=",".join("%g" % psi.get(sp, {})[c] for c in sorted(psi.get(sp, {}))))
+                                     for sp in species)}
 
 
 # ---------------------------------------------------------------------------------------------- #
@@ -409,7 +567,7 @@ def cmd_scenario(args):
             rows.append(row)
             log("{r}: {v}{why}".format(r=row["run"], v="accepted" if row["accepted"] else "REJECTED",
                                        why="" if row["accepted"] else " (" + row["reasons"] + ")"))
-            write_atomic(pd.DataFrame(rows, columns=SEED_COLUMNS), seed_record_path(scenario))
+            write_atomic(pd.DataFrame(rows, columns=seed_columns()), seed_record_path(scenario))
             if row["accepted"]:
                 accepted.append(run_dir)
                 break
@@ -447,7 +605,7 @@ def cmd_seeds(args):
     frames = [pd.read_csv(seed_record_path(s), sep="\t") for s in spec()["scenarios"] if os.path.exists(seed_record_path(s))]
     if frames:
         os.makedirs(CONFIGS, exist_ok=True)
-        write_atomic(pd.concat(frames, ignore_index=True)[SEED_COLUMNS], os.path.join(CONFIGS, "seeds.tsv"))
+        write_atomic(pd.concat(frames, ignore_index=True)[seed_columns()], os.path.join(CONFIGS, "seeds.tsv"))
     return 0
 
 

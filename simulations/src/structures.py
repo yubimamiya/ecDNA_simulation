@@ -52,6 +52,10 @@ class Species:
         num_breakpoints: Breakpoints assigned inside the intervals.
         events: The rearrangement operations applied, in the order ecSimulator's loop
             accepted them.
+        interval_haps: Haplotype of each interval (hap_labels inherit), aligned with
+            intervals; empty under per_step labels. An allelic sibling reads its source's.
+        sibling_of: 0-based config index of the source species of an allelic sibling, else
+            None.
     """
 
     sid: str
@@ -61,6 +65,8 @@ class Species:
     segments: list[tuple[int, int]] = field(default_factory=list)
     num_breakpoints: int = 0
     events: list[str] = field(default_factory=list)
+    interval_haps: list[str] = field(default_factory=list)
+    sibling_of: int | None = None
 
 
 def read_blacklist(paths, chroms, bin_chrom, bin_start, bin_end) -> np.ndarray:
@@ -364,7 +370,7 @@ def label_haplotypes(steps, haplotypes, p_cross, rng, start=None) -> list[Step]:
 
 
 def inherit_haplotypes(
-    steps, segments, intervals, haplotypes, p_cross, rng, start=None
+    steps, segments, intervals, haplotypes, p_cross, rng, start=None, interval_labels=None
 ) -> list[Step]:
     """Assign one haplotype per source interval; every copy of a segment inherits it.
 
@@ -385,6 +391,8 @@ def inherit_haplotypes(
         p_cross: Probability the haplotype switches between consecutive intervals.
         rng: Source of randomness.
         start: Haplotype of the first segment, or None to draw it.
+        interval_labels: Optional list that receives each interval's haplotype, in
+            interval order (draws nothing).
 
     Returns:
         The same walk with haplotypes assigned.
@@ -408,6 +416,89 @@ def inherit_haplotypes(
                 current = (current + 1) % len(haplotypes)
             join += 1
         labels.append(haplotypes[current])
+    if interval_labels is not None:
+        interval_labels.extend(_first_label_per_interval(labels, interval_of, len(intervals)))
+    return [replace(step, hap=labels[int(step.hap)]) for step in steps]
+
+
+def _first_label_per_interval(labels, interval_of, count) -> list[str]:
+    """Each interval's haplotype: the label of its first segment (every interval has one)."""
+    out: list[str | None] = [None] * count
+    for label, owner in zip(labels, interval_of):
+        if out[owner] is None:
+            out[owner] = label
+    return out
+
+
+SIBLING_HAPLOTYPE_MODES = ("opposite", "mixed")
+
+
+def sibling_haplotypes(
+    steps, segments, intervals, source_intervals, source_haps, haplotypes, mode, rng,
+    interval_labels=None,
+) -> list[Step]:
+    """Haplotypes of an allelic sibling, set relative to its source species per shared interval.
+
+    A sibling is cut from the same locus as its source (inside the source's reference
+    intervals). Every sibling segment lies in one source interval; under `opposite` it takes the
+    other haplotype than the source carries there, under `mixed` the other haplotype on a random
+    subset of the shared source intervals and the same one on the rest, at least one of each.
+    As in inherit_haplotypes, each step takes the label of the original segment it copies, so a
+    junction keeps one phasing.
+
+    Args:
+        steps: The rearranged sibling walk; each step's hap is the index (as a string) of the
+            original segment it copies.
+        segments: The sibling's original segments, in reference order.
+        intervals: The sibling's own reference intervals the segments were cut from.
+        source_intervals: The source species' reference intervals.
+        source_haps: The source's haplotype per interval (Species.interval_haps).
+        haplotypes: Haplotype labels (two).
+        mode: "opposite" or "mixed".
+        rng: Source of randomness (the structures layer's); `mixed` draws one uniform per shared
+            interval until the subset is proper, `opposite` draws nothing.
+        interval_labels: Optional list that receives the haplotype of each of the sibling's own
+            intervals, as inherit_haplotypes fills it (under `mixed` one source interval may
+            hold several sibling intervals; each gets the label of its first segment).
+
+    Returns:
+        The same walk with haplotypes assigned.
+
+    Raises:
+        ValueError: an unknown mode, not two haplotypes, or a segment outside every source
+            interval.
+    """
+    if mode not in SIBLING_HAPLOTYPE_MODES:
+        raise ValueError(f"l2_structures.sibling_haplotype must be one of {SIBLING_HAPLOTYPE_MODES}, got {mode!r}")
+    if len(haplotypes) != 2:
+        raise ValueError("allelic siblings need exactly two haplotypes")
+    owner = []
+    for lo, hi in segments:
+        hosts = [k for k, (first, last) in enumerate(source_intervals) if first <= lo and hi <= last]
+        if not hosts:
+            raise ValueError(f"sibling segment ({lo}, {hi}) lies in no source interval")
+        owner.append(hosts[0])
+    shared = sorted(set(owner))
+    flip = {k: True for k in shared}
+    if mode == "mixed":
+        if len(shared) < 2:
+            log.warning(
+                "structures: a mixed sibling shares %d source interval(s); all opposite", len(shared)
+            )
+        else:
+            while True:
+                draws = rng.random(len(shared)) < 0.5
+                if draws.any() and not draws.all():
+                    break
+            flip = {k: bool(d) for k, d in zip(shared, draws)}
+    other = {haplotypes[0]: haplotypes[1], haplotypes[1]: haplotypes[0]}
+    labels = [other[source_haps[k]] if flip[k] else source_haps[k] for k in owner]
+    if interval_labels is not None:
+        own = [
+            next(i for i, (first, last) in enumerate(intervals) if first <= lo and hi <= last)
+            for lo, hi in segments
+        ]
+        interval_labels.extend(_first_label_per_interval(labels, own, len(intervals)))
     return [replace(step, hap=labels[int(step.hap)]) for step in steps]
 
 
@@ -416,7 +507,8 @@ def per_species(block: dict, key: str, index: int, default=None):
 
     Args:
         block: The l2_structures block.
-        key: target_size, nest_size_fraction or num_breakpoints.
+        key: target_size, nest_size_fraction, num_breakpoints, allelic_sibling,
+            sibling_footprint or sibling_haplotype.
         index: 0-based species index.
         default: Value when the key is absent.
 
@@ -434,6 +526,38 @@ def per_species(block: dict, key: str, index: int, default=None):
             f"l2_structures.{key} has {len(value)} entries for {block['num_species']} species"
         )
     return value[index]
+
+
+def _source_index(block: dict, index: int) -> int | None:
+    """allelic_sibling entry of one species: None, or the 0-based index of its source."""
+    value = per_species(block, "allelic_sibling", index)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"l2_structures.allelic_sibling entries are null or an index, got {value!r}")
+    if not 0 <= value < index:
+        raise ValueError(
+            f"l2_structures.allelic_sibling: species {index} names source {value}; "
+            "a source must come earlier in the list"
+        )
+    return value
+
+
+def _sibling_source(block: dict, index: int, built: dict) -> Species | None:
+    """The source Species of an allelic sibling, or None for an ordinary species.
+
+    Raises:
+        ValueError: allelic_sibling is not a list, a bad entry, or the source was skipped
+            (placed no intervals).
+    """
+    if not isinstance(block.get("allelic_sibling"), list):
+        raise ValueError("l2_structures.allelic_sibling must be a per-species list")
+    value = _source_index(block, index)
+    if value is None:
+        return None
+    if value not in built:
+        raise ValueError(f"l2_structures.allelic_sibling: source species {value} was not built")
+    return built[value]
 
 
 def build_structures(
@@ -487,36 +611,52 @@ def build_structures(
 
     # NB: .get keeps configs written before nesting existed valid and unchanged.
     nest = bool(block.get("nest_species", False))
+    # NB: allelic_sibling absent or all null leaves every draw below as it was.
+    has_siblings = block.get("allelic_sibling") is not None
     used: set[int] = set()
     species: list[Species] = []
+    built: dict[int, Species] = {}  # config index -> species (a skipped species is absent)
     for index in range(int(block["num_species"])):
-        nested = nest and bool(species)
+        source = _sibling_source(block, index, built) if has_siblings else None
+        nested = nest and bool(species) and source is None
         # NB: target_size, nest_size_fraction and num_breakpoints may be per-species lists;
         # a scalar gives every species the same value, with the same draws as before.
         size = int(per_species(block, "target_size", index))
         target = size
+        footprint = 1.0
+        if source is not None:
+            footprint = float(per_species(block, "sibling_footprint", index, 1.0) or 1.0)
         if nested:
             target = int(target * float(per_species(block, "nest_size_fraction", index, 0.5)))
-        sizes_bp = interval_sizes(
-            count,
-            target,
-            int(block["min_interval_size"]),
-            int(block["max_interval_size"]),
-            rng,
-        )
-        sizes = [max(1, size // bin_size) for size in sizes_bp]
-        if nested:
-            intervals = select_nested_intervals(sizes, species[0].intervals, rng)
+        elif source is not None and footprint < 1.0:
+            target = int(target * footprint)
+        if source is not None and footprint >= 1.0:
+            # NB: a full-footprint sibling is cut from exactly its source's intervals; no draws.
+            intervals = list(source.intervals)
         else:
-            intervals = select_intervals(
-                sizes,
-                grid,
-                blacklist,
-                used,
-                bool(block["same_chromosome"]),
-                oncogene,
+            sizes_bp = interval_sizes(
+                count,
+                target,
+                int(block["min_interval_size"]),
+                int(block["max_interval_size"]),
                 rng,
             )
+            sizes = [max(1, size // bin_size) for size in sizes_bp]
+            if source is not None:
+                # NB: the same draws as a nested species, inside the source instead of species 1.
+                intervals = select_nested_intervals(sizes, source.intervals, rng)
+            elif nested:
+                intervals = select_nested_intervals(sizes, species[0].intervals, rng)
+            else:
+                intervals = select_intervals(
+                    sizes,
+                    grid,
+                    blacklist,
+                    used,
+                    bool(block["same_chromosome"]),
+                    oncogene,
+                    rng,
+                )
         if not intervals:
             log.warning(
                 "structures: species %d placed no intervals, skipped", index + 1
@@ -549,9 +689,19 @@ def build_structures(
         start = None
         if nested and block.get("nest_same_haplotype", False):
             start = species[0].walk.steps[0].hap
-        if inherit:
+        interval_haps: list[str] = []
+        if source is not None:
+            if not inherit:
+                raise ValueError("l2_structures.allelic_sibling needs hap_labels: inherit")
+            steps = sibling_haplotypes(
+                steps, segments, intervals, source.intervals, source.interval_haps, haplotypes,
+                str(per_species(block, "sibling_haplotype", index, "opposite") or "opposite"),
+                rng, interval_labels=interval_haps,
+            )
+        elif inherit:
             steps = inherit_haplotypes(
-                steps, segments, intervals, haplotypes, float(block["p_cross"]), rng, start=start
+                steps, segments, intervals, haplotypes, float(block["p_cross"]), rng, start=start,
+                interval_labels=interval_haps,
             )
         else:
             steps = label_haplotypes(
@@ -569,8 +719,11 @@ def build_structures(
                 segments=segments,
                 num_breakpoints=num_bp,
                 events=ops,
+                interval_haps=interval_haps,
+                sibling_of=None if source is None else _source_index(block, index),
             )
         )
+        built[index] = species[-1]
         novel = novel_multiset([walk], grid.bin_chrom)
         crossing = sum(1 for (left, right) in novel if left[2] != right[2])
         log.info(

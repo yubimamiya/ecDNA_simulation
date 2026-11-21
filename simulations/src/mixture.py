@@ -185,35 +185,40 @@ def _abundance(block, sids, shares, positive, carrier_u, rng) -> dict:
     if not sids or not positive:
         return {sid: {} for sid in sids}
 
-    given = block.get("ecdna_clone_weights")
-    if given is None:
-        weights = {cid: 1.0 for cid in positive}
-    else:
-        weights = {
-            cid: float(value)
-            for cid, value in zip(positive, list(given)[: len(positive)], strict=False)
-        }
-        for cid in positive:
-            weights.setdefault(cid, 1.0)
-    mean_weight = float(np.mean([weights[cid] for cid in positive])) or 1.0
+    shared = _clone_weights(block.get("ecdna_clone_weights"), positive)
+    overrides = _per_species_weights(block, sids)
+    weights_of = {
+        sid: shared if override is None else _clone_weights(override, positive)
+        for sid, override in zip(sids, overrides, strict=True)
+    }
 
-    if mode == "per_positive_cell":
-        # NB: scaled so a clone of average weight carries exactly num_ecdna_units copies.
-        scale = float(block["num_ecdna_units"]) / mean_weight
-    elif mode == "per_sample":
-        target = block.get("ecdna_burden")
-        if target is None:
-            raise ValueError("abundance_mode per_sample needs ecdna_burden")
-        # NB: normalised against the realised carrier mass of the first tumor sample, so
-        # the target is exact there and approximate in any further sample whose clone
-        # proportions differ.
-        denominator = sum(carrier_u.get(cid, 0.0) * weights[cid] for cid in positive)
-        scale = float(target) / denominator if denominator > 0 else 0.0
-    else:
+    def scale_for(weights: dict) -> float:
+        mean_weight = float(np.mean([weights[cid] for cid in positive])) or 1.0
+        if mode == "per_positive_cell":
+            # NB: scaled so a clone of average weight carries exactly num_ecdna_units copies.
+            return float(block["num_ecdna_units"]) / mean_weight
+        if mode == "per_sample":
+            target = block.get("ecdna_burden")
+            if target is None:
+                raise ValueError("abundance_mode per_sample needs ecdna_burden")
+            # NB: normalised against the realised carrier mass of the first tumor sample, so
+            # the target is exact there and approximate in any further sample whose clone
+            # proportions differ. With per-species weights each species is normalised on its
+            # own weights, so its bulk copies stay ecdna_burden x its share.
+            denominator = sum(carrier_u.get(cid, 0.0) * weights[cid] for cid in positive)
+            return float(target) / denominator if denominator > 0 else 0.0
         raise ValueError(f"unknown abundance_mode {mode}")
 
+    # NB: without overrides every species has the shared weights and one scale, computed as
+    # before, so psi is bit-identical to runs made before ecdna_clone_weights_per_species.
+    scale_shared = scale_for(shared)
     psi = {
-        sid: {cid: scale * float(share) * weights[cid] for cid in positive}
+        sid: {
+            cid: (scale_shared if weights_of[sid] is shared else scale_for(weights_of[sid]))
+            * float(share)
+            * weights_of[sid][cid]
+            for cid in positive
+        }
         for sid, share in zip(sids, shares, strict=True)
     }
 
@@ -244,6 +249,38 @@ def _abundance(block, sids, shares, positive, carrier_u, rng) -> dict:
             for sid, per_clone in psi.items()
         }
     return psi
+
+
+def _clone_weights(given, positive) -> dict:
+    """Relative psi per ecDNA-positive clone: `given` in clone order, missing entries 1.0;
+    None is equal weights."""
+    if given is None:
+        return {cid: 1.0 for cid in positive}
+    weights = {
+        cid: float(value)
+        for cid, value in zip(positive, list(given)[: len(positive)], strict=False)
+    }
+    for cid in positive:
+        weights.setdefault(cid, 1.0)
+    return weights
+
+
+def _per_species_weights(block, sids) -> list:
+    """l3_mixture.ecdna_clone_weights_per_species, one entry per species (None = the shared
+    ecdna_clone_weights). Absent or null gives None for every species.
+
+    Raises:
+        ValueError: not a list, or shorter than the species built.
+    """
+    given = block.get("ecdna_clone_weights_per_species")
+    if given is None:
+        return [None] * len(sids)
+    if not isinstance(given, list) or len(given) < len(sids):
+        raise ValueError(
+            "l3_mixture.ecdna_clone_weights_per_species must be a list with one entry per species "
+            f"({len(sids)}), got {given!r}"
+        )
+    return list(given[: len(sids)])
 
 
 def _integer_psi(block) -> bool:

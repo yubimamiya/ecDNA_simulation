@@ -141,6 +141,12 @@ l2_structures:
   hap_labels: "inherit"        # inherit: one haplotype per source interval, kept by every duplicated,
                                # inverted or folded copy, so a junction has one phasing; per_step: the
                                # labels of runs made before this key (copies drawn afresh). Missing = per_step
+  # Allelic siblings (optional; commented out, absent = none; README S3):
+  # allelic_sibling: [null, 0]   # per species: null, or the 0-based index of an earlier source species;
+  #                              # a sibling is cut from the source's locus with its own breakpoints
+  # sibling_footprint: 1.0       # >= 1: the source's intervals; < 1: nested inside them at this fraction
+  #                              # of target_size; a list gives one per species
+  # sibling_haplotype: "opposite"  # opposite | mixed, per shared source interval (inherit labels only)
   sv_probs:
     del: 0.2
     dup: 0.3
@@ -180,6 +186,9 @@ l3_mixture:
   ecdna_burden: null           # phi summed over species, copies per cell of the sample; per_sample only
   ecdna_clone_weights: [1.0, 0.5]  # relative psi per ecDNA-positive clone, in clone order;
                                # null is equal, which makes ecDNA burden clone-independent
+  # ecdna_clone_weights_per_species: [[1.0, 0.25], [0.25, 1.0]]  # optional, absent = none: per
+  #                              # species, null (the shared weights) or its own weights; each species
+  #                              # is normalised on its own (per_sample keeps its bulk copies)
 
   num_cells: 1000              # N; used only when per_cell_sampling is true
   per_cell_sampling: false     # false uses psi directly; true averages per-cell draws

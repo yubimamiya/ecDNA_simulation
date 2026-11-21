@@ -14,6 +14,43 @@ credentials). It implements steps 1 and 2 of the multi-clone plan, RCK
 `docs/multiclone_NEXT_STEPS.md`. Everything is off by default: without `--clone-profiles`
 every output is byte-identical to `yubi_dev` (checked on demo5, see below).
 
+### Added (2026-11-20): allelic siblings, per-species clone weights, bench_IW_allelic
+
+For RCK `results/bench_IW_allele/PLAN.md` item 1 (allelic-sibling benchmark, design decided by Yubi
+on 2026-11-20). Every option is off by default; existing configs and runs are unchanged (below).
+- **`l2_structures.allelic_sibling`** (`src/structures.py`): a per-species list of `null` or the
+  0-based index of an earlier source species. A sibling is cut from its source's locus
+  (`sibling_footprint` ≥ 1, default: the source's intervals; < 1: nested inside them with
+  `select_nested_intervals`, target `target_size` × footprint) and draws its own breakpoints and
+  rearrangement. Needs `hap_labels: inherit`.
+- **`l2_structures.sibling_haplotype`**: `opposite` (default; every sibling segment takes the other
+  haplotype than the source carries on the source interval containing it) or `mixed` (other on a
+  random proper subset of the shared source intervals, the same on the rest; one uniform per shared
+  interval from the structures stream, redrawn until both occur; fewer than two shared intervals
+  falls back to opposite with a warning). `Species` records `interval_haps` and `sibling_of`;
+  `inherit_haplotypes` can report its per-interval labels (no extra draws).
+- **`l3_mixture.ecdna_clone_weights_per_species`** (`src/mixture.py::_abundance`): an optional
+  per-species override of `ecdna_clone_weights` (`null` entries keep the shared ones). Each species
+  is normalised on its own weights, so under `per_sample` its bulk copies stay `ecdna_burden` × its
+  share; `integer_psi` still rounds every psi to a whole number.
+- **`make_scenarios.py --set iw_allelic`** (bench_IW_allelic): `sib_opp_mirror`, `sib_opp_shared`
+  (control), `sib_mixed_mirror`; bench_IW_intpsi's `hard_S2` (same clones, `iw_draw`, bounds,
+  integer psi) plus the sibling keys; seed blocks 17001–19099. **`bench_IW.py --set iw_allelic`**:
+  configs in `configs/bench_IW_allelic/`, runs in `/n/fs/yubi-iw/runs/bench_IW_allelic/runs`
+  (link `runs/bench_IW_allelic`), subgraphs in `subgraphs/bench_IW_allelic{,_cnp}/`.
+- **Seed checks** (`bench_nested.py::sibling_checks`): `sibling`, `opp` / `mixed`, `is_clean` (no
+  sibling breakpoint within one bin of an outer one; RCK `rck_eval.score_truth` counts 0 on the
+  truth), `minor` (every species ≥ 4 bulk copies) and `mirror`. They read the truth with RCK's
+  `rck.ecdna.evaluate.load_truth` (imported only for this set). `seeds.tsv` gets extra columns for
+  this set only (`seed_columns()`); the other sets keep `SEED_COLUMNS`.
+- **Tests:** `tests/test_allelic_sibling.py` (26 tests; the options, the set, the check helpers).
+  Unchanged defaults: explicit `null`s equal absent keys; an override equal to the shared weights
+  gives the same psi; bench_IW_intpsi `hard_S2_s15003` in-process matches its existing run's psi and
+  species; every tracked `configs/bench_IW*/` config is rewritten byte for byte by `make_scenarios`;
+  with `SIM_FULL_TESTS=1`, the end-to-end rerun of `hard_S2_s15003` (71 s) writes every file of the existing run's `truth/` and `obs/` byte for byte (.gz by content, `truth/aa/` without its timestamp line).
+- Docs: `simulations/README.md` §2 S3 (allelic siblings), S5 (per-species weights), §5.6
+  (bench_IW_allelic); commented keys in `simulation.yaml`.
+
 ### Changed (2026-11-15): `simulations/subgraph_construct.md` checked against the code
 
 Documentation only; no code or output changed. Every step of stage 2 was re-read against

@@ -48,6 +48,9 @@ on 2026-11-20). Every option is off by default; existing configs and runs are un
   gives the same psi; bench_IW_intpsi `hard_S2_s15003` in-process matches its existing run's psi and
   species; every tracked `configs/bench_IW*/` config is rewritten byte for byte by `make_scenarios`;
   with `SIM_FULL_TESTS=1`, the end-to-end rerun of `hard_S2_s15003` (71 s) writes every file of the existing run's `truth/` and `obs/` byte for byte (.gz by content, `truth/aa/` without its timestamp line).
+- **`bench_nested.py dryrun`** (any set, so also `bench_IW.py --set ... dryrun`): simulate and check
+  candidate seeds in parallel, no subgraphs, no `seeds.tsv`; rows in `configs/<set>/dryrun.tsv`.
+  Dry run of iw_allelic (8 candidates per scenario, 2026-11-20): `configs/bench_IW_allelic/`.
 - Docs: `simulations/README.md` §2 S3 (allelic siblings), S5 (per-species weights), §5.6
   (bench_IW_allelic); commented keys in `simulation.yaml`.
 

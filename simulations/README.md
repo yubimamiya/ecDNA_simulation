@@ -1012,7 +1012,7 @@ CHISEL, Alleloscope). No report of ecDNA built from both alleles of one locus is
 
 **Seed checks** (`bench_nested.py::sibling_checks`, on top of `cap3`, `footprint`, `placed`, ratio and
 reads of §5.3–5.4). They read the truth cycles with RCK's `rck.ecdna.evaluate.load_truth`, as the
-scoring does, so they need RCK-cnp importable (the gurobi-env python):
+scoring does, from the RCK-cnp checkout beside this repository (`$RCK_ROOT` overrides it):
 
 | Check | Scenarios | Accept when |
 |---|---|---|
@@ -1026,8 +1026,13 @@ scoring does, so they need RCK-cnp importable (the gurobi-env python):
 `seeds.tsv` gains `sibling_inside`, `sibling_opp_frac`, `sibling_opp_bp`, `sibling_same_bp`,
 `breakpoint_gap_min`, `is_truth`, `bulk_min` and `psi` for this set.
 
+`bench_nested.py dryrun` (any set) simulates and checks the first `--candidates` seeds of each scenario in
+parallel (`--jobs`), with no subgraphs and no `seeds.tsv`, into `configs/<set>/dryrun.tsv`; a later
+`scenario` reuses those simulations. One iw_allelic simulation takes ~105 s and ~2 GB.
+
 ```bash
 cd simulations   # /n/fs/yubi-iw/conda/envs/gurobi-env/bin/python
+python bench_IW.py --set iw_allelic dryrun --candidates 8 --jobs 24      # dry run, 2026-11-20
 python bench_IW.py --set iw_allelic scenario sib_opp_mirror --accept 4 --candidates 20
 python bench_IW.py --set iw_allelic seeds; python bench_IW.py --set iw_allelic report
 python bench_IW.py --set iw_allelic --cnp rebuild; python bench_IW.py --set iw_allelic check-shared

@@ -23,6 +23,7 @@ fitted). Every step is skipped when its outputs exist, so a task can be resubmit
     python bench_nested.py scenario nest_samehap_3to1     # simulate, check seeds, subgraphs
     python bench_nested.py scenario nest_cross_1to1 --accept 6 --candidates 30   # more seeds, from 501-530
     python bench_nested.py check-seed runs/bench_nested/nest_samehap_3to1_s301 nest_samehap_3to1
+    python bench_nested.py dryrun --candidates 4 --jobs 8      # simulate + check only: configs/.../dryrun.tsv
     python bench_nested.py seeds                          # configs/bench_nested/seeds.tsv
     python bench_nested.py report                         # subgraphs/bench_nested/subgraph_checks.tsv
     python bench_nested.py rebuild [RUN ...]              # rebuild accepted seeds' subgraphs, no simulation
@@ -47,7 +48,8 @@ bench_IW.py reuses this module for make_scenarios.py's `--set iw` (configure()),
 checks capN (no segment traversed more than N times), footprint (union of the species' bases at
 most make_scenarios.IW_MAX_FOOTPRINT) and placed (every species present, with every interval it drew).
 For `--set iw_allelic` (allelic siblings, l2_structures.allelic_sibling) also, per sibling and its
-source species (truth cycles read with RCK's rck.ecdna.evaluate, as the scoring reads them):
+source species (truth cycles read with RCK's rck.ecdna.evaluate, as the scoring reads them, from the
+RCK-cnp checkout beside this repository or $RCK_ROOT):
 
   sibling   >= 80% of the sibling's bases on the source's walk (as `nested`)
   opp       the sibling on the other haplotype on >= 90% of the shared bases
@@ -105,6 +107,9 @@ SEED_COLUMNS = ["scenario", "slot", "try", "seed", "run", "accepted", "reasons",
 
 
 OPP_MIN = 0.90  # opp: share of the shared bases on the other haplotype
+# RCK-cnp checkout (yubi_CNP_ionic) for the allelic-sibling checks' truth reader and IS counts; RCK_ROOT
+# overrides the default, the checkout beside this repository
+RCK_ROOT = os.path.abspath(os.environ.get("RCK_ROOT", os.path.join(HERE, "..", "..", "RCK-cnp")))
 
 
 def seed_columns():
@@ -353,7 +358,9 @@ def clone_psi(run_dir):
 
 def sibling_checks(run_dir, intent, species):
     """The allelic-sibling flags of the module docstring. Returns (reasons, extra seeds.tsv fields)."""
-    from rck.ecdna import evaluate as rev  # RCK-cnp, installed in the gurobi-env python
+    if RCK_ROOT not in sys.path:  # appended, so no RCK module shadows one of the simulator's
+        sys.path.append(RCK_ROOT)
+    from rck.ecdna import evaluate as rev
     from rck.ecdna import rck_eval
 
     cfg = run_config(run_dir)
@@ -386,7 +393,7 @@ def sibling_checks(run_dir, intent, species):
             reasons.append("sibling {s} not mixed ({o} bp opposite, {a} bp same)".format(s=sib, o=opp, a=same))
         if "is_clean" in intent and gap <= bin_size:
             reasons.append("sibling {s} breakpoint {g:.0f} bp from a {o} breakpoint (<= 1 bin)".format(s=sib, g=gap, o=src))
-    is_counts = rck_eval.score_truth(truth)["is"]
+    is_counts = {k: v for k, v in rck_eval.score_truth(truth)["is"].items() if k.startswith("is_")}
     if "is_clean" in intent and any(is_counts.values()):
         reasons.append("truth IS violations " + ",".join("{k}={v}".format(k=k, v=v) for k, v in is_counts.items() if v))
     bulk = bulk_copies(run_dir)
@@ -580,6 +587,40 @@ def cmd_scenario(args):
     return 0 if len(accepted) == args.accept else 1
 
 
+def _dryrun_one(job):
+    scenario, seed = job
+    try:
+        row = check_seed(simulate(scenario, seed), scenario)
+    except Exception as exc:  # recorded, not raised: one failing seed must not stop the others
+        row = {"scenario": scenario, "seed": seed, "run": run_name(scenario, seed), "accepted": False,
+               "reasons": "error: {e!r}".format(e=exc)}
+    return row
+
+
+def cmd_dryrun(args):
+    """Simulate and check the first --candidates seeds of each scenario, in parallel; no subgraphs and
+    no seeds.tsv. Rows go to CONFIGS/dryrun.tsv (merged with earlier dry runs, one row per run)."""
+    from multiprocessing import Pool
+
+    names = args.names or list(spec()["scenarios"])
+    jobs = [(name, seed) for name in names for seed in spec()["seed_blocks"][name][:args.candidates]]
+    for name, seed in jobs:  # written here, not in the workers, so no two processes write one file
+        config_path(name, seed)
+    os.makedirs(RUNS, exist_ok=True)
+    with Pool(min(args.jobs, len(jobs))) as pool:
+        rows = pool.map(_dryrun_one, jobs, chunksize=1)
+    path = os.path.join(CONFIGS, "dryrun.tsv")
+    frame = pd.DataFrame(rows).reindex(columns=[c for c in seed_columns() if c not in ("slot", "try")])
+    if os.path.exists(path):
+        old = pd.read_csv(path, sep="\t")
+        frame = pd.concat([old[~old["run"].isin(frame["run"])], frame], ignore_index=True)
+    write_atomic(frame, path)
+    for name in names:
+        sub = frame[frame["scenario"] == name]
+        log("{s}: {a} of {n} accepted".format(s=name, a=int(sub["accepted"].astype(str).str.lower().eq("true").sum()), n=len(sub)))
+    return 0
+
+
 def cmd_rebuild(args):
     """Build and check the subgraph of every accepted seed in configs/seeds.tsv from its existing
     simulation (no simulation, no seed checks), into SUBGRAPHS; then the report."""
@@ -654,6 +695,11 @@ def main(doc=None, extra=None):
     p.add_argument("--candidates", type=int, default=10, choices=range(1, 100), metavar="{1..99}",
                    help="candidate seeds, the first N of the scenario's block of 100 (default 10: s01-s10)")
     p.set_defaults(func=cmd_scenario)
+    p = sub.add_parser("dryrun", help="simulate and check candidate seeds in parallel, no subgraphs (CONFIGS/dryrun.tsv)")
+    p.add_argument("names", nargs="*", choices=scenarios + [[]], metavar="scenario", help="default: every scenario")
+    p.add_argument("--candidates", type=int, default=4, help="first N seeds of each scenario's block (default 4)")
+    p.add_argument("--jobs", type=int, default=8, help="parallel simulations (default 8)")
+    p.set_defaults(func=cmd_dryrun)
     p = sub.add_parser("check-seed", help="intent checks of one simulated run")
     p.add_argument("run_dir")
     p.add_argument("name", choices=scenarios)
